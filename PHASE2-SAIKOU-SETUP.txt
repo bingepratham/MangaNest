@@ -1,0 +1,41 @@
+MANGANEST PHASE 2 — SAIKOU-STYLE PLAYER SCREENS
+
+Apply this patch to the current MangaNest project ZIP uploaded on 2026-11-14
+(after the Kenjitsu Phase 1 integration).
+
+Files:
+1. AnimePlayerActivity.java — replace
+2. SaikouStyleLoadingOverlay.java — replace
+3. SaikouStylePausedOverlay.java — add
+4. AnimeEpisodeController.java — replace
+5. AnimeEpisodeMetadataRepository.java — replace
+
+Important:
+- Make a full project backup or Git commit first.
+- Copy the files into the matching paths under the project root.
+- Do NOT copy local.properties from any ZIP or patch.
+- Keep your existing local.properties and Kenjitsu credentials unchanged.
+- Do not replace any other files.
+
+What this adds:
+- Saikou-style loading backdrop with 60% dark overlay, slow 1.0–1.03
+  backdrop zoom, centered TMDb logo (when available), subtle logo pulse,
+  and “Loading stream...” text.
+- 200 ms loading-screen fade out after Media3 renders the first frame.
+- Saikou-style paused information overlay after 10 seconds paused:
+  actual paused video remains behind it, left-to-right dark gradient,
+  “YOU'RE WATCHING”, TMDb logo, episode title and synopsis.
+- Paused overlay fades in over 400 ms and out over 300 ms.
+- Tapping the paused overlay dismisses it and restarts the 10-second timer.
+- Kenjitsu artWorks logo/backdrop are passed through episode metadata.
+- If logo or synopsis is missing, the UI degrades gracefully.
+
+Preservation:
+- Does not replace Media3, player controls, source/server resolution,
+  subtitle handling, download code, or scraper playback URLs.
+
+Build/install from PowerShell:
+  .\\gradlew.bat installDebug
+
+This patch has been statically reviewed against the uploaded source.
+It has NOT been compiled or device-tested in this environment.
