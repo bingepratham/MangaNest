@@ -86,3 +86,17 @@ data class VideoContainer(
     val subtitles: List<Subtitle> = emptyList(),
     val audioTracks: List<AudioTrack> = emptyList()
 ) : Serializable
+
+/** The AniList fields Saikou's autoSearch reads from its Media object. */
+data class AutoSearchMedia(
+    val id: Int,
+    val userPreferredName: String,
+    val nameRomaji: String,
+    val synonyms: List<String> = emptyList()
+)
+
+/** Result of auto-search + episode loading for one source. [show] is null when nothing matched. */
+data class EpisodeLoadResult(
+    val show: ShowResponse?,
+    val episodes: List<Episode>
+)

@@ -21,7 +21,9 @@ import android.content.SharedPreferences;
 
 import com.bumptech.glide.Glide;
 
+import com.example.manhwanest.scrapers.AutoSearchMedia;
 import com.example.manhwanest.scrapers.Episode;
+import com.example.manhwanest.scrapers.EpisodeLoadResult;
 import com.example.manhwanest.scrapers.ParserEntry;
 import com.example.manhwanest.scrapers.ScraperBridge;
 import com.example.manhwanest.scrapers.ScraperCallback;
@@ -75,7 +77,15 @@ public final class AnimeEpisodeController {
     private int malId = -1;
     private int aniListMediaId = -1;
     private int aniListEpisodeCount = 0;
-    private final List<String> animeTitles = new ArrayList<>();
+    // Saikou's Media fields used by autoSearch: userPreferredName, nameRomaji, synonyms.
+    private String preferredTitle = "";
+    private String romajiTitle = "";
+    private final List<String> synonymTitles = new ArrayList<>();
+    // Full AniList title set, only handed to the player's own source switcher.
+    private final List<String> playerTitles = new ArrayList<>();
+    // Saikou's epsLoaded: per-source result for this anime, so switching back is instant.
+    private final java.util.Map<String, EpisodeLoadResult> episodeCache = new java.util.HashMap<>();
+    private kotlinx.coroutines.Job episodeJob;
     private BaseAnimeParser parser;
     private ShowResponse selectedShow;
     private List<Episode> episodes = new ArrayList<>();
@@ -130,17 +140,22 @@ public final class AnimeEpisodeController {
     public void dispose() {
         disposed = true;
         loading = false;
+        if (episodeJob != null) { episodeJob.cancel(null); episodeJob = null; }
+        if (parser != null) parser.setShowUserTextListener(null);
     }
 
     public void setTitle(String title) {
         if (title != null && !title.trim().isEmpty() && !title.equals(searchTitle)) {
             searchTitle = title.trim();
-            if (!animeTitles.contains(searchTitle)) animeTitles.add(0, searchTitle);
             resetLoadedResults();
         }
     }
 
-    public void setAniListMediaId(int value) { aniListMediaId = value > 0 ? value : -1; }
+    public void setAniListMediaId(int value) {
+        int next = value > 0 ? value : -1;
+        if (next != aniListMediaId) episodeCache.clear();
+        aniListMediaId = next;
+    }
     public void setAniListEpisodeCount(int count) { aniListEpisodeCount = Math.max(0, count); }
 
     /** MyAnimeList ID used by AniSkip timestamp lookup. */
@@ -148,18 +163,23 @@ public final class AnimeEpisodeController {
         malId = value > 0 ? value : -1;
     }
 
-    /** AniList's complete title set is shared by every anime provider. */
-    public void setAnimeMetadata(List<String> titles) {
-        animeTitles.clear();
-        if (titles != null) {
-            for (String title : titles) {
-                if (title != null && !title.trim().isEmpty() && !animeTitles.contains(title.trim())) {
-                    animeTitles.add(title.trim());
-                }
-            }
-        }
-        if (animeTitles.isEmpty() && !searchTitle.isEmpty()) animeTitles.add(searchTitle);
+    /**
+     * The AniList fields Saikou's autoSearch uses: preferred title, Romaji title and synonyms.
+     * Native/English titles are only used if they are also the preferred title or a synonym.
+     */
+    public void setAnimeMetadata(String preferred, String romaji, List<String> synonyms) {
+        preferredTitle = preferred == null ? "" : preferred;
+        romajiTitle = romaji == null ? "" : romaji;
+        synonymTitles.clear();
+        if (synonyms != null) synonymTitles.addAll(synonyms);
+        episodeCache.clear();
         resetLoadedResults();
+    }
+
+    /** Full AniList title set for the player's own source switcher (not used by autoSearch). */
+    public void setPlayerTitles(List<String> titles) {
+        playerTitles.clear();
+        if (titles != null) playerTitles.addAll(titles);
     }
 
     private void resetLoadedResults() {
@@ -178,146 +198,86 @@ public final class AnimeEpisodeController {
             showMessage("No anime sources are available.");
             return;
         }
+        if (aniListMediaId <= 0) {
+            showMessage("Missing AniList id, can't match " + selectedSource + ".");
+            return;
+        }
+
+        final String source = selectedSource;
+        final BaseAnimeParser activeParser = parser;
+
+        // Saikou's epsLoaded: reuse what this source already returned for this anime.
+        EpisodeLoadResult cached = episodeCache.get(source);
+        if (cached != null) {
+            applyLoadResult(cached);
+            return;
+        }
 
         loading = true;
         showLoading(true);
-        selectedText.setText("Searching " + selectedSource + " using alternate titles…");
+        selectedText.setText("Searching " + source + "…");
         episodesList.removeAllViews();
-        searchTitleVariants(buildSearchQueries(), 0, new ArrayList<>(), new LinkedHashSet<>());
-    }
 
-    /** Search AniList title variants sequentially, merge duplicate results, then rank globally. */
-    private void searchTitleVariants(List<String> queries, int index,
-                                     List<ShowResponse> collected, Set<String> seenLinks) {
-        if (disposed) return;
-        if (index >= queries.size()) {
-            finishTitleMatching(collected);
-            return;
-        }
-        String query = queries.get(index);
-        selectedText.setText("Searching " + selectedSource + " • " + query);
-        ScraperBridge.search(parser, query, new ScraperCallback<List<ShowResponse>>() {
-            @Override public void onSuccess(List<ShowResponse> results) {
-                if (disposed) return;
-                if (results != null) {
-                    for (ShowResponse result : results) {
-                        if (result == null) continue;
-                        String key = result.getLink() == null ? result.getName() : result.getLink();
-                        if (key != null && seenLinks.add(key)) collected.add(result);
-                    }
-                }
-                MatchResult best = findBestMatch(collected);
-                // An exact/near-exact title hit is strong enough; otherwise try the next alias.
-                if (best != null && best.score >= 94) finishTitleMatching(collected);
-                else searchTitleVariants(queries, index + 1, collected, seenLinks);
-            }
-
-            @Override public void onError(Throwable error) {
-                if (disposed) return;
-                searchTitleVariants(queries, index + 1, collected, seenLinks);
-            }
+        // Saikou shows the parser's live status ("Searching : title", "Selected : name").
+        activeParser.setShowUserTextListener(message -> {
+            activity.runOnUiThread(() -> {
+                if (!disposed && loading && source.equals(selectedSource)) selectedText.setText(message);
+            });
+            return kotlin.Unit.INSTANCE;
         });
-    }
 
-    private List<String> buildSearchQueries() {
-        LinkedHashSet<String> queries = new LinkedHashSet<>();
-        if (!searchTitle.isEmpty()) queries.add(searchTitle);
-        for (String title : animeTitles) {
-            if (title == null || title.trim().isEmpty()) continue;
-            queries.add(title.trim());
-            String base = stripSeasonMarkers(title);
-            if (!base.isEmpty() && !base.equalsIgnoreCase(title.trim())) queries.add(base);
-        }
-        // Avoid excessive source requests while retaining English, Romaji, native and synonyms.
-        List<String> limited = new ArrayList<>();
-        for (String query : queries) {
-            if (limited.size() == 8) break;
-            if (!query.trim().isEmpty()) limited.add(query.trim());
-        }
-        return limited;
-    }
-
-    private void finishTitleMatching(List<ShowResponse> results) {
-        if (disposed) return;
-        loading = false;
-        if (results == null || results.isEmpty()) {
-            showLoading(false);
-            loaded = true;
-            showMessage("No matching anime found on " + selectedSource + ". Try Wrong Title?");
-            return;
-        }
-        List<MatchResult> ranked = rankMatches(results);
-        if (ranked.isEmpty()) {
-            showLoading(false);
-            loaded = true;
-            showMessage("No usable title matches found on " + selectedSource + ". Try Wrong Title?");
-            return;
-        }
-        MatchResult best = ranked.get(0);
-        int second = ranked.size() > 1 ? ranked.get(1).score : -1;
-        // Never silently load a weak or ambiguous match.
-        if (best.score < 68 || (second >= 0 && best.score - second < 4 && best.score < 90)) {
-            showMatchPicker(ranked);
-            return;
-        }
-        selectedShow = best.show;
-        selectedText.setText("Matched: " + selectedShow.getName() + "  •  " + best.score + "%");
-        loadEpisodes();
-    }
-
-    private void showMatchPicker(List<MatchResult> ranked) {
-        showLoading(false);
-        loaded = true;
-        int count = Math.min(ranked.size(), 12);
-        String[] labels = new String[count];
-        for (int i = 0; i < count; i++) {
-            MatchResult item = ranked.get(i);
-            labels[i] = item.show.getName() + "  •  " + item.score + "%";
-        }
-        new AlertDialog.Builder(activity)
-                .setTitle("Choose the correct anime")
-                .setMessage("The source returned several possible matches. Choose one to avoid loading the wrong series.")
-                .setItems(labels, (dialog, which) -> {
-                    selectedShow = ranked.get(which).show;
-                    selectedText.setText("Selected: " + selectedShow.getName());
-                    loaded = false;
-                    loadEpisodes();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void loadEpisodes() {
-        if (selectedShow == null || parser == null) {
-            showLoading(false);
-            return;
-        }
-        ScraperBridge.loadEpisodes(parser, selectedShow.getLink(), selectedShow.getExtra(),
-                new ScraperCallback<List<Episode>>() {
-                    @Override public void onSuccess(List<Episode> result) {
-                        if (disposed) return;
-                        showLoading(false);
-                        loaded = true;
-                        episodes = result == null ? new ArrayList<>() : new ArrayList<>(result);
-                        Collections.sort(episodes, Comparator.comparingDouble(
-                                episode -> parseEpisodeNumber(episode.getNumber())));
-                        final ShowResponse loadedShow = selectedShow;
-                        final int loadedAniListId = aniListMediaId;
-                        AnimeEpisodeMetadataRepository.enrich(activity, loadedAniListId, episodes, enriched -> {
-                            if (disposed || selectedShow != loadedShow || aniListMediaId != loadedAniListId) return;
-                            episodes = new ArrayList<>(enriched);
-                            renderEpisodes();
-                        });
-                        renderEpisodes();
+        AutoSearchMedia media = new AutoSearchMedia(
+                aniListMediaId, preferredTitle, romajiTitle, new ArrayList<>(synonymTitles));
+        episodeJob = ScraperBridge.loadEpisodesFromMedia(activity, activeParser, media,
+                new ScraperCallback<EpisodeLoadResult>() {
+                    @Override public void onSuccess(EpisodeLoadResult result) {
+                        if (disposed || !source.equals(selectedSource)) return;
+                        episodeCache.put(source, result);
+                        applyLoadResult(result);
                     }
 
                     @Override public void onError(Throwable error) {
-                        if (disposed) return;
+                        if (disposed || !source.equals(selectedSource)) return;
+                        loading = false;
                         showLoading(false);
                         loaded = true;
                         showMessage("Couldn't load episodes: " + safeMessage(error));
                     }
                 });
+    }
+
+    private void applyLoadResult(EpisodeLoadResult result) {
+        loading = false;
+        showLoading(false);
+        loaded = true;
+        selectedShow = result.getShow();
+        if (selectedShow == null) {
+            showMessage("No matching anime found on " + selectedSource + ". Try Wrong Title?");
+            return;
+        }
+        selectedText.setText("Selected : " + selectedShow.getName());
+        episodes = new ArrayList<>(result.getEpisodes());
+        Collections.sort(episodes, Comparator.comparingDouble(
+                episode -> parseEpisodeNumber(episode.getNumber())));
+        final ShowResponse loadedShow = selectedShow;
+        final int loadedAniListId = aniListMediaId;
+        AnimeEpisodeMetadataRepository.enrich(activity, loadedAniListId, episodes, enriched -> {
+            if (disposed || selectedShow != loadedShow || aniListMediaId != loadedAniListId) return;
+            episodes = new ArrayList<>(enriched);
+            renderEpisodes();
+        });
+        renderEpisodes();
+    }
+
+    /** Saikou cancels the running fetch whenever the source changes. */
+    private void cancelEpisodeJob() {
+        if (episodeJob != null) {
+            episodeJob.cancel(null);
+            episodeJob = null;
+        }
+        if (parser != null) parser.setShowUserTextListener(null);
+        loading = false;
+        showLoading(false);
     }
 
     private void renderEpisodes() {
@@ -664,7 +624,7 @@ public final class AnimeEpisodeController {
         intent.putExtra(AnimePlayerActivity.EXTRA_ANILIST_MEDIA_ID, aniListMediaId);
         intent.putExtra(AnimePlayerActivity.EXTRA_ANILIST_EPISODE_COUNT, aniListEpisodeCount);
         intent.putStringArrayListExtra(AnimePlayerActivity.EXTRA_ANIME_TITLES,
-                new ArrayList<>(animeTitles));
+                new ArrayList<>(playerTitles));
         intent.putExtra(AnimePlayerActivity.EXTRA_SHOW_POSTER,
                 selectedShow.getCoverUrl() == null ? "" : selectedShow.getCoverUrl().getUrl());
         java.util.Map<String, String> episodeExtra = episode.getExtra();
@@ -784,6 +744,7 @@ public final class AnimeEpisodeController {
         new AlertDialog.Builder(activity)
                 .setTitle("Select anime source")
                 .setItems(names, (dialog, which) -> {
+                    cancelEpisodeJob();
                     selectedSource = names[which];
                     sourceName.setText(selectedSource);
                     parser = null;
@@ -826,19 +787,87 @@ public final class AnimeEpisodeController {
                 .setTitle("Search anime source by title")
                 .setView(input)
                 .setNegativeButton("Cancel", null)
-                .setNeutralButton("Reset", (dialog, which) -> {
-                    setTitle(currentTitle);
-                    loaded = false;
-                    load();
-                })
+                .setNeutralButton("Reset", (dialog, which) -> resetMatch())
                 .setPositiveButton("Search", (dialog, which) -> {
                     String query = input.getText().toString().trim();
-                    if (!query.isEmpty()) {
-                        setTitle(query);
-                        load();
-                    }
+                    if (!query.isEmpty()) runManualSearch(query);
                 })
                 .show();
+    }
+
+    /** Forget the saved match and let autoSearch pick again. */
+    private void resetMatch() {
+        if (disposed) return;
+        cancelEpisodeJob();
+        BaseAnimeParser active = parserForSelectedSource();
+        if (active != null && aniListMediaId > 0) active.deleteSavedShowResponse(activity, aniListMediaId);
+        episodeCache.remove(selectedSource);
+        resetLoadedResults();
+        load();
+    }
+
+    /** Saikou's manual override: search the source, let the user pick, save as "Selected". */
+    private void runManualSearch(String query) {
+        BaseAnimeParser active = parserForSelectedSource();
+        if (active == null) return;
+        parser = active;
+        final String source = selectedSource;
+        cancelEpisodeJob();
+        showLoading(true);
+        selectedText.setText("Searching " + source + " • " + query);
+        episodeJob = ScraperBridge.search(active, query, new ScraperCallback<List<ShowResponse>>() {
+            @Override public void onSuccess(List<ShowResponse> results) {
+                if (disposed || !source.equals(selectedSource)) return;
+                showLoading(false);
+                if (results == null || results.isEmpty()) {
+                    selectedText.setText("No results found");
+                    return;
+                }
+                showSearchResultPicker(results);
+            }
+
+            @Override public void onError(Throwable error) {
+                if (disposed || !source.equals(selectedSource)) return;
+                showLoading(false);
+                selectedText.setText("Couldn't search: " + safeMessage(error));
+            }
+        });
+    }
+
+    private void showSearchResultPicker(List<ShowResponse> results) {
+        int count = Math.min(results.size(), 30);
+        String[] labels = new String[count];
+        for (int i = 0; i < count; i++) labels[i] = results.get(i).getName();
+        new AlertDialog.Builder(activity)
+                .setTitle("Choose the correct anime")
+                .setItems(labels, (dialog, which) -> overrideWith(results.get(which)))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void overrideWith(ShowResponse show) {
+        if (disposed || parser == null || aniListMediaId <= 0) return;
+        final String source = selectedSource;
+        cancelEpisodeJob();
+        loading = true;
+        showLoading(true);
+        selectedText.setText("Selected : " + show.getName());
+        episodeJob = ScraperBridge.overrideEpisodes(activity, parser, aniListMediaId, show,
+                new ScraperCallback<EpisodeLoadResult>() {
+                    @Override public void onSuccess(EpisodeLoadResult result) {
+                        if (disposed || !source.equals(selectedSource)) return;
+                        episodeCache.put(source, result);
+                        applyLoadResult(result);
+                    }
+
+                    @Override public void onError(Throwable error) {
+                        if (disposed || !source.equals(selectedSource)) return;
+                        loading = false;
+                        showLoading(false);
+                        loaded = true;
+                        showMessage("Couldn't load episodes: " + safeMessage(error));
+                    }
+                });
     }
 
     private BaseAnimeParser parserForSelectedSource() {
@@ -851,142 +880,6 @@ public final class AnimeEpisodeController {
             if (entry.getDisplayName().equals(name)) return entry;
         }
         return null;
-    }
-
-    private static final class MatchResult {
-        final ShowResponse show;
-        final int score;
-        MatchResult(ShowResponse show, int score) { this.show = show; this.score = score; }
-    }
-
-    private MatchResult findBestMatch(List<ShowResponse> results) {
-        List<MatchResult> ranked = rankMatches(results);
-        return ranked.isEmpty() ? null : ranked.get(0);
-    }
-
-    private List<MatchResult> rankMatches(List<ShowResponse> results) {
-        List<MatchResult> ranked = new ArrayList<>();
-        if (results == null) return ranked;
-        for (ShowResponse item : results) {
-            if (item == null) continue;
-            List<String> candidateTitles = new ArrayList<>();
-            candidateTitles.add(item.getName());
-            if (item.getOtherNames() != null) candidateTitles.addAll(item.getOtherNames());
-            int best = 0;
-            for (String target : animeTitles) {
-                for (String candidate : candidateTitles) {
-                    best = Math.max(best, titleSimilarity(target, candidate));
-                }
-            }
-            if (animeTitles.isEmpty()) best = titleSimilarity(searchTitle, item.getName());
-            best = applySeasonPenalty(best, animeTitles, candidateTitles);
-            ranked.add(new MatchResult(item, best));
-        }
-        Collections.sort(ranked, (a, b) -> Integer.compare(b.score, a.score));
-        return ranked;
-    }
-
-    private int titleSimilarity(String first, String second) {
-        String a = normalize(first), b = normalize(second);
-        if (a.isEmpty() || b.isEmpty()) return 0;
-        if (a.equals(b)) return 100;
-        String sortedA = sortTokens(a), sortedB = sortTokens(b);
-        int ratio = levenshteinRatio(sortedA, sortedB);
-        int token = tokenCoverage(a, b);
-        int contains = (a.contains(b) || b.contains(a)) ? 82 : 0;
-        return Math.max(contains, Math.max(ratio, token));
-    }
-
-    private int tokenCoverage(String a, String b) {
-        Set<String> left = new LinkedHashSet<>(java.util.Arrays.asList(a.split(" ")));
-        Set<String> right = new LinkedHashSet<>(java.util.Arrays.asList(b.split(" ")));
-        left.remove(""); right.remove("");
-        if (left.isEmpty() || right.isEmpty()) return 0;
-        int common = 0;
-        for (String token : left) if (right.contains(token)) common++;
-        double precision = (double) common / right.size();
-        double recall = (double) common / left.size();
-        double f1 = precision + recall == 0 ? 0 : 2 * precision * recall / (precision + recall);
-        return (int) Math.round(f1 * 100);
-    }
-
-    private int levenshteinRatio(String a, String b) {
-        int[] previous = new int[b.length() + 1];
-        int[] current = new int[b.length() + 1];
-        for (int j = 0; j <= b.length(); j++) previous[j] = j;
-        for (int i = 1; i <= a.length(); i++) {
-            current[0] = i;
-            for (int j = 1; j <= b.length(); j++) {
-                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
-                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + cost);
-            }
-            int[] swap = previous; previous = current; current = swap;
-        }
-        int max = Math.max(a.length(), b.length());
-        return max == 0 ? 100 : (int) Math.round((1.0 - (double) previous[b.length()] / max) * 100);
-    }
-
-    private String sortTokens(String value) {
-        String[] tokens = value.split(" ");
-        java.util.Arrays.sort(tokens);
-        return android.text.TextUtils.join(" ", tokens);
-    }
-
-    private String normalize(String value) {
-        if (value == null) return "";
-        String plain = Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        return plain.toLowerCase(Locale.ROOT).replace('&', ' ')
-                .replaceAll("[^a-z0-9]+", " ").replaceAll("\\s+", " ").trim();
-    }
-
-    private int applySeasonPenalty(int score, List<String> targets, List<String> candidates) {
-        Integer targetSeason = null;
-        for (String title : targets) {
-            Integer detected = detectSeason(title);
-            if (detected != null) { targetSeason = detected; break; }
-        }
-        if (targetSeason == null) return score;
-        Integer candidateSeason = null;
-        for (String title : candidates) {
-            Integer detected = detectSeason(title);
-            if (detected != null) { candidateSeason = detected; break; }
-        }
-        if (candidateSeason == null) return Math.max(0, score - 12);
-        return candidateSeason.equals(targetSeason) ? score : Math.max(0, score - 45);
-    }
-
-    private Integer detectSeason(String title) {
-        if (title == null) return null;
-        String value = title.toLowerCase(Locale.ROOT);
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:season|series|part|cour)\\s*(\\d+|first|second|third|fourth|fifth|final|ii|iii|iv|v)|\\b(\\d+)(?:st|nd|rd|th)\\s+season\\b|\\bs(\\d{1,2})\\b")
-                .matcher(value);
-        if (!m.find()) {
-            java.util.regex.Matcher trailing = java.util.regex.Pattern.compile("(?:^|\\s)(\\d{1,2}|ii|iii|iv|v)$")
-                    .matcher(value.trim());
-            if (!trailing.find()) return null;
-            String suffix = trailing.group(1);
-            switch (suffix) {
-                case "ii": return 2; case "iii": return 3; case "iv": return 4; case "v": return 5;
-                default: try { return Integer.parseInt(suffix); } catch (Exception ignored) { return null; }
-            }
-        }
-        String number = m.group(1) != null ? m.group(1) : (m.group(2) != null ? m.group(2) : m.group(3));
-        if (number == null) return null;
-        switch (number) {
-            case "first": return 1; case "second": return 2; case "third": return 3;
-            case "fourth": return 4; case "fifth": return 5; case "final": return 99;
-            case "ii": return 2; case "iii": return 3; case "iv": return 4; case "v": return 5;
-            default: try { return Integer.parseInt(number); } catch (Exception ignored) { return null; }
-        }
-    }
-
-    private String stripSeasonMarkers(String title) {
-        if (title == null) return "";
-        String cleaned = title.replaceAll("(?i)\\b(?:season|series|part|cour)\\s*(?:\\d+|first|second|third|fourth|fifth|final|ii|iii|iv|v)\\b", " ")
-                .replaceAll("(?i)\\b(?:\\d+)(?:st|nd|rd|th)\\s+season\\b", " ")
-                .replaceAll("(?i)\\bs\\d{1,2}\\b", " ")
-                .replaceAll("\\s+", " ").trim();
-        return cleaned;
     }
 
     private double parseEpisodeNumber(String value) {

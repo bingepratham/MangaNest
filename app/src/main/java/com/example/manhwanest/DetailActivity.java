@@ -306,7 +306,16 @@ public class DetailActivity extends AppCompatActivity {
                         addTitleIfPresent(animeTitles, synonyms.optString(i, ""));
                     }
                 }
-                animeEpisodeController.setAnimeMetadata(animeTitles);
+                // Saikou's autoSearch inputs: preferred title, Romaji title, synonyms.
+                String romaji = titleObj.isNull("romaji") ? "" : titleObj.optString("romaji", "");
+                List<String> synonymList = new ArrayList<>();
+                if (synonyms != null) {
+                    for (int i = 0; i < synonyms.length(); i++) {
+                        if (!synonyms.isNull(i)) synonymList.add(synonyms.optString(i, ""));
+                    }
+                }
+                animeEpisodeController.setAnimeMetadata(currentTitle, romaji, synonymList);
+                animeEpisodeController.setPlayerTitles(animeTitles);
                 animeEpisodeController.setMalId(media.optInt("idMal", -1));
                 animeEpisodeController.setAniListMediaId(mediaId);
                 animeEpisodeController.setAniListEpisodeCount(media.optInt("episodes", 0));

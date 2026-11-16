@@ -1,5 +1,6 @@
 package com.example.manhwanest.scrapers
 
+import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,33 @@ object ScraperBridge {
         callback: ScraperCallback<List<ShowResponse>>
     ): Job = scope.launch {
         execute(callback) { parser.search(query) }
+    }
+
+    /** Saikou-style: saved match -> autoSearch -> loadEpisodes, in one cancellable job. */
+    @JvmStatic
+    fun loadEpisodesFromMedia(
+        context: Context,
+        parser: BaseAnimeParser,
+        media: AutoSearchMedia,
+        callback: ScraperCallback<EpisodeLoadResult>
+    ): Job = scope.launch {
+        execute(callback) {
+            AnimeEpisodeLoader.loadEpisodesFromMedia(context.applicationContext, parser, media)
+        }
+    }
+
+    /** The user picked a search result manually: save it as the selected match and load it. */
+    @JvmStatic
+    fun overrideEpisodes(
+        context: Context,
+        parser: BaseAnimeParser,
+        mediaId: Int,
+        show: ShowResponse,
+        callback: ScraperCallback<EpisodeLoadResult>
+    ): Job = scope.launch {
+        execute(callback) {
+            AnimeEpisodeLoader.overrideEpisodes(context.applicationContext, parser, mediaId, show)
+        }
     }
 
     @JvmStatic
