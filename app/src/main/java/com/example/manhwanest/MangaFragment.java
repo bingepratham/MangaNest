@@ -18,6 +18,10 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.example.manhwanest.ui.skeleton.SkeletonKind;
+import com.example.manhwanest.ui.state.ErrorMessages;
+import com.example.manhwanest.ui.state.LoadStateHost;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -29,6 +33,7 @@ public class MangaFragment extends Fragment {
     private static final String[] ORIGINS = {null, "KR", "JP", "CN"};
 
     private HeroCarousel hero;
+    private LoadStateHost heroState, genreState;
     private ExploreSection explore;
     private GenreAdapter genreAdapter;
     private final TextView[] typeChips = new TextView[4];
@@ -67,6 +72,7 @@ public class MangaFragment extends Fragment {
         // hero
         hero = new HeroCarousel((ViewPager2) v.findViewById(R.id.mangaHeroPager),
                 (LinearLayout) v.findViewById(R.id.mangaHeroDots));
+        heroState = LoadStateHost.attach(v.findViewById(R.id.mangaHeroPager), SkeletonKind.HERO);
 
         // genres
         View genreHeader = v.findViewById(R.id.headerGenres);
@@ -78,6 +84,7 @@ public class MangaFragment extends Fragment {
         genreGrid.setNestedScrollingEnabled(false);
         genreAdapter = new GenreAdapter(this::openGenre);
         genreGrid.setAdapter(genreAdapter);
+        genreState = LoadStateHost.attach(genreGrid, SkeletonKind.GENRE_GRID);
 
         // explore grid
         View exploreHeader = v.findViewById(R.id.headerExplore);
@@ -151,24 +158,35 @@ public class MangaFragment extends Fragment {
 
     private void loadHero() {
         final int gen = ++heroGeneration;
+        heroState.showLoading();
         Context ctx = requireContext().getApplicationContext();
         AniListApi.fetchBrowse(ctx, MediaParser.MANGA, "TRENDING_DESC", 1, 6, null, origin, null,
                 new AniListApi.ApiCallback() {
                     @Override
                     public void onSuccess(JSONObject response) {
                         if (!isAdded() || gen != heroGeneration) return;
+                        heroState.showContent();
                         hero.setData(MediaParser.parsePage(response, MediaParser.MANGA));
                     }
 
                     @Override
-                    public void onError(String error) { }
+                    public void onError(String error) {
+                        if (!isAdded() || gen != heroGeneration) return;
+                        heroState.showError(ErrorMessages.friendly(error), MangaFragment.this::loadHero);
+                    }
                 });
     }
 
     private void loadGenres() {
+        genreState.showLoading();
         GenreRepo.get(requireContext(), genres -> {
             if (!isAdded()) return;
+            if (genres.isEmpty()) {
+                genreState.showError(ErrorMessages.friendly(null), this::loadGenres);
+                return;
+            }
             allGenres = genres;
+            genreState.showContent();
             genreAdapter.setData(GenreRepo.featured(genres, 6));
         });
     }

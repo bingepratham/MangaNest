@@ -17,6 +17,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.example.manhwanest.ui.skeleton.SkeletonKind;
+import com.example.manhwanest.ui.state.ErrorMessages;
+import com.example.manhwanest.ui.state.LoadStateHost;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -28,6 +32,7 @@ public class AnimeFragment extends Fragment {
             {"Action", "Adventure", "Comedy", "Drama", "Fantasy", "Romance", "Sci-Fi", "Thriller"};
 
     private HeroCarousel hero;
+    private LoadStateHost heroState, popularState, airingState;
     private ExploreSection explore;
     private MangaAdapter popularAdapter, airingAdapter;
     private ViewGroup genreGroup;
@@ -52,11 +57,14 @@ public class AnimeFragment extends Fragment {
 
         hero = new HeroCarousel((ViewPager2) v.findViewById(R.id.animeHeroPager),
                 (LinearLayout) v.findViewById(R.id.animeHeroDots));
+        heroState = LoadStateHost.attach(v.findViewById(R.id.animeHeroPager), SkeletonKind.HERO);
 
         popularAdapter = setupRow(v, R.id.headerPopular, R.id.rvPopular, "Popular Anime",
                 () -> openBrowse("Popular Anime", ExploreSection.POPULAR, null));
         airingAdapter = setupRow(v, R.id.headerAiring, R.id.rvAiring, "Currently Airing",
                 () -> openBrowse("Currently Airing", ExploreSection.POPULAR, "RELEASING"));
+        popularState = LoadStateHost.attach(v.findViewById(R.id.rvPopular), SkeletonKind.POSTER_ROW);
+        airingState = LoadStateHost.attach(v.findViewById(R.id.rvAiring), SkeletonKind.POSTER_ROW);
 
         View genreHeader = v.findViewById(R.id.headerAnimeGenres);
         ((TextView) genreHeader.findViewById(R.id.sectionTitle)).setText("Explore by Genre");
@@ -91,43 +99,9 @@ public class AnimeFragment extends Fragment {
         if (loaded) return;
         loaded = true;
 
-        Context ctx = requireContext().getApplicationContext();
-
-        AniListApi.fetchBrowse(ctx, MediaParser.ANIME, "TRENDING_DESC", 1, 6, null, null, null,
-                new AniListApi.ApiCallback() {
-                    @Override
-                    public void onSuccess(JSONObject response) {
-                        if (!isAdded()) return;
-                        hero.setData(MediaParser.parsePage(response, MediaParser.ANIME));
-                    }
-
-                    @Override
-                    public void onError(String error) { }
-                });
-
-        AniListApi.fetchBrowse(ctx, MediaParser.ANIME, "POPULARITY_DESC", 1, 20, null, null, null,
-                new AniListApi.ApiCallback() {
-                    @Override
-                    public void onSuccess(JSONObject response) {
-                        if (!isAdded()) return;
-                        popularAdapter.setData(MediaParser.parsePage(response, MediaParser.ANIME));
-                    }
-
-                    @Override
-                    public void onError(String error) { }
-                });
-
-        AniListApi.fetchBrowse(ctx, MediaParser.ANIME, "POPULARITY_DESC", 1, 20, null, null, "RELEASING",
-                new AniListApi.ApiCallback() {
-                    @Override
-                    public void onSuccess(JSONObject response) {
-                        if (!isAdded()) return;
-                        airingAdapter.setData(MediaParser.parsePage(response, MediaParser.ANIME));
-                    }
-
-                    @Override
-                    public void onError(String error) { }
-                });
+        loadHero();
+        loadRow(popularState, popularAdapter, null);
+        loadRow(airingState, airingAdapter, "RELEASING");
 
         GenreRepo.get(requireContext(), genres -> {
             if (!isAdded()) return;
@@ -135,6 +109,48 @@ public class AnimeFragment extends Fragment {
         });
 
         explore.reload();
+    }
+
+    private void loadHero() {
+        heroState.showLoading();
+        Context ctx = requireContext().getApplicationContext();
+        AniListApi.fetchBrowse(ctx, MediaParser.ANIME, "TRENDING_DESC", 1, 6, null, null, null,
+                new AniListApi.ApiCallback() {
+                    @Override
+                    public void onSuccess(JSONObject response) {
+                        if (!isAdded()) return;
+                        heroState.showContent();
+                        hero.setData(MediaParser.parsePage(response, MediaParser.ANIME));
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        if (!isAdded()) return;
+                        heroState.showError(ErrorMessages.friendly(error), AnimeFragment.this::loadHero);
+                    }
+                });
+    }
+
+    /** One horizontal poster row (Popular / Currently Airing) with its own skeleton and retry. */
+    private void loadRow(LoadStateHost state, MangaAdapter adapter, String status) {
+        state.showLoading();
+        Context ctx = requireContext().getApplicationContext();
+        AniListApi.fetchBrowse(ctx, MediaParser.ANIME, "POPULARITY_DESC", 1, 20, null, null, status,
+                new AniListApi.ApiCallback() {
+                    @Override
+                    public void onSuccess(JSONObject response) {
+                        if (!isAdded()) return;
+                        state.showContent();
+                        adapter.setData(MediaParser.parsePage(response, MediaParser.ANIME));
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        if (!isAdded()) return;
+                        state.showError(ErrorMessages.friendly(error),
+                                () -> loadRow(state, adapter, status));
+                    }
+                });
     }
 
     @Override

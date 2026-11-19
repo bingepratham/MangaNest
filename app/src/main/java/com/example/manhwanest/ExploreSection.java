@@ -14,6 +14,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
+import com.example.manhwanest.ui.skeleton.SkeletonKind;
+import com.example.manhwanest.ui.state.ErrorMessages;
+import com.example.manhwanest.ui.state.LoadStateHost;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -39,6 +43,8 @@ public class ExploreSection {
     private final TextView tabLatest, tabPopular, tabAz, empty;
     private final ImageView btnFilter;
     private final View loader;
+    private final LoadStateHost gridState;
+    private boolean failed = false;   // first page failed: wait for Retry instead of re-trying on scroll
 
     private String sort, genre, origin, status;
     private int page = 0;
@@ -58,6 +64,7 @@ public class ExploreSection {
         grid.setNestedScrollingEnabled(false);
         adapter = new MangaAdapter(MangaAdapter.TYPE_GRID);
         grid.setAdapter(adapter);
+        gridState = LoadStateHost.attach(grid, SkeletonKind.EXPLORE_GRID);
 
         loader = root.findViewById(R.id.exploreLoading);
         empty = root.findViewById(R.id.exploreEmpty);
@@ -90,6 +97,7 @@ public class ExploreSection {
         page = 0;
         hasNext = true;
         busy = false;
+        failed = false;
         adapter.setData(new ArrayList<>());
         empty.setVisibility(View.GONE);
         loadMore();
@@ -115,9 +123,16 @@ public class ExploreSection {
     // ================= LOADING =================
 
     private void loadMore() {
-        if (busy || !hasNext) return;
+        if (busy || !hasNext || failed) return;
         busy = true;
-        loader.setVisibility(View.VISIBLE);
+        final boolean firstPage = adapter.getItemCount() == 0;
+        if (firstPage) {
+            // empty grid: show the skeleton instead of a lone spinner
+            empty.setVisibility(View.GONE);
+            gridState.showLoading();
+        } else {
+            loader.setVisibility(View.VISIBLE);
+        }
         final int gen = generation;
         page++;
 
@@ -128,6 +143,7 @@ public class ExploreSection {
                         if (gen != generation) return; // stale (filters changed meanwhile)
                         busy = false;
                         loader.setVisibility(View.GONE);
+                        gridState.showContent();
                         adapter.appendData(MediaParser.parsePage(response, type));
                         hasNext = hasNextPage(response);
                         if (adapter.getItemCount() == 0) {
@@ -143,8 +159,9 @@ public class ExploreSection {
                         page--;
                         loader.setVisibility(View.GONE);
                         if (adapter.getItemCount() == 0) {
-                            empty.setText("Couldn't load. Check your connection.");
-                            empty.setVisibility(View.VISIBLE);
+                            failed = true;
+                            empty.setVisibility(View.GONE);
+                            gridState.showError(ErrorMessages.friendly(error), ExploreSection.this::reload);
                         }
                     }
                 });

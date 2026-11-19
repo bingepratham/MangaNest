@@ -1,0 +1,6 @@
+P01 - Loading skeletons + per-section retry  (requires P00)
+New:  ui/state/LoadStateHost.kt   - inserts a ComposeView skeleton/error in front of any View
+      ui/state/ErrorMessages.kt   - readable error text
+      ui/skeleton/Skeletons.kt    - hero / poster row / genre grid / explore grid placeholders
+      ui/skeleton/SectionError.kt - "Couldn't load this section" card + Retry
+Edit: HomeFragment, MangaFragment, AnimeFragment, ExploreSection (no XML changes)
