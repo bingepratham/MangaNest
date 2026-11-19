@@ -1,8 +1,10 @@
 package com.example.manhwanest;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,6 +29,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.switchmaterial.SwitchMaterial;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -49,7 +53,11 @@ public class SearchActivity extends AppCompatActivity {
     private GridLayoutManager gridManager;
     private MangaAdapter adapter;
     private ProgressBar loading;
-    private TextView emptyText;
+    private TextView emptyText, adultHelp;
+    private SwitchMaterial adultToggle;
+    private View adultFilterRow;
+    private boolean adultAccountEnabled = false;
+    private boolean includeAdult = false;
     private final TextView[] tabs = new TextView[3];
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -94,6 +102,9 @@ public class SearchActivity extends AppCompatActivity {
         recycler = findViewById(R.id.searchRecycler);
         loading = findViewById(R.id.loading);
         emptyText = findViewById(R.id.emptyText);
+        adultFilterRow = findViewById(R.id.adultFilterRow);
+        adultToggle = findViewById(R.id.adultSearchToggle);
+        adultHelp = findViewById(R.id.adultSearchHelp);
 
         findViewById(R.id.btnSearchBack).setOnClickListener(v -> finish());
 
@@ -123,6 +134,7 @@ public class SearchActivity extends AppCompatActivity {
         });
 
         setupInput();
+        configureAdultSearch();
 
         findViewById(R.id.recentClear).setOnClickListener(v -> {
             prefs().edit().remove("recents").apply();
@@ -194,6 +206,82 @@ public class SearchActivity extends AppCompatActivity {
         for (int i = 0; i < tabs.length; i++) UiChips.style(tabs[i], i == selected);
     }
 
+    // ================= ADULT SEARCH (AniList account preference) =================
+
+    /**
+     * Saikou only exposes its Adult search filter when the signed-in AniList account
+     * has enabled Viewer.options.displayAdultContent. Mirror that behavior here.
+     */
+    private void configureAdultSearch() {
+        adultFilterRow.setVisibility(View.VISIBLE);
+        adultToggle.setVisibility(View.GONE);
+        adultHelp.setVisibility(View.VISIBLE);
+
+        SharedPreferences userPrefs = getSharedPreferences("user", MODE_PRIVATE);
+        String token = userPrefs.getString("token", null);
+        if (token == null || token.isEmpty()) {
+            adultHelp.setText("Log in to AniList and enable 18+ content to search adult titles.");
+            adultHelp.setOnClickListener(v -> startActivity(new Intent(this, LoginActivity.class)));
+            return;
+        }
+
+        adultHelp.setText("Checking AniList 18+ permission…");
+        AniListApi.fetchAdultContentPreference(getApplicationContext(), new AniListApi.ApiCallback() {
+            @Override
+            public void onSuccess(JSONObject response) {
+                boolean enabled = false;
+                try {
+                    enabled = response.getJSONObject("data")
+                            .getJSONObject("Viewer")
+                            .getJSONObject("options")
+                            .optBoolean("displayAdultContent", false);
+                } catch (Exception ignored) { }
+
+                adultAccountEnabled = enabled;
+                if (enabled) {
+                    adultToggle.setVisibility(View.VISIBLE);
+                    adultHelp.setVisibility(View.GONE);
+                    includeAdult = getSharedPreferences("search_prefs", MODE_PRIVATE)
+                            .getBoolean("include_adult_search", false);
+                    adultToggle.setOnCheckedChangeListener(null);
+                    adultToggle.setChecked(includeAdult);
+                    adultToggle.setOnCheckedChangeListener((button, checked) -> {
+                        includeAdult = checked;
+                        getSharedPreferences("search_prefs", MODE_PRIVATE).edit()
+                                .putBoolean("include_adult_search", checked).apply();
+                        if (!query.isEmpty()) startSearch(query);
+                    });
+                } else {
+                    includeAdult = false;
+                    adultToggle.setVisibility(View.GONE);
+                    adultHelp.setVisibility(View.VISIBLE);
+                    adultHelp.setText("Enable “Display Adult Content” in your AniList settings to use 18+ search.");
+                    adultHelp.setOnClickListener(v -> {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW,
+                                    Uri.parse("https://anilist.co/settings/media")));
+                        } catch (Exception ignored) { }
+                    });
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                adultAccountEnabled = false;
+                includeAdult = false;
+                adultToggle.setVisibility(View.GONE);
+                adultHelp.setVisibility(View.VISIBLE);
+                adultHelp.setText("Could not verify AniList 18+ permission. Tap to open AniList settings.");
+                adultHelp.setOnClickListener(v -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse("https://anilist.co/settings/media")));
+                    } catch (Exception ignored) { }
+                });
+            }
+        });
+    }
+
     // ================= SEARCH =================
 
     private void startSearch(String q) {
@@ -219,7 +307,8 @@ public class SearchActivity extends AppCompatActivity {
         final boolean mixed = type == null;
         page++;
 
-        AniListApi.fetchSearch(getApplicationContext(), type, q, page, PAGE_SIZE, new AniListApi.ApiCallback() {
+        AniListApi.fetchSearch(getApplicationContext(), type, q, page, PAGE_SIZE,
+                adultAccountEnabled && includeAdult, new AniListApi.ApiCallback() {
             @Override
             public void onSuccess(JSONObject response) {
                 if (gen != generation) return; // newer search started meanwhile

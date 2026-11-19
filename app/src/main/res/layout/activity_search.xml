@@ -118,6 +118,35 @@
             android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/adultFilterRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="20dp"
+        android:layout_marginTop="8dp"
+        android:visibility="gone">
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/adultSearchToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="18+ only"
+            android:textColor="@color/text_primary"
+            android:buttonTint="@color/orange"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/adultSearchHelp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp"
+            android:paddingVertical="4dp"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

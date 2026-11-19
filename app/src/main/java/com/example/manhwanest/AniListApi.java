@@ -172,12 +172,37 @@ public class AniListApi {
                 error -> callback.onError(error.toString()));
     }
 
-    /** Paged search. type: "MANGA", "ANIME" or null for both. Best matches first. */
+    /**
+     * Read AniList's account-level 18+ permission. Saikou follows the same rule:
+     * adult search is only exposed when Viewer.options.displayAdultContent is true.
+     */
+    public static void fetchAdultContentPreference(Context context, ApiCallback callback) {
+        SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
+        String token = prefs.getString("token", null);
+        if (token == null || token.isEmpty()) {
+            callback.onError("AniList login required");
+            return;
+        }
+        executeGraphQL(context, "{ Viewer { options { displayAdultContent } } }", null, token,
+                callback::onSuccess,
+                error -> callback.onError(error.toString()));
+    }
+
+    /** Backwards-compatible safe search overload. */
     public static void fetchSearch(Context context, String type, String search, int page, int perPage, ApiCallback callback) {
+        fetchSearch(context, type, search, page, perPage, false, callback);
+    }
+
+    /**
+     * Paged search. type: "MANGA", "ANIME" or null for both.
+     * isAdult=true returns only AniList entries marked as 18+.
+     */
+    public static void fetchSearch(Context context, String type, String search, int page, int perPage,
+                                   boolean isAdult, ApiCallback callback) {
         StringBuilder q = new StringBuilder();
-        q.append("query ($page: Int, $perPage: Int, $search: String) { ")
+        q.append("query ($page: Int, $perPage: Int, $search: String, $isAdult: Boolean) { ")
                 .append("Page(page: $page, perPage: $perPage) { pageInfo { hasNextPage } ")
-                .append("media(search: $search, sort: SEARCH_MATCH, isAdult: false");
+                .append("media(search: $search, sort: SEARCH_MATCH, isAdult: $isAdult");
         if (type != null) q.append(", type: ").append(type);
         q.append(") { ").append(MEDIA_FIELDS).append(" } } }");
 
@@ -186,9 +211,12 @@ public class AniListApi {
             vars.put("page", page);
             vars.put("perPage", perPage);
             vars.put("search", search);
+            vars.put("isAdult", isAdult);
         } catch (JSONException ignored) {}
 
-        executeGraphQL(context, q.toString(), vars, null,
+        SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
+        String token = prefs.getString("token", null);
+        executeGraphQL(context, q.toString(), vars, token,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
     }

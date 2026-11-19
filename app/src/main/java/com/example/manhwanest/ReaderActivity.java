@@ -41,6 +41,7 @@ import com.example.manhwanest.sources.Chapter;
 import com.example.manhwanest.sources.MangaKatanaSource;
 import com.example.manhwanest.sources.MangaPillSource;
 import com.example.manhwanest.sources.Source;
+import com.example.manhwanest.download.MangaDownloadService;
 
 import org.json.JSONObject;
 
@@ -90,6 +91,7 @@ public class ReaderActivity extends AppCompatActivity {
     private int mediaId = -1;
     private int totalChapters = 0;
     private String sourceName = "MangaPill";
+    private String mediaTitle = "";
     private int knownProgress = 0;
     private Source source;
 
@@ -134,6 +136,8 @@ public class ReaderActivity extends AppCompatActivity {
         knownProgress = getIntent().getIntExtra("saved_progress", 0);
         String src = getIntent().getStringExtra("source_name");
         if (src != null) sourceName = src;
+        mediaTitle = getIntent().getStringExtra("media_title");
+        if (mediaTitle == null) mediaTitle = "";
 
         Integer pending = PENDING_PROGRESS.get(mediaId);
         if (pending != null && pending > knownProgress) knownProgress = pending;
@@ -147,7 +151,8 @@ public class ReaderActivity extends AppCompatActivity {
 
         if ("MangaKatana".equals(sourceName)) {
             source = new MangaKatanaSource();
-        } else if ("WeebCentral".equals(sourceName) || "MangaRead".equals(sourceName)) {
+        } else if ("WeebCentral".equals(sourceName) || "MangaRead".equals(sourceName)
+                || "Manhwa18".equals(sourceName) || "MangaK".equals(sourceName)) {
             source = new KotlinMangaSourceAdapter(this, sourceName);
         } else {
             source = new MangaPillSource();
@@ -288,6 +293,13 @@ public class ReaderActivity extends AppCompatActivity {
             return;
         }
         Chapter chapter = chapterList.get(index);
+        List<String> offlinePages = MangaDownloadService.localPageUris(
+                this, mediaTitle, chapter.getNumber());
+        if (!offlinePages.isEmpty()) {
+            imageCache.put(index, offlinePages);
+            ok.onUrls(offlinePages);
+            return;
+        }
         source.getImages(chapter.getId(), new Source.ImageCallback() {
             @Override
             public void onSuccess(List<String> images) {

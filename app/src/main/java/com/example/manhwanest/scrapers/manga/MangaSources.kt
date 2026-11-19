@@ -8,6 +8,8 @@ import com.example.manhwanest.scrapers.ParserEntry
 class MangaSources : BaseSources<BaseMangaParser>() {
     override val sources: List<ParserEntry<BaseMangaParser>> = listOf(
         ParserEntry("WeebCentral") { WeebCentral() },
-        ParserEntry("MangaRead") { MangaRead() }
+        ParserEntry("MangaRead") { MangaRead() },
+        ParserEntry("Manhwa18") { Manhwa18() },
+        ParserEntry("MangaK") { MangaK() }
     )
 }

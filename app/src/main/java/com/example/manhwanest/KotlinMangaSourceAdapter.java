@@ -95,6 +95,28 @@ public final class KotlinMangaSourceAdapter implements Source {
         });
     }
 
+    @Override
+    public void getImagesForDownload(String chapterUrl, DownloadImagesCallback callback) {
+        ScraperBridge.loadImages(parser, chapterUrl, new ScraperCallback<List<MangaImage>>() {
+            @Override public void onSuccess(List<MangaImage> images) {
+                List<com.example.manhwanest.download.DownloadPage> pages = new ArrayList<>();
+                if (images != null) {
+                    for (MangaImage image : images) {
+                        if (image == null || image.getUrl() == null) continue;
+                        String url = image.getUrl().getUrl();
+                        if (url != null && !url.trim().isEmpty()) {
+                            pages.add(new com.example.manhwanest.download.DownloadPage(
+                                    url, image.getUrl().getHeaders()));
+                        }
+                    }
+                }
+                if (pages.isEmpty()) callback.onError("No pages found on " + sourceName + ".");
+                else callback.onSuccess(pages);
+            }
+            @Override public void onError(Throwable error) { callback.onError(message(error)); }
+        });
+    }
+
     private ShowResponse bestMatch(List<ShowResponse> results, String query) {
         String q = normalize(query);
         ShowResponse best = results.get(0);

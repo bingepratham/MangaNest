@@ -11,7 +11,7 @@ public final class Settings {
     private static final String PREFS = "settings";
 
     /** Reading sources the scraper layer supports. */
-    public static final String[] SOURCES = {"MangaPill", "MangaKatana", "WeebCentral", "MangaRead"};
+    public static final String[] SOURCES = {"MangaPill", "MangaKatana", "WeebCentral", "MangaRead", "Manhwa18", "MangaK"};
 
     private static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);

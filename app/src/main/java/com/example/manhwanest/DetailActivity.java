@@ -1,10 +1,17 @@
 package com.example.manhwanest;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
+import android.os.Build;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,12 +28,15 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
 import com.example.manhwanest.sources.Chapter;
+import com.example.manhwanest.download.DownloadStorage;
+import com.example.manhwanest.download.MangaDownloadService;
 import com.example.manhwanest.sources.MangaKatanaSource;
 import com.example.manhwanest.sources.MangaPillSource;
 import com.example.manhwanest.sources.Source;
@@ -54,6 +64,16 @@ public class DetailActivity extends AppCompatActivity {
     LinearLayout infoLayout, readLayout;
     DetailInfoBinder info;
     private AnimeEpisodeController animeEpisodeController;
+    private static final int REQUEST_POST_NOTIFICATIONS = 8402;
+    private Chapter pendingNotificationChapter;
+    private TextView pendingNotificationButton;
+    private boolean downloadsReceiverRegistered = false;
+
+    private final BroadcastReceiver downloadsChangedReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            refreshDownloadViews();
+        }
+    };
 
     // read tab
     LinearLayout chapterTools, rangeContainer, chaptersList;
@@ -136,6 +156,8 @@ public class DetailActivity extends AppCompatActivity {
         super.onResume();
         if (info != null) info.start();
         if (animeEpisodeController != null) animeEpisodeController.refreshEpisodeProgress();
+        // The download service may have completed while this screen was paused.
+        refreshDownloadViews();
         if (mediaId != -1) {
             // show progress the Reader just saved straight away (no waiting for the network)
             int fromReader = pendingFromReader();
@@ -146,6 +168,43 @@ public class DetailActivity extends AppCompatActivity {
                 if (cachedChapters != null) showFilteredChapters(cachedChapters);
             }
             fetchTrackingData();
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        IntentFilter filter = new IntentFilter(MangaDownloadService.ACTION_DOWNLOADS_CHANGED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(downloadsChangedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(downloadsChangedReceiver, filter);
+        }
+        downloadsReceiverRegistered = true;
+    }
+
+    @Override
+    protected void onStop() {
+        if (downloadsReceiverRegistered) {
+            unregisterReceiver(downloadsChangedReceiver);
+            downloadsReceiverRegistered = false;
+        }
+        super.onStop();
+    }
+
+    private void refreshDownloadViews() {
+        if (anime || searchTitle == null || searchTitle.trim().isEmpty()) return;
+        if (readLayout == null || readLayout.getVisibility() != View.VISIBLE) return;
+
+        if ("Downloads".equals(selectedSource)) {
+            // Never reuse the scraper chapter cache for the local Downloads source.
+            cachedChapters = DownloadStorage.chaptersForTitle(this, searchTitle);
+            currentStart = 1;
+            hideLoader();
+            renderChapters(cachedChapters);
+        } else if (cachedChapters != null) {
+            // Refresh the downloaded/checkmark state on normal source rows too.
+            showFilteredChapters(cachedChapters);
         }
     }
 
@@ -429,6 +488,15 @@ public class DetailActivity extends AppCompatActivity {
             return;
         }
 
+        if ("Downloads".equals(selectedSource)) {
+            cachedChapters = DownloadStorage.chaptersForTitle(this, searchTitle);
+            currentStart = 1;
+            hideLoader();
+            renderChapters(cachedChapters);
+            if (cachedChapters.isEmpty()) Toast.makeText(this, "No downloaded chapters for this title", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         if (cachedChapters != null) {
             hideLoader();
             renderChapters(cachedChapters);
@@ -442,7 +510,8 @@ public class DetailActivity extends AppCompatActivity {
             source = new MangaPillSource();
         } else if (selectedSource.equals("MangaKatana")) {
             source = new MangaKatanaSource();
-        } else if ("WeebCentral".equals(selectedSource) || "MangaRead".equals(selectedSource)) {
+        } else if ("WeebCentral".equals(selectedSource) || "MangaRead".equals(selectedSource)
+                || "Manhwa18".equals(selectedSource) || "MangaK".equals(selectedSource)) {
             source = new KotlinMangaSourceAdapter(this, selectedSource);
         }
 
@@ -556,9 +625,96 @@ public class DetailActivity extends AppCompatActivity {
                 ((ImageView) row.findViewById(R.id.chapterRowEye)).setImageTintList(ColorStateList.valueOf(
                         getResources().getColor(read ? R.color.orange : R.color.text_muted)));
                 row.setOnClickListener(v -> openReader(chapter, index));
+                TextView downloadButton = row.findViewById(R.id.chapterRowDownload);
+                if ("Downloads".equals(selectedSource)) {
+                    downloadButton.setVisibility(View.GONE);
+                } else {
+                    downloadButton.setVisibility(View.VISIBLE);
+                    if (DownloadStorage.chaptersForTitle(this, searchTitle).stream()
+                            .anyMatch(saved -> saved.getNumber().equals(chapter.getNumber()))) {
+                        downloadButton.setText("✓");
+                        downloadButton.setContentDescription("Already downloaded");
+                    } else {
+                        downloadButton.setText("↓");
+                        downloadButton.setContentDescription("Download chapter");
+                    }
+                    downloadButton.setOnClickListener(v -> downloadChapter(chapter, downloadButton));
+                }
                 chaptersList.addView(row);
             }
         }
+    }
+
+    private void downloadChapter(Chapter chapter, TextView button) {
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingNotificationChapter = chapter;
+            pendingNotificationButton = button;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_POST_NOTIFICATIONS);
+            return;
+        }
+        beginDownloadChapter(chapter, button);
+    }
+
+    private void beginDownloadChapter(Chapter chapter, TextView button) {
+        if ("Downloads".equals(selectedSource)) return;
+        if (DownloadStorage.chaptersForTitle(this, searchTitle).stream()
+                .anyMatch(saved -> saved.getNumber().equals(chapter.getNumber()))) {
+            Toast.makeText(this, "Chapter already downloaded", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Source downloadSource;
+        if ("MangaPill".equals(selectedSource)) downloadSource = new MangaPillSource();
+        else if ("MangaKatana".equals(selectedSource)) downloadSource = new MangaKatanaSource();
+        else downloadSource = new KotlinMangaSourceAdapter(this, selectedSource);
+        button.setEnabled(false);
+        button.setText("…");
+        downloadSource.getImagesForDownload(chapter.getId(), new Source.DownloadImagesCallback() {
+            @Override public void onSuccess(List<com.example.manhwanest.download.DownloadPage> pages) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    try {
+                        MangaDownloadService.enqueue(DetailActivity.this, searchTitle,
+                                chapter.getNumber(), selectedSource, pages);
+                        button.setText("…");
+                        button.setContentDescription("Download queued; waiting for completion");
+                        Toast.makeText(DetailActivity.this, "Chapter added to download queue", Toast.LENGTH_SHORT).show();
+                    } catch (Exception error) {
+                        button.setText("↓"); button.setEnabled(true);
+                        Toast.makeText(DetailActivity.this, "Download failed: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+            @Override public void onError(String error) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    button.setText("↓"); button.setEnabled(true);
+                    Toast.makeText(DetailActivity.this, error, Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_POST_NOTIFICATIONS) return;
+        Chapter chapter = pendingNotificationChapter;
+        TextView button = pendingNotificationButton;
+        pendingNotificationChapter = null;
+        pendingNotificationButton = null;
+        if (chapter == null || button == null) return;
+
+        if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this,
+                    "Notifications are disabled. The download can continue, but Android may hide its notification.",
+                    Toast.LENGTH_LONG).show();
+        }
+        // Do not block the actual download if the user declines notification permission.
+        beginDownloadChapter(chapter, button);
     }
 
     // ================= GRID / LIST TOGGLE =================
@@ -590,6 +746,7 @@ public class DetailActivity extends AppCompatActivity {
         intent.putExtra("chapter_list", new ArrayList<>(cachedChapters));
         intent.putExtra("total_chapters", totalChapters);
         intent.putExtra("source_name", selectedSource);
+        intent.putExtra("media_title", searchTitle);
         intent.putExtra("saved_progress", savedProgress);
         startActivity(intent);
     }
@@ -714,10 +871,12 @@ public class DetailActivity extends AppCompatActivity {
             if (animeEpisodeController != null) animeEpisodeController.showSourceDialog();
             return;
         }
+        String[] options = java.util.Arrays.copyOf(Settings.SOURCES, Settings.SOURCES.length + 1);
+        options[options.length - 1] = "Downloads";
         new AlertDialog.Builder(this)
                 .setTitle("Select Source")
-                .setItems(Settings.SOURCES, (dialog, which) -> {
-                    selectedSource = Settings.SOURCES[which];
+                .setItems(options, (dialog, which) -> {
+                    selectedSource = options[which];
                     sourceName.setText(selectedSource);
                     cachedChapters = null;
                     currentStart = 1;
@@ -727,6 +886,10 @@ public class DetailActivity extends AppCompatActivity {
 
     /** The gear: make the current source the app-wide default. */
     private void confirmDefaultSource() {
+        if ("Downloads".equals(selectedSource)) {
+            Toast.makeText(this, "Downloads is a library view, not a scraper source", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (anime) {
             if (animeEpisodeController != null) animeEpisodeController.confirmDefaultSource();
             return;

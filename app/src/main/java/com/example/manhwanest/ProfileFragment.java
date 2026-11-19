@@ -68,6 +68,8 @@ public class ProfileFragment extends Fragment {
         addRow(account, R.drawable.ic_shield, "Account & Security", "Password, linked accounts, security",
                 () -> Links.open(c, Links.ANILIST_ACCOUNT));
 
+        addRow(prefs, R.drawable.ic_download, "Downloads", "Manage offline manga chapters and anime episodes",
+                () -> startActivity(new Intent(c, DownloadLibraryActivity.class)));
         addRow(prefs, R.drawable.ic_bell, "Notifications", "Updates and alerts",
                 () -> Links.open(c, Links.ANILIST_NOTIFICATIONS));
         addRow(prefs, R.drawable.ic_palette, "Appearance", "Dark theme with orange accent",

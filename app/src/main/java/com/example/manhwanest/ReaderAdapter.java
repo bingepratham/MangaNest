@@ -1,6 +1,7 @@
 package com.example.manhwanest;
 
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -57,10 +58,16 @@ public class ReaderAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         if ("MangaKatana".equals(source)) referer = "https://mangakatana.com/";
         else if ("WeebCentral".equals(source)) referer = "https://weebcentral.com/";
         else if ("MangaRead".equals(source)) referer = "https://mangaread.org/";
-        return new GlideUrl(url, new LazyHeaders.Builder()
+        else if ("Manhwa18".equals(source)) referer = "https://manhwa18.cc/";
+        else if ("MangaK".equals(source)) referer = "https://mangak.io/";
+        LazyHeaders.Builder headers = new LazyHeaders.Builder()
                 .addHeader("Referer", referer)
-                .addHeader("User-Agent", "Mozilla/5.0")
-                .build());
+                .addHeader("User-Agent", "Mozilla/5.0");
+        if ("Manhwa18".equals(source)) {
+            headers.addHeader("User-Agent",
+                    "Mozilla/5.0 (iPhone; CPU iPhone OS 13_2_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0.3 Mobile/15E148 Safari/604.1");
+        }
+        return new GlideUrl(url, headers.build());
     }
 
     @Override
@@ -127,8 +134,10 @@ public class ReaderAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             h.itemView.setMinimumHeight(Math.round(480 * h.itemView.getResources().getDisplayMetrics().density));
         }
 
+        Object imageModel = item.url != null && item.url.startsWith("file:")
+                ? Uri.parse(item.url) : glideUrl(item.url, source);
         com.bumptech.glide.RequestBuilder<Drawable> request = Glide.with(h.itemView.getContext())
-                .load(glideUrl(item.url, source));
+                .load(imageModel);
         if (paged && fitWidth) {
             // keep full resolution so zooming to fit width stays sharp
             request = request.apply(new RequestOptions().override(Target.SIZE_ORIGINAL));

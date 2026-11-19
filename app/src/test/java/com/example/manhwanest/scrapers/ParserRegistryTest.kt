@@ -14,6 +14,9 @@ class ParserRegistryTest {
 
     @Test
     fun mangaProvidersAreRegistered() {
-        assertEquals(listOf("WeebCentral", "MangaRead"), MangaSources().names)
+        assertEquals(
+            listOf("WeebCentral", "MangaRead", "Manhwa18", "MangaK"),
+            MangaSources().names
+        )
     }
 }
