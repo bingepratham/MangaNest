@@ -30,6 +30,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,7 +42,10 @@ import androidx.core.view.WindowInsetsCompat;
 import com.bumptech.glide.Glide;
 import com.example.manhwanest.sources.Chapter;
 import com.example.manhwanest.download.DownloadStorage;
+import com.example.manhwanest.download.DownloadTracker;
 import com.example.manhwanest.download.MangaDownloadService;
+import com.example.manhwanest.ui.chapters.ChapterListCallbacks;
+import com.example.manhwanest.ui.chapters.ChapterListHost;
 import com.example.manhwanest.sources.MangaKatanaSource;
 import com.example.manhwanest.sources.MangaPillSource;
 import com.example.manhwanest.sources.Source;
@@ -72,6 +76,9 @@ public class DetailActivity extends AppCompatActivity {
     private static final int REQUEST_POST_NOTIFICATIONS = 8402;
     private Chapter pendingNotificationChapter;
     private TextView pendingNotificationButton;
+    private java.util.List<Chapter> pendingBulk;
+    private ChapterListHost chapterHost;
+    private OnBackPressedCallback selectionBack;
     private boolean downloadsReceiverRegistered = false;
 
     private final BroadcastReceiver downloadsChangedReceiver = new BroadcastReceiver() {
@@ -134,6 +141,7 @@ public class DetailActivity extends AppCompatActivity {
         applyMediaTypeLabels();
         setupClickListeners();
         updateViewToggle();
+        if (!anime) setupChapterHost();
 
         mediaId = getIntent().getIntExtra("id", -1);
 
@@ -554,102 +562,138 @@ public class DetailActivity extends AppCompatActivity {
 
     private void renderChapters(List<Chapter> chapters) {
         chaptersHeaderText.setText("Chapters (" + chapters.size() + ")");
-        buildRangeChips(chapters);
         showFilteredChapters(chapters);
     }
 
-    /** "Ch. 1 - Ch. 50", "Ch. 51 - Ch. 100" ... one chip per range. */
-    private void buildRangeChips(List<Chapter> chapters) {
-        rangeContainer.removeAllViews();
-        int n = chapters.size();
-        float d = getResources().getDisplayMetrics().density;
-
-        for (int start = 0; start < n; start += rangeSize) {
-            final int rangeStart = start;
-            int end = Math.min(start + rangeSize, n) - 1;
-            String label = "Ch. " + chapters.get(start).getNumber() + " - " + chapters.get(end).getNumber();
-
-            TextView chip = UiChips.make(this, label, start + 1 == currentStart);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd(Math.round(8 * d));
-            chip.setLayoutParams(lp);
-            chip.setOnClickListener(v -> {
-                currentStart = rangeStart + 1;
-                buildRangeChips(chapters);
-                showFilteredChapters(chapters);
-            });
-            rangeContainer.addView(chip);
-        }
-    }
-
+    /** Sends the current state to the Compose chapter list (ranges, sort, list/grid are drawn there). */
     private void showFilteredChapters(List<Chapter> chapters) {
-        chaptersGrid.removeAllViews();
-        chaptersList.removeAllViews();
-        chaptersGrid.setColumnCount(4);
-
-        boolean grid = Settings.isChapterGrid(this);
-        chaptersGrid.setVisibility(grid ? View.VISIBLE : View.GONE);
-        chaptersList.setVisibility(grid ? View.GONE : View.VISIBLE);
-
-        int startIndex = currentStart - 1;
-        int endIndex = Math.min(startIndex + rangeSize, chapters.size());
-        if (startIndex >= chapters.size()) return;
-
-        for (int i = startIndex; i < endIndex; i++) {
-            final int index = i;
-            final Chapter chapter = chapters.get(i);
-            int number = safeParseInt(chapter.getNumber(), i + 1);
-            boolean read = savedProgress > 0 && number <= savedProgress;
-
-            if (grid) {
-                TextView btn = new TextView(this);
-                btn.setText(chapter.getNumber());
-                btn.setBackgroundResource(R.drawable.bg_chip);
-                btn.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-                btn.setTextColor(getResources().getColor(read ? R.color.orange : R.color.white));
-                btn.setPadding(0, 24, 0, 24);
-
-                GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-                params.width = 0;
-                params.height = GridLayout.LayoutParams.WRAP_CONTENT;
-                params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-                params.setMargins(8, 8, 8, 8);
-                btn.setLayoutParams(params);
-
-                btn.setOnClickListener(v -> openReader(chapter, index));
-                chaptersGrid.addView(btn);
-            } else {
-                View row = getLayoutInflater().inflate(R.layout.item_chapter_row, chaptersList, false);
-                ((TextView) row.findViewById(R.id.chapterRowTitle)).setText("Chapter " + chapter.getNumber());
-                ((TextView) row.findViewById(R.id.chapterRowSub)).setText(read ? "Read" : "Unread");
-                ((ImageView) row.findViewById(R.id.chapterRowEye)).setImageTintList(ColorStateList.valueOf(
-                        getResources().getColor(read ? R.color.orange : R.color.text_muted)));
-                row.setOnClickListener(v -> openReader(chapter, index));
-                TextView downloadButton = row.findViewById(R.id.chapterRowDownload);
-                if ("Downloads".equals(selectedSource)) {
-                    downloadButton.setVisibility(View.GONE);
-                } else {
-                    downloadButton.setVisibility(View.VISIBLE);
-                    if (DownloadStorage.chaptersForTitle(this, searchTitle).stream()
-                            .anyMatch(saved -> saved.getNumber().equals(chapter.getNumber()))) {
-                        downloadButton.setText("✓");
-                        downloadButton.setContentDescription("Already downloaded");
-                    } else {
-                        downloadButton.setText("↓");
-                        downloadButton.setContentDescription("Download chapter");
-                    }
-                    downloadButton.setOnClickListener(v -> downloadChapter(chapter, downloadButton));
-                }
-                chaptersList.addView(row);
+        if (chapterHost == null) return;
+        boolean canDownload = !"Downloads".equals(selectedSource);
+        java.util.Set<String> downloaded = new java.util.HashSet<>();
+        if (canDownload) {
+            for (Chapter saved : DownloadStorage.chaptersForTitle(this, searchTitle)) {
+                downloaded.add(saved.getNumber());
             }
         }
+        int next = nextChapterIndex();
+        int continueIndex = -1;
+        if (next >= 0 && next < chapters.size()
+                && (savedProgress <= 0 || chapterNumber(chapters.get(next), next + 1) > savedProgress)) {
+            continueIndex = next;
+        }
+        chapterHost.update(chapters, savedProgress, continueIndex, currentStart, rangeSize,
+                Settings.isChapterGrid(this), downloaded, canDownload, searchTitle);
+    }
+
+    private void setupChapterHost() {
+        View rangeScroll = (View) rangeContainer.getParent();      // the old range-chip scroller
+        ViewGroup content = (ViewGroup) rangeScroll.getParent();
+        int at = content.indexOfChild(rangeScroll);
+        rangeScroll.setVisibility(View.GONE);
+        chaptersList.setVisibility(View.GONE);
+        chaptersGrid.setVisibility(View.GONE);
+
+        chapterHost = new ChapterListHost(this, content, at, new ChapterListCallbacks() {
+            @Override public void onOpen(int index) {
+                if (cachedChapters != null && index >= 0 && index < cachedChapters.size()) {
+                    openReader(cachedChapters.get(index), index);
+                }
+            }
+
+            @Override public void onDownload(java.util.List<Integer> indices) {
+                if (cachedChapters == null) return;
+                java.util.List<Chapter> list = new ArrayList<>();
+                for (int i : indices) {
+                    if (i >= 0 && i < cachedChapters.size()) list.add(cachedChapters.get(i));
+                }
+                if (list.size() == 1) downloadChapter(list.get(0), null);
+                else downloadChapters(list);
+            }
+
+            @Override public void onMarkRead(int chapterNumber) {
+                markReadUpTo(chapterNumber);
+            }
+
+            @Override public void onRangeSelected(int start) {
+                currentStart = start;
+                if (cachedChapters != null) showFilteredChapters(cachedChapters);
+            }
+
+            @Override public void onSelectionChanged(boolean active) {
+                selectionBack.setEnabled(active);
+            }
+        });
+
+        // Back closes multi-select first, then leaves the screen.
+        selectionBack = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() {
+                chapterHost.clearSelection();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, selectionBack);
+    }
+
+    // ---- mark chapters read (multi-select) ----
+
+    private void markReadUpTo(int number) {
+        String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+        if (token == null) {
+            Feedback.info(this, "Log in with AniList to track your progress");
+            return;
+        }
+        final int before = savedProgress;
+        final String beforeStatus = savedStatus;
+        String status = savedStatus.isEmpty() ? mapStatusToUi("CURRENT") : savedStatus;
+        int target = number;
+        // same rule as the reader: a manual read never auto-completes a series
+        if (isCurrentStatus(status) && totalChapters > 0 && target >= totalChapters) target = totalChapters - 1;
+        if (target <= before) {
+            Feedback.info(this, "Already marked as read up to chapter " + before);
+            return;
+        }
+
+        ReaderActivity.PENDING_PROGRESS.remove(mediaId);   // the manual edit wins
+        savedProgress = target;
+        savedStatus = status;
+        updateTrackingUI();
+        if (cachedChapters != null) showFilteredChapters(cachedChapters);
+
+        final int shown = target;
+        AniListApi.saveToList(this, token, mediaId, target, mapStatusToApi(status), new AniListApi.ApiCallback() {
+            @Override
+            public void onSuccess(JSONObject response) {
+                Feedback.success(DetailActivity.this, "Marked read up to chapter " + shown, "Undo",
+                        () -> undoMarkRead(before, beforeStatus));
+            }
+
+            @Override
+            public void onError(String error) {
+                savedProgress = before;
+                savedStatus = beforeStatus;
+                updateTrackingUI();
+                if (cachedChapters != null) showFilteredChapters(cachedChapters);
+                Feedback.error(DetailActivity.this, "Couldn't save your progress", "Retry",
+                        () -> markReadUpTo(number));
+            }
+        });
+    }
+
+    private void undoMarkRead(int before, String beforeStatus) {
+        savedProgress = before;
+        savedStatus = beforeStatus;
+        updateTrackingUI();
+        if (cachedChapters != null) showFilteredChapters(cachedChapters);
+        saveListProgressToApi();
+    }
+
+    private boolean needsNotificationPermission() {
+        return Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED;
     }
 
     private void downloadChapter(Chapter chapter, TextView button) {
-        if (Build.VERSION.SDK_INT >= 33
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
+        if (needsNotificationPermission()) {
             pendingNotificationChapter = chapter;
             pendingNotificationButton = button;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
@@ -659,48 +703,129 @@ public class DetailActivity extends AppCompatActivity {
         beginDownloadChapter(chapter, button);
     }
 
+    /** Multi-select download. Pages are resolved one chapter at a time to stay polite to the source. */
+    private void downloadChapters(java.util.List<Chapter> chapters) {
+        if (chapters.isEmpty()) return;
+        if (needsNotificationPermission()) {
+            pendingBulk = chapters;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_POST_NOTIFICATIONS);
+            return;
+        }
+        runBulkDownload(chapters);
+    }
+
+    private void runBulkDownload(java.util.List<Chapter> chapters) {
+        final int[] queued = {0};
+        final int total = chapters.size();
+        final java.util.Iterator<Chapter> it = chapters.iterator();
+        final Runnable[] next = new Runnable[1];
+        next[0] = () -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (!it.hasNext()) {
+                finishBulkDownload(queued[0], total);
+                return;
+            }
+            startDownload(it.next(), null, true, ok -> {
+                if (ok) queued[0]++;
+                next[0].run();
+            });
+        };
+        next[0].run();
+    }
+
+    private void finishBulkDownload(int queued, int total) {
+        if (queued == 0) {
+            Feedback.info(this, "Nothing new to download");
+            return;
+        }
+        String noun = queued == 1 ? " chapter" : " chapters";
+        String msg = queued == total ? "Queued " + queued + noun
+                : "Queued " + queued + " of " + total + " chapters";
+        Feedback.success(this, msg, "View",
+                () -> startActivity(new Intent(this, DownloadLibraryActivity.class)));
+    }
+
     private void beginDownloadChapter(Chapter chapter, TextView button) {
-        if ("Downloads".equals(selectedSource)) return;
+        startDownload(chapter, button, false, null);
+    }
+
+    /**
+     * @param button optional legacy button to update (null for the Compose chapter list)
+     * @param quiet  true for bulk runs: no per-chapter messages
+     * @param done   called once with true when the chapter was queued
+     */
+    private void startDownload(Chapter chapter, TextView button, boolean quiet,
+                               java.util.function.Consumer<Boolean> done) {
+        if ("Downloads".equals(selectedSource)) {
+            if (done != null) done.accept(false);
+            return;
+        }
         if (DownloadStorage.chaptersForTitle(this, searchTitle).stream()
                 .anyMatch(saved -> saved.getNumber().equals(chapter.getNumber()))) {
-            Feedback.info(this, "Chapter already downloaded");
+            if (!quiet) Feedback.info(this, "Chapter already downloaded");
+            if (done != null) done.accept(false);
+            return;
+        }
+        if (DownloadTracker.isActive(searchTitle, chapter.getNumber())) {
+            if (!quiet) Feedback.info(this, "Chapter is already in the download queue");
+            if (done != null) done.accept(false);
             return;
         }
         Source downloadSource;
         if ("MangaPill".equals(selectedSource)) downloadSource = new MangaPillSource();
         else if ("MangaKatana".equals(selectedSource)) downloadSource = new MangaKatanaSource();
         else downloadSource = new KotlinMangaSourceAdapter(this, selectedSource);
-        button.setEnabled(false);
-        button.setText("…");
+
+        DownloadTracker.queued(searchTitle, chapter.getNumber());   // the row shows it right away
+        if (button != null) {
+            button.setEnabled(false);
+            button.setText("\u2026");
+        }
         downloadSource.getImagesForDownload(chapter.getId(), new Source.DownloadImagesCallback() {
             @Override public void onSuccess(List<com.example.manhwanest.download.DownloadPage> pages) {
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
+                    if (isFinishing() || isDestroyed()) {
+                        DownloadTracker.clear(searchTitle, chapter.getNumber());
+                        return;
+                    }
                     try {
                         MangaDownloadService.enqueue(DetailActivity.this, searchTitle,
                                 chapter.getNumber(), selectedSource, pages);
-                        button.setText("…");
-                        button.setContentDescription("Download queued; waiting for completion");
-                        Feedback.success(DetailActivity.this, "Chapter added to download queue", "View",
-                                () -> startActivity(new android.content.Intent(
-                                        DetailActivity.this, DownloadLibraryActivity.class)));
+                        if (button != null) {
+                            button.setText("\u2026");
+                            button.setContentDescription("Download queued; waiting for completion");
+                        }
+                        if (!quiet) {
+                            Feedback.success(DetailActivity.this, "Chapter added to download queue", "View",
+                                    () -> startActivity(new android.content.Intent(
+                                            DetailActivity.this, DownloadLibraryActivity.class)));
+                        }
+                        if (done != null) done.accept(true);
                     } catch (Exception error) {
-                        button.setText("↓"); button.setEnabled(true);
-                        Feedback.error(DetailActivity.this, "Download failed: " + error.getMessage(),
-                                "Retry", () -> beginDownloadChapter(chapter, button));
+                        DownloadTracker.clear(searchTitle, chapter.getNumber());
+                        if (button != null) { button.setText("\u2193"); button.setEnabled(true); }
+                        if (!quiet) {
+                            Feedback.error(DetailActivity.this, "Download failed: " + error.getMessage(),
+                                    "Retry", () -> beginDownloadChapter(chapter, button));
+                        }
+                        if (done != null) done.accept(false);
                     }
                 });
             }
             @Override public void onError(String error) {
                 runOnUiThread(() -> {
+                    DownloadTracker.clear(searchTitle, chapter.getNumber());
                     if (isFinishing() || isDestroyed()) return;
-                    button.setText("↓"); button.setEnabled(true);
-                    Feedback.error(DetailActivity.this, ErrorMessages.friendlyOrSelf(error),
-                            "Retry", () -> beginDownloadChapter(chapter, button));
+                    if (button != null) { button.setText("\u2193"); button.setEnabled(true); }
+                    if (!quiet) {
+                        Feedback.error(DetailActivity.this, ErrorMessages.friendlyOrSelf(error),
+                                "Retry", () -> beginDownloadChapter(chapter, button));
+                    }
+                    if (done != null) done.accept(false);
                 });
             }
         });
-    
     }
 
     @Override
@@ -709,15 +834,18 @@ public class DetailActivity extends AppCompatActivity {
         if (requestCode != REQUEST_POST_NOTIFICATIONS) return;
         Chapter chapter = pendingNotificationChapter;
         TextView button = pendingNotificationButton;
+        java.util.List<Chapter> bulk = pendingBulk;
         pendingNotificationChapter = null;
         pendingNotificationButton = null;
-        if (chapter == null || button == null) return;
+        pendingBulk = null;
+        if (chapter == null && bulk == null) return;
 
         if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
             Feedback.info(this, "Notifications are disabled. The download can continue, but Android may hide its notification.");
         }
         // Do not block the actual download if the user declines notification permission.
-        beginDownloadChapter(chapter, button);
+        if (bulk != null) runBulkDownload(bulk);
+        else beginDownloadChapter(chapter, button);
     }
 
     // ================= GRID / LIST TOGGLE =================
@@ -927,6 +1055,10 @@ public class DetailActivity extends AppCompatActivity {
     // ================= LOADER =================
 
     private void showLoader() {
+        if (chapterHost != null) {          // manga: skeleton rows inside the chapter list
+            chapterHost.setLoading(true);
+            return;
+        }
         loaderOverlay.setVisibility(View.VISIBLE);
         chapterLoader.setVisibility(View.VISIBLE);
         chaptersGrid.removeAllViews();
@@ -935,6 +1067,7 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private void hideLoader() {
+        if (chapterHost != null) chapterHost.setLoading(false);
         loaderOverlay.setVisibility(View.GONE);
         chapterLoader.setVisibility(View.GONE);
     }

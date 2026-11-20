@@ -46,3 +46,14 @@ internal class InputSpec(
     val onNeutral: (() -> Unit)?,
     val onSubmit: SheetText
 ) : SheetSpec
+
+internal class LoadingSpec(
+    override val id: Long,
+    val message: String,
+    val onCancel: (() -> Unit)?
+) : SheetSpec
+
+/** Returned by Sheets.showLoading(); call dismiss() when the work is done. Safe to call twice. */
+class LoadingHandle internal constructor(private val onDismiss: () -> Unit) {
+    fun dismiss() = onDismiss()
+}

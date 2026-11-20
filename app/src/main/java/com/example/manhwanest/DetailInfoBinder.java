@@ -1,5 +1,6 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.LoadingHandle;
 import com.example.manhwanest.ui.sheets.Sheets;
 
 import android.app.Activity;
@@ -384,17 +385,16 @@ public class DetailInfoBinder {
     }
 
     private void showWatchOrder() {
-        final AlertDialog loading = new AlertDialog.Builder(activity)
-                .setMessage("Building the order...")
-                .setCancelable(false)
-                .show();
+        final boolean[] cancelled = {false};
+        final LoadingHandle loading = Sheets.showLoading(activity, "Building the order\u2026",
+                () -> cancelled[0] = true);
 
         Manga self = new Manga(mediaId, mediaTitle, coverUrl, "");
         self.setType(mediaType);
 
         WatchOrder.build(activity.getApplicationContext(), self, relationEdges, mediaType, (list, index) -> {
             loading.dismiss();
-            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (cancelled[0] || activity.isFinishing() || activity.isDestroyed()) return;
 
             String[] names = new String[list.size()];
             for (int i = 0; i < list.size(); i++) {

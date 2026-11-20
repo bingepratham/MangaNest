@@ -3,6 +3,17 @@
 package com.example.manhwanest.ui.sheets
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -96,8 +107,12 @@ import kotlinx.coroutines.launch
  * Tap outside or press back to dismiss (unless the spec is not cancelable).
  */
 @Composable
-internal fun SheetRoot(spec: SheetSpec, onClosed: () -> Unit) {
-    val cancelable = (spec as? AlertSpec)?.cancelable ?: true
+internal fun SheetRoot(spec: SheetSpec, dismissRequested: Boolean, onClosed: () -> Unit) {
+    val cancelable = when (spec) {
+        is AlertSpec -> spec.cancelable
+        is LoadingSpec -> spec.onCancel != null
+        else -> true
+    }
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val scope = rememberCoroutineScope()
     var closing by remember { mutableStateOf(false) }
@@ -115,6 +130,14 @@ internal fun SheetRoot(spec: SheetSpec, onClosed: () -> Unit) {
         }
     }
 
+    // programmatic close (e.g. the work behind a loading card finished)
+    LaunchedEffect(dismissRequested) { if (dismissRequested) close { } }
+
+    // user-initiated close: back press or tap outside
+    val userDismiss: () -> Unit = {
+        if (cancelable) close { if (spec is LoadingSpec) spec.onCancel?.invoke() }
+    }
+
     val scrim by animateFloatAsState(
         targetValue = if (visible.targetState) 0.66f else 0f,
         animationSpec = tween(180),
@@ -123,7 +146,7 @@ internal fun SheetRoot(spec: SheetSpec, onClosed: () -> Unit) {
     val noRipple = remember { MutableInteractionSource() }
 
     Dialog(
-        onDismissRequest = { if (cancelable) close { } },
+        onDismissRequest = userDismiss,
         properties = DialogProperties(
             dismissOnBackPress = cancelable,
             dismissOnClickOutside = false,
@@ -138,7 +161,8 @@ internal fun SheetRoot(spec: SheetSpec, onClosed: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = scrim))
-                .clickable(interactionSource = noRipple, indication = null) { if (cancelable) close { } }
+                .clickable(interactionSource = noRipple, indication = null) { userDismiss() }
+                .imePadding()
                 .padding(horizontal = 24.dp, vertical = 32.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -153,8 +177,10 @@ internal fun SheetRoot(spec: SheetSpec, onClosed: () -> Unit) {
             ) {
                 Surface(
                     modifier = Modifier
-                        .widthIn(max = 400.dp)
-                        .fillMaxWidth()
+                        .then(
+                            if (spec is LoadingSpec) Modifier.width(236.dp)
+                            else Modifier.widthIn(max = 400.dp).fillMaxWidth()
+                        )
                         .heightIn(max = maxCardHeight)
                         // swallow taps on the card so they don't reach the dismiss-scrim behind it
                         .clickable(interactionSource = noRipple, indication = null) { },
@@ -169,6 +195,7 @@ internal fun SheetRoot(spec: SheetSpec, onClosed: () -> Unit) {
                             is PickSpec -> PickContent(spec, close)
                             is AlertSpec -> AlertContent(spec, close)
                             is InputSpec -> InputContent(spec, close)
+                            is LoadingSpec -> LoadingContent(spec)
                         }
                     }
                 }
@@ -376,7 +403,6 @@ private fun InputContent(spec: InputSpec, close: (() -> Unit) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .imePadding()
             .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
     ) {
         Text(spec.title, color = AppColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
@@ -460,4 +486,93 @@ private fun SheetOutlinedButton(label: String, modifier: Modifier, onClick: () -
         border = BorderStroke(1.dp, AppColors.Stroke),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.TextPrimary)
     ) { Text(label, fontWeight = FontWeight.Medium) }
+}
+
+// =============================== loading ===============================
+
+@Composable
+private fun LoadingContent(spec: LoadingSpec) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        NestEggLoader()
+        Spacer(Modifier.height(12.dp))
+        Text(
+            spec.message,
+            color = AppColors.TextPrimary,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * MangaNest's own loader: the splash screen's egg bouncing in its nest. The egg squashes when it
+ * lands and its shadow breathes with the jump.
+ */
+@Composable
+private fun NestEggLoader() {
+    val transition = rememberInfiniteTransition(label = "egg")
+    val t by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+        label = "eggT"
+    )
+    Canvas(Modifier.size(width = 96.dp, height = 78.dp)) {
+        val w = size.width
+        val dp = 1.dp.toPx()
+        val cx = w / 2f
+
+        // 0 on the ground, 1 at the top of the jump
+        val lift = 4f * t * (1f - t)
+        val squash = if (lift < 0.14f) 0.80f + lift * 1.43f else 1f      // flatten near the ground
+        val eggW = 24.dp.toPx() * (2f - squash).coerceAtMost(1.18f)
+        val eggH = 30.dp.toPx() * squash
+        val groundY = 58.dp.toPx()                                       // where the egg rests
+        val bottom = groundY - lift * 24.dp.toPx()
+
+        // nest: two shallow arcs, the front one tinted orange
+        val nestW = 74.dp.toPx()
+        val nestH = 30.dp.toPx()
+        drawArc(
+            Color(0xFF3A3A3A), 0f, 180f, false,
+            topLeft = Offset(cx - nestW / 2f, groundY - nestH / 2f - 2 * dp),
+            size = Size(nestW, nestH),
+            style = Stroke(5 * dp, cap = StrokeCap.Round)
+        )
+
+        // shadow inside the nest
+        val shadowScale = 1f - 0.45f * lift
+        drawOval(
+            Color.Black.copy(alpha = 0.45f * (1f - 0.5f * lift)),
+            topLeft = Offset(cx - 15.dp.toPx() * shadowScale, groundY - 1 * dp),
+            size = Size(30.dp.toPx() * shadowScale, 6.dp.toPx())
+        )
+
+        // egg
+        drawOval(
+            AppColors.Orange,
+            topLeft = Offset(cx - eggW / 2f, bottom - eggH),
+            size = Size(eggW, eggH)
+        )
+        drawOval(
+            Color.White.copy(alpha = 0.28f),
+            topLeft = Offset(cx - eggW * 0.28f, bottom - eggH * 0.82f),
+            size = Size(eggW * 0.22f, eggH * 0.26f)
+        )
+
+        // front lip of the nest, drawn over the egg's base
+        drawArc(
+            AppColors.Orange.copy(alpha = 0.55f), 20f, 140f, false,
+            topLeft = Offset(cx - nestW / 2f + 4 * dp, groundY - nestH / 2f + 2 * dp),
+            size = Size(nestW - 8 * dp, nestH),
+            style = Stroke(4 * dp, cap = StrokeCap.Round)
+        )
+    }
 }

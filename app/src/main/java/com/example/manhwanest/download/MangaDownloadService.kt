@@ -61,6 +61,7 @@ class MangaDownloadService : Service() {
         if (intent?.action == ACTION_CANCEL) {
             workerJob?.cancel()
             pendingQueue.clear()
+            DownloadTracker.clearAll()
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -85,9 +86,11 @@ class MangaDownloadService : Service() {
                         notificationManager.notify(NOTIFICATION_ID, notification("Downloaded ${task.title} · ${task.chapter}", task.pages.size, task.pages.size, ongoing = false))
                     } catch (_: CancellationException) {
                         pendingQueue.clear()
+                        DownloadTracker.clearAll()
                         notificationManager.notify(NOTIFICATION_ID, notification("Downloads cancelled", 0, 0, ongoing = false))
                         break
                     } catch (error: Exception) {
+                        DownloadTracker.clear(task.title, task.chapter)
                         notificationManager.notify(NOTIFICATION_ID, notification("Failed ${task.chapter}: ${error.message ?: "network error"}", 0, 0, ongoing = false))
                         // Let visible screens clear any queued state and rescan completed items.
                         sendBroadcast(
@@ -112,6 +115,7 @@ class MangaDownloadService : Service() {
         // A partial previous attempt is not treated as a completed chapter.
         output.listFiles()?.filter { it.name.matches(Regex("page_\\d{4}\\.jpg")) }?.forEach { it.delete() }
         val completed = AtomicInteger(0)
+        DownloadTracker.progress(title, chapter, 0f)
         val semaphore = Semaphore(MAX_PARALLEL)
         coroutineScope {
             pages.mapIndexed { index, page ->
@@ -120,6 +124,7 @@ class MangaDownloadService : Service() {
                     val target = File(output, "page_${String.format(Locale.US, "%04d", index + 1)}.jpg")
                     downloadWithRetry(page.url, target, page.headers)
                     val count = completed.incrementAndGet()
+                    DownloadTracker.progress(title, chapter, count.toFloat() / urls.size)
                     notificationManager.notify(NOTIFICATION_ID, notification("$title · $chapter", count, urls.size))
                     }
                 }
@@ -150,6 +155,7 @@ class MangaDownloadService : Service() {
                 .putExtra(EXTRA_TITLE, title)
                 .putExtra(EXTRA_CHAPTER, chapter)
         )
+        DownloadTracker.clear(title, chapter)
     }
 
     private suspend fun downloadWithRetry(url: String, target: File, headers: Map<String, String>) {
@@ -234,6 +240,7 @@ class MangaDownloadService : Service() {
         @JvmStatic
         fun enqueue(context: Context, title: String, chapter: String, source: String, pages: List<DownloadPage>) {
             require(pages.isNotEmpty()) { "No chapter pages to download" }
+            DownloadTracker.queued(title, chapter)
             val pageData = org.json.JSONArray().apply {
                 pages.forEach { page ->
                     put(JSONObject().apply {

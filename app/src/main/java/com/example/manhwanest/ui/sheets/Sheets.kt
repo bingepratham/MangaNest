@@ -86,6 +86,34 @@ object Sheets {
         )
     }
 
+    /**
+     * A small branded loading card (bouncing egg over a nest) while something is built or fetched.
+     * Call [LoadingHandle.dismiss] when done. If [onCancel] is given, back / tapping outside closes
+     * it and runs [onCancel]; otherwise the card cannot be dismissed by the user.
+     */
+    @JvmStatic
+    fun showLoading(context: Context, message: String, onCancel: Runnable?): LoadingHandle {
+        val id = ids.incrementAndGet()
+        val host = composeActivity(context)?.let { hostFor(it) }
+        if (host != null) {
+            val spec = LoadingSpec(id, message, onCancel?.let { r -> { r.run() } })
+            onMain { host.show(spec) }
+            return LoadingHandle { onMain { host.dismiss(id) } }
+        }
+        // screens that cannot host Compose: plain dialog
+        var dialog: AlertDialog? = null
+        anyActivity(context)?.let { a ->
+            val b = AlertDialog.Builder(a).setMessage(message).setCancelable(onCancel != null)
+            if (onCancel != null) b.setOnCancelListener { onCancel.run() }
+            dialog = b.show()
+        }
+        return LoadingHandle { onMain { dialog?.dismiss() } }
+    }
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post { block() }
+    }
+
     // ------------------------------------------------------------------ plumbing
 
     private fun present(context: Context, build: (Long) -> SheetSpec) {
@@ -128,6 +156,7 @@ object Sheets {
 
     private class Host(activity: Activity) {
         private val current = mutableStateOf<SheetSpec?>(null)
+        private val dismissRequested = mutableStateOf(-1L)
         val view = ComposeView(activity)
 
         init {
@@ -136,7 +165,9 @@ object Sheets {
                 MangaNestTheme {
                     current.value?.let { spec ->
                         key(spec.id) {
-                            SheetRoot(spec) { if (current.value?.id == spec.id) current.value = null }
+                            SheetRoot(spec, dismissRequested.value == spec.id) {
+                                if (current.value?.id == spec.id) current.value = null
+                            }
                         }
                     }
                 }
@@ -144,6 +175,9 @@ object Sheets {
         }
 
         fun show(spec: SheetSpec) { current.value = spec }
+
+        /** Closes the card with this id (with its exit animation) if it is still the one showing. */
+        fun dismiss(id: Long) { if (current.value?.id == id) dismissRequested.value = id }
     }
 
     // ------------------------------------------------------------------ AlertDialog fallback
@@ -163,6 +197,8 @@ object Sheets {
                 spec.secondaryLabel?.let { l -> b.setNegativeButton(l) { _, _ -> spec.onSecondary?.invoke() } }
                 b.show()
             }
+
+            is LoadingSpec -> Unit   // handled by showLoading() itself
 
             is InputSpec -> {
                 val input = EditText(activity)
