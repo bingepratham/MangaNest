@@ -2,6 +2,9 @@ package com.example.manhwanest;
 
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.widget.FrameLayout;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +23,7 @@ import com.bumptech.glide.load.model.LazyHeaders;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.RequestOptions;
 import com.bumptech.glide.request.target.Target;
+import com.example.manhwanest.ui.reader.ReaderPageUi;
 import com.github.chrisbanes.photoview.PhotoView;
 
 import java.util.List;
@@ -125,6 +129,9 @@ public class ReaderAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     // ================= PAGE =================
 
     private void bindPage(PageVH h, ReaderItem item) {
+        h.boundItem = item;
+        h.homeScale = 1f;
+        ReaderPageUi.hideRetry((FrameLayout) h.itemView);
         h.image.setImageDrawable(null);
         h.loader.setVisibility(View.VISIBLE);
         h.image.setVisibility(View.INVISIBLE);
@@ -146,24 +153,31 @@ public class ReaderAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         request.listener(new RequestListener<Drawable>() {
             @Override
             public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
+                if (h.boundItem != item) return false;      // the holder was recycled for another page
                 h.loader.setVisibility(View.GONE);
+                int tileHeight = paged ? 0
+                        : Math.round(480 * h.itemView.getResources().getDisplayMetrics().density);
+                ReaderPageUi.showRetry((FrameLayout) h.itemView, item.page + 1, tileHeight,
+                        () -> bindPage(h, item));
                 return false;
             }
 
             @Override
             public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target,
                                            DataSource dataSource, boolean isFirstResource) {
+                if (h.boundItem != item) return false;
                 h.loader.setVisibility(View.GONE);
                 h.image.setVisibility(View.VISIBLE);
                 h.itemView.setMinimumHeight(0);
-                if (paged && fitWidth) h.image.post(() -> applyFitWidth(h.image));
+                if (paged && fitWidth) h.image.post(() -> applyFitWidth(h));
                 return false;
             }
         }).into(h.image);
     }
 
     /** Zoom a tall page so its width fills the screen, starting at the top. */
-    private void applyFitWidth(PhotoView pv) {
+    private void applyFitWidth(PageVH h) {
+        PhotoView pv = h.image;
         try {
             Drawable d = pv.getDrawable();
             if (d == null) return;
@@ -178,6 +192,7 @@ public class ReaderAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
             pv.setMaximumScale(Math.max(pv.getMaximumScale(), factor * 3f));
             pv.setScale(factor, vw / 2f, 0f, false);
+            h.homeScale = factor;      // double-tap zooms relative to the fit-width size
         } catch (Exception ignored) {
             // fit width is a nicety; fall back to fit screen
         }
@@ -193,11 +208,34 @@ public class ReaderAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     static class PageVH extends RecyclerView.ViewHolder {
         final PhotoView image;
         final ProgressBar loader;
+        ReaderItem boundItem;     // which page this holder currently shows
+        float homeScale = 1f;     // the "resting" zoom (1, or the fit-width factor)
 
         PageVH(View v) {
             super(v);
             image = v.findViewById(R.id.pageImage);
             loader = v.findViewById(R.id.pageLoader);
+
+            // Double-tap toggles between the resting size and ~2.2x, centered on the tapped point.
+            // (Taps for the reader's zones/menu are observed by the Activity, not by PhotoView.)
+            image.setOnDoubleTapListener(new GestureDetector.OnDoubleTapListener() {
+                @Override public boolean onSingleTapConfirmed(MotionEvent e) { return false; }
+                @Override public boolean onDoubleTapEvent(MotionEvent e) { return false; }
+
+                @Override
+                public boolean onDoubleTap(MotionEvent e) {
+                    try {
+                        float scale = image.getScale();
+                        float zoomed = Math.min(Math.max(homeScale * 2.2f, homeScale + 0.9f),
+                                image.getMaximumScale());
+                        float target = scale < homeScale * 1.35f ? zoomed : homeScale;
+                        image.setScale(target, e.getX(), e.getY(), true);
+                    } catch (Exception ignored) {
+                        // zoom is a nicety
+                    }
+                    return true;
+                }
+            });
         }
     }
 

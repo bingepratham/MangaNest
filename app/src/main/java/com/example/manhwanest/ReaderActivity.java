@@ -22,6 +22,7 @@ import android.view.GestureDetector;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -124,6 +125,10 @@ public class ReaderActivity extends AppCompatActivity {
 
     private GestureDetector gestureDetector;
 
+    // thin chapter progress line, visible only while the bars are hidden
+    private android.widget.FrameLayout thinTrack;
+    private View thinFill;
+
     // ================= LIFECYCLE =================
 
     @Override
@@ -169,6 +174,7 @@ public class ReaderActivity extends AppCompatActivity {
         setupGestures();
         setupListeners();
 
+        ReaderPrefs.setActiveSeries(mediaId);     // mode / direction / fit are remembered per series
         paged = ReaderPrefs.isPaged(this);
         rtl = ReaderPrefs.isRtl(this);
         fitWidth = ReaderPrefs.isFitWidth(this);
@@ -197,6 +203,45 @@ public class ReaderActivity extends AppCompatActivity {
         rvReader.setItemViewCacheSize(4);
 
         pager.setOffscreenPageLimit(2);
+        buildThinProgress();
+    }
+
+    // ================= THIN PROGRESS LINE =================
+
+    private void buildThinProgress() {
+        thinTrack = new android.widget.FrameLayout(this);
+        thinTrack.setBackgroundColor(0x33FFFFFF);
+        thinFill = new View(this);
+        thinFill.setBackgroundColor(0xFFFF6A00);
+        thinFill.setPivotX(0f);
+        thinFill.setScaleX(0f);
+        thinTrack.addView(thinFill, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ((ViewGroup) rootLayout).addView(thinTrack, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(3), android.view.Gravity.BOTTOM));
+        thinTrack.setAlpha(0f);
+        thinTrack.setVisibility(View.GONE);
+    }
+
+    /** @param fraction 0..1 position inside the current chapter */
+    private void updateThinProgress(float fraction) {
+        if (thinFill == null) return;
+        // right-to-left paged reading fills from the right edge
+        thinFill.setPivotX(paged && rtl ? thinTrack.getWidth() : 0f);
+        thinFill.animate().cancel();
+        thinFill.animate().scaleX(Math.max(0.01f, Math.min(1f, fraction))).setDuration(140).start();
+    }
+
+    private void showThinProgress(boolean show) {
+        if (thinTrack == null) return;
+        thinTrack.animate().cancel();
+        if (show) {
+            thinTrack.setVisibility(View.VISIBLE);
+            thinTrack.animate().alpha(1f).setDuration(180);
+        } else {
+            thinTrack.animate().alpha(0f).setDuration(180)
+                    .withEndAction(() -> thinTrack.setVisibility(View.GONE));
+        }
     }
 
     private void setupInsets() {
@@ -204,6 +249,16 @@ public class ReaderActivity extends AppCompatActivity {
             Insets bars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars());
             topBar.setPadding(dp(12), bars.top + dp(8), dp(12), dp(24));
             bottomBar.setPadding(dp(16), dp(28), dp(16), bars.bottom + dp(12));
+            if (thinTrack != null) {
+                // sit on the screen edge when the nav bar is hidden, above it when it is showing
+                int navNow = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                android.widget.FrameLayout.LayoutParams lp =
+                        (android.widget.FrameLayout.LayoutParams) thinTrack.getLayoutParams();
+                if (lp.bottomMargin != navNow) {
+                    lp.bottomMargin = navNow;
+                    thinTrack.setLayoutParams(lp);
+                }
+            }
             return insets;
         });
     }
@@ -257,6 +312,12 @@ public class ReaderActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         applySystemBars();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ReaderPrefs.clearActiveSeries(mediaId);
+        super.onDestroy();
     }
 
     // ================= LOADING CHAPTERS =================
@@ -489,6 +550,7 @@ public class ReaderActivity extends AppCompatActivity {
 
         int pageNum = it.type == ReaderItem.PAGE ? it.page : total - 1;
         pageIndicator.setText((pageNum + 1) + " / " + total);
+        updateThinProgress(total > 1 ? pageNum / (float) (total - 1) : 1f);
         if (!sliderTouching) {
             pageSlider.setMax(Math.max(0, total - 1));
             pageSlider.setProgress(pageNum);
@@ -623,6 +685,9 @@ public class ReaderActivity extends AppCompatActivity {
         boolean newFit = ReaderPrefs.isFitWidth(this);
 
         boolean rebuild = newPaged != paged || newRtl != rtl || newFit != fitWidth;
+        if (newPaged != paged && mediaId > 0) {
+            Feedback.info(this, (newPaged ? "Paged" : "Webtoon") + " mode \u00B7 remembered for this series");
+        }
         int keep = lastPos;
         paged = newPaged;
         rtl = newRtl;
@@ -706,6 +771,7 @@ public class ReaderActivity extends AppCompatActivity {
         uiVisible = visible;
         animateBar(topBar, visible, -topBar.getHeight());
         animateBar(bottomBar, visible, bottomBar.getHeight());
+        showThinProgress(!visible);
         applySystemBars();
     }
 

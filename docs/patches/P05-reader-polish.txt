@@ -1,0 +1,5 @@
+P05 - Reader polish (requires P00-P03)
+New:  ui/reader/ReaderPageUi.kt           tap-to-retry tile for pages that fail to load
+Edit: ReaderAdapter.java                  retry tile, tuned double-tap zoom, stale-callback guard
+      ReaderActivity.java                 thin chapter progress line, per-series mode, mode toast
+      ReaderPrefs.java                    mode / direction / fit remembered per series (global fallback)
