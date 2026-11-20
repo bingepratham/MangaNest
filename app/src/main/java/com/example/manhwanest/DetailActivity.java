@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+
 import com.example.manhwanest.ui.feedback.Feedback;
 import com.example.manhwanest.ui.state.ErrorMessages;
 
@@ -416,13 +418,8 @@ public class DetailActivity extends AppCompatActivity {
     /** Details couldn't be loaded: offer a retry instead of leaving a blank page. */
     private void showLoadError() {
         if (isFinishing() || isDestroyed()) return;
-        new AlertDialog.Builder(this)
-                .setTitle("Couldn't load details")
-                .setMessage("Check your connection and try again.")
-                .setCancelable(false)
-                .setPositiveButton("Retry", (d, w) -> fetchDetails(mediaId))
-                .setNegativeButton("Back", (d, w) -> finish())
-                .show();
+        Sheets.alert(this, "Couldn't load details", "Check your connection and try again.",
+                "Retry", () -> fetchDetails(mediaId), "Back", this::finish, false);
     }
 
     // ================= TRACKING =================
@@ -879,15 +876,14 @@ public class DetailActivity extends AppCompatActivity {
         }
         String[] options = java.util.Arrays.copyOf(Settings.SOURCES, Settings.SOURCES.length + 1);
         options[options.length - 1] = "Downloads";
-        new AlertDialog.Builder(this)
-                .setTitle("Select Source")
-                .setItems(options, (dialog, which) -> {
-                    selectedSource = options[which];
-                    sourceName.setText(selectedSource);
-                    cachedChapters = null;
-                    currentStart = 1;
-                    loadChaptersFromSource();
-                }).show();
+        int selected = java.util.Arrays.asList(options).indexOf(selectedSource);
+        Sheets.pick(this, "Select source", Sheets.labels(options), selected, which -> {
+            selectedSource = options[which];
+            sourceName.setText(selectedSource);
+            cachedChapters = null;
+            currentStart = 1;
+            loadChaptersFromSource();
+        });
     }
 
     /** The gear: make the current source the app-wide default. */
@@ -900,15 +896,11 @@ public class DetailActivity extends AppCompatActivity {
             if (animeEpisodeController != null) animeEpisodeController.confirmDefaultSource();
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle("Default source")
-                .setMessage("Use " + selectedSource + " as your default reading source?")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Yes", (d, w) -> {
+        Sheets.confirm(this, "Default source",
+                "Use " + selectedSource + " as your default reading source?", "Set as default", () -> {
                     Settings.setDefaultSource(this, selectedSource);
                     Feedback.success(this, selectedSource + " is now your default");
-                })
-                .show();
+                });
     }
 
     /** Lets the user search the source with a different title when the automatic match is wrong. */
@@ -917,23 +909,11 @@ public class DetailActivity extends AppCompatActivity {
             if (animeEpisodeController != null) animeEpisodeController.showSearchTitleDialog(currentTitle);
             return;
         }
-        final EditText input = new EditText(this);
-        input.setText(searchTitle);
-        input.setSelection(input.getText().length());
-        input.setSingleLine(true);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        input.setPadding(pad, pad, pad, pad);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Search the source by title")
-                .setView(input)
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Reset", (d, w) -> applySearchTitle(currentTitle))
-                .setPositiveButton("Search", (d, w) -> {
-                    String t = input.getText().toString().trim();
+        Sheets.input(this, "Search the source by title", searchTitle, "Title", "Search",
+                "Reset", () -> applySearchTitle(currentTitle), text -> {
+                    String t = text.trim();
                     if (!t.isEmpty()) applySearchTitle(t);
-                })
-                .show();
+                });
     }
 
     private void applySearchTitle(String title) {

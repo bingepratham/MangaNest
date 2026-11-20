@@ -1,5 +1,9 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+import com.example.manhwanest.ui.sheets.SheetOption;
+import com.example.manhwanest.ui.sheets.SheetOptionState;
+
 import com.example.manhwanest.ui.feedback.Feedback;
 
 import android.content.ContentResolver;
@@ -402,16 +406,21 @@ public class ReaderActivity extends AppCompatActivity {
     }
 
     private void showChapterList() {
-        String[] labels = new String[chapterList.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = "Chapter " + chapterList.get(i).getNumber();
-
-        new AlertDialog.Builder(this)
-                .setTitle("Chapters")
-                .setSingleChoiceItems(labels, Math.max(0, currentChapter), (d, which) -> {
-                    d.dismiss();
-                    goToChapter(which);
-                })
-                .show();
+        java.util.List<SheetOption> options = new java.util.ArrayList<>();
+        for (int i = 0; i < chapterList.size(); i++) {
+            String number = chapterList.get(i).getNumber();
+            int n = parseNumber(number, -1);
+            SheetOptionState state = SheetOptionState.NORMAL;
+            String badge = null;
+            if (i == currentChapter) {
+                state = SheetOptionState.CURRENT;
+                badge = "Reading";
+            } else if (knownProgress > 0 && n > 0 && n <= knownProgress) {
+                state = SheetOptionState.DIM;      // already read
+            }
+            options.add(new SheetOption("Chapter " + number, null, state, badge));
+        }
+        Sheets.pick(this, "Chapters", options, Math.max(0, currentChapter), this::goToChapter);
     }
 
     private void scrollTo(int position) {
@@ -811,10 +820,9 @@ public class ReaderActivity extends AppCompatActivity {
         if (target == null || target.type != ReaderItem.PAGE) return;
 
         final ReaderItem page = target;
-        new AlertDialog.Builder(this)
-                .setTitle("Page " + (page.page + 1))
-                .setItems(new String[]{"Save to gallery", "Share"}, (d, which) -> exportPage(page, which == 1))
-                .show();
+        Sheets.pick(this, "Page " + (page.page + 1),
+                Sheets.labels(new String[]{"Save to gallery", "Share"}), -1,
+                which -> exportPage(page, which == 1));
     }
 
     private void exportPage(ReaderItem page, boolean share) {

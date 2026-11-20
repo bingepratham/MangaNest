@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Handler;
@@ -401,13 +403,10 @@ public class DetailInfoBinder {
                 if (!TextUtils.isEmpty(m.getSubtitle())) line += "  (" + m.getSubtitle() + ")";
                 names[i] = (i == index ? "\u25B6 " : "") + line;
             }
-            new AlertDialog.Builder(activity)
-                    .setTitle(anime ? "Watch order" : "Reading order")
-                    .setItems(names, (d, which) -> {
+            Sheets.pick(activity, anime ? "Watch order" : "Reading order", Sheets.labels(names), index,
+                    which -> {
                         if (which != index) openMedia(list.get(which));
-                    })
-                    .setPositiveButton("Close", null)
-                    .show();
+                    });
         });
     }
 

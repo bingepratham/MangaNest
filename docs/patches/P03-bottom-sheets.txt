@@ -1,0 +1,10 @@
+P03 - Bottom sheets (requires P00, P01, P02)
+New:  ui/sheets/Sheets.kt (Java API + host + AlertDialog fallback), SheetUi.kt, SheetModels.kt
+Edit: DetailActivity, ReaderActivity, AnimeEpisodeController, MangaFragment, LibraryFragment,
+      UserListActivity, ProfileFragment, DetailInfoBinder
+Replaced: source pickers (manga + anime), server/quality pickers, default-source confirmations,
+      Wrong Title / anime title search, anime match picker, genre list, sort (Library, User lists),
+      language, default reading source, About, Sign out, load-error, reader chapter list + page menu,
+      watch/reading order.
+Kept as-is: the "Building the order..." progress dialog, the Explore filter sheet (already a sheet),
+      ListEditorBottomSheet, ReaderSettingsSheet, DownloadLibraryActivity dialogs, player dialogs.

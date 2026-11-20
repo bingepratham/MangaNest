@@ -1,0 +1,1 @@
+P03.3 - Manga 'All genres' back to the popup card (undoes P03.2)

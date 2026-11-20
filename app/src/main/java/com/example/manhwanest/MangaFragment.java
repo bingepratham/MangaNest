@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -204,10 +206,7 @@ public class MangaFragment extends Fragment {
 
     private void showAllGenres() {
         if (allGenres.isEmpty()) return;
-        final String[] names = allGenres.toArray(new String[0]);
-        new AlertDialog.Builder(requireContext())
-                .setTitle("All genres")
-                .setItems(names, (d, which) -> openGenre(names[which]))
-                .show();
+        Sheets.pickChips(requireContext(), "All genres", allGenres, -1,
+                which -> openGenre(allGenres.get(which)));
     }
 }

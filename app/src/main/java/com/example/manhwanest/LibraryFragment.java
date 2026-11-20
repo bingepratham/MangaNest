@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+
 import com.example.manhwanest.ui.feedback.Feedback;
 
 import android.content.Context;
@@ -254,14 +256,10 @@ public class LibraryFragment extends Fragment {
     // ================= SORT =================
 
     private void showSortDialog() {
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Sort lists by")
-                .setSingleChoiceItems(SORT_LABELS, sortIndex, (d, which) -> {
-                    sortIndex = which;
-                    d.dismiss();
-                    refresh();
-                })
-                .show();
+        Sheets.pick(requireContext(), "Sort lists by", Sheets.labels(SORT_LABELS), sortIndex, which -> {
+            sortIndex = which;
+            refresh();
+        });
     }
 
     // ================= CARD ACTIONS =================

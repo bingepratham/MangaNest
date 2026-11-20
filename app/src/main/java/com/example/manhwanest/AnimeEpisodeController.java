@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+
 import com.example.manhwanest.ui.feedback.Feedback;
 
 import android.app.Activity;
@@ -537,14 +539,11 @@ public final class AnimeEpisodeController {
                         }
                         String[] labels = new String[visibleServers.size()];
                         for (int i = 0; i < visibleServers.size(); i++) labels[i] = visibleServers.get(i).getName();
-                        new AlertDialog.Builder(activity)
-                                .setTitle("Episode " + episode.getNumber() + " · Select server")
-                                .setItems(labels, (dialog, which) -> {
+                        Sheets.pick(activity, "Episode " + episode.getNumber() + " \u00B7 Select server",
+                                Sheets.labels(labels), -1, which -> {
                                     VideoServer chosen = visibleServers.get(which);
                                     extractServer(episode, chosen);
-                                })
-                                .setNegativeButton("Cancel", null)
-                                .show();
+                                });
                     }
 
                     @Override public void onError(Throwable error) {
@@ -603,11 +602,8 @@ public final class AnimeEpisodeController {
             labels[i] = quality + (format.isEmpty() ? "" : " · " + format)
                     + (video.getExtraNote() == null ? "" : " · " + video.getExtraNote());
         }
-        new AlertDialog.Builder(activity)
-                .setTitle("Choose video quality")
-                .setItems(labels, (dialog, which) -> launchPlayer(episode, server, videos.get(which), container))
-                .setNegativeButton("Cancel", null)
-                .show();
+        Sheets.pick(activity, "Choose video quality", Sheets.labels(labels), -1,
+                which -> launchPlayer(episode, server, videos.get(which), container));
     }
 
     private void launchPlayer(Episode episode, VideoServer server, Video video, VideoContainer container) {
@@ -742,9 +738,8 @@ public final class AnimeEpisodeController {
         if (disposed) return;
         String[] names = new String[entries.size()];
         for (int i = 0; i < entries.size(); i++) names[i] = entries.get(i).getDisplayName();
-        new AlertDialog.Builder(activity)
-                .setTitle("Select anime source")
-                .setItems(names, (dialog, which) -> {
+        Sheets.pick(activity, "Select anime source", Sheets.labels(names),
+                java.util.Arrays.asList(names).indexOf(selectedSource), which -> {
                     cancelEpisodeJob();
                     selectedSource = names[which];
                     sourceName.setText(selectedSource);
@@ -757,42 +752,27 @@ public final class AnimeEpisodeController {
                     currentRangeStart = 0;
                     selectedText.setText("Selected source: " + selectedSource);
                     load();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                });
     }
 
     public void confirmDefaultSource() {
         if (disposed) return;
-        new AlertDialog.Builder(activity)
-                .setTitle("Default anime source")
-                .setMessage("Use " + selectedSource + " as your default anime source?")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Yes", (dialog, which) -> {
+        Sheets.confirm(activity, "Default anime source",
+                "Use " + selectedSource + " as your default anime source?", "Set as default", () -> {
                     activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit()
                             .putString(PREF_SOURCE, selectedSource).apply();
                     Feedback.success(activity, selectedSource + " is now your default anime source.");
-                })
-                .show();
+                });
     }
 
     public void showSearchTitleDialog(String currentTitle) {
         if (disposed) return;
-        EditText input = new EditText(activity);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setText(currentTitle == null ? searchTitle : currentTitle);
-        input.setSelection(input.getText().length());
-        new AlertDialog.Builder(activity)
-                .setTitle("Search anime source by title")
-                .setView(input)
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Reset", (dialog, which) -> resetMatch())
-                .setPositiveButton("Search", (dialog, which) -> {
-                    String query = input.getText().toString().trim();
+        Sheets.input(activity, "Search anime source by title",
+                currentTitle == null ? searchTitle : currentTitle, "Title", "Search",
+                "Reset", this::resetMatch, text -> {
+                    String query = text.trim();
                     if (!query.isEmpty()) runManualSearch(query);
-                })
-                .show();
+                });
     }
 
     /** Forget the saved match and let autoSearch pick again. */
@@ -838,11 +818,8 @@ public final class AnimeEpisodeController {
         int count = Math.min(results.size(), 30);
         String[] labels = new String[count];
         for (int i = 0; i < count; i++) labels[i] = results.get(i).getName();
-        new AlertDialog.Builder(activity)
-                .setTitle("Choose the correct anime")
-                .setItems(labels, (dialog, which) -> overrideWith(results.get(which)))
-                .setNegativeButton("Cancel", null)
-                .show();
+        Sheets.pick(activity, "Choose the correct anime", Sheets.labels(labels), -1,
+                which -> overrideWith(results.get(which)));
     }
 
     private void overrideWith(ShowResponse show) {

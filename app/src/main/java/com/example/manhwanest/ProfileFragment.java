@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+
 import com.example.manhwanest.ui.feedback.Feedback;
 
 import android.content.Context;
@@ -118,15 +120,11 @@ public class ProfileFragment extends Fragment {
     private void showLanguageDialog() {
         final Context c = requireContext();
         String[] options = {"English", "Romaji"};
-        new AlertDialog.Builder(c)
-                .setTitle("Title language")
-                .setSingleChoiceItems(options, Settings.isRomaji(c) ? 1 : 0, (d, which) -> {
-                    Settings.setRomaji(c, which == 1);
-                    languageSub.setText(languageLabel());
-                    d.dismiss();
-                    Feedback.info(c, "Applies the next time lists load");
-                })
-                .show();
+        Sheets.pick(c, "Title language", Sheets.labels(options), Settings.isRomaji(c) ? 1 : 0, which -> {
+            Settings.setRomaji(c, which == 1);
+            languageSub.setText(languageLabel());
+            Feedback.info(c, "Applies the next time lists load");
+        });
     }
 
     private void showSourceDialog() {
@@ -136,22 +134,16 @@ public class ProfileFragment extends Fragment {
         for (int i = 0; i < Settings.SOURCES.length; i++) {
             if (Settings.SOURCES[i].equals(current)) checked = i;
         }
-        new AlertDialog.Builder(c)
-                .setTitle("Default reading source")
-                .setSingleChoiceItems(Settings.SOURCES, checked, (d, which) -> {
-                    Settings.setDefaultSource(c, Settings.SOURCES[which]);
-                    sourceSub.setText("Default source: " + Settings.SOURCES[which]);
-                    d.dismiss();
-                })
-                .show();
+        Sheets.pick(c, "Default reading source", Sheets.labels(Settings.SOURCES), checked, which -> {
+            Settings.setDefaultSource(c, Settings.SOURCES[which]);
+            sourceSub.setText("Default source: " + Settings.SOURCES[which]);
+        });
     }
 
     private void showAbout() {
-        new AlertDialog.Builder(requireContext())
-                .setTitle("MangaNest " + appVersion())
-                .setMessage("Titles, covers and your lists come from AniList.\nChapters come from the reading sources.")
-                .setPositiveButton("OK", null)
-                .show();
+        Sheets.alert(requireContext(), "MangaNest " + appVersion(),
+                "Titles, covers and your lists come from AniList.\nChapters come from the reading sources.",
+                "OK", null, null, null, true);
     }
 
     private String appVersion() {
@@ -254,16 +246,11 @@ public class ProfileFragment extends Fragment {
             startActivity(new Intent(c, LoginActivity.class));
             return;
         }
-        new AlertDialog.Builder(c)
-                .setTitle("Sign out?")
-                .setMessage("You'll need to log in with AniList again.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Sign Out", (d, w) -> {
-                    c.getSharedPreferences("user", Context.MODE_PRIVATE).edit().clear().apply();
-                    Intent i = new Intent(c, LoginActivity.class);
-                    i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(i);
-                })
-                .show();
+        Sheets.confirm(c, "Sign out?", "You'll need to log in with AniList again.", "Sign Out", true, () -> {
+            c.getSharedPreferences("user", Context.MODE_PRIVATE).edit().clear().apply();
+            Intent i = new Intent(c, LoginActivity.class);
+            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(i);
+        });
     }
 }

@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.sheets.Sheets;
+
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -165,13 +167,9 @@ public class UserListActivity extends AppCompatActivity {
     }
 
     private void showSortDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("Sort by")
-                .setSingleChoiceItems(SORT_LABELS, sortIndex, (d, which) -> {
-                    sortIndex = which;
-                    d.dismiss();
-                    load();
-                })
-                .show();
+        Sheets.pick(this, "Sort by", Sheets.labels(SORT_LABELS), sortIndex, which -> {
+            sortIndex = which;
+            load();
+        });
     }
 }
