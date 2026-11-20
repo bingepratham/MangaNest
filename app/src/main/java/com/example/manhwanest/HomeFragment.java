@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -19,10 +21,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
-import com.example.manhwanest.ui.skeleton.SkeletonKind;
-import com.example.manhwanest.ui.state.ErrorMessages;
-import com.example.manhwanest.ui.state.LoadStateHost;
-
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -37,10 +35,7 @@ public class HomeFragment extends Fragment {
     private ViewPager2 heroPager;
     private LinearLayout heroDots;
     private HeroAdapter heroAdapter;
-    private LoadStateHost heroState, recommendedState, watchingState, readingState;
-    // first load of each section shows a skeleton; later refreshes (onResume) stay silent
-    private boolean watchingLoaded, readingLoaded, recommendedLoaded;
-    private String heroError;
+    private View homeError;
 
     private MangaAdapter watchingAdapter, readingAdapter, recommendedAdapter;
     private View sectionWatching, sectionReading, sectionRecommended;
@@ -73,10 +68,16 @@ public class HomeFragment extends Fragment {
         v.findViewById(R.id.btnSearch).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), SearchActivity.class)));
         v.findViewById(R.id.btnBell).setOnClickListener(x ->
-                Toast.makeText(requireContext(), "Notifications coming soon", Toast.LENGTH_SHORT).show());
+                Feedback.info(requireContext(), "Notifications coming soon"));
+
+        homeError = v.findViewById(R.id.homeError);
+        homeError.setOnClickListener(x -> {
+            homeError.setVisibility(View.GONE);
+            loadHero();
+            loadContinueAndRecommended();
+        });
 
         setupHero(v);
-        heroState = LoadStateHost.attach(heroPager, SkeletonKind.HERO);
 
         sectionWatching = v.findViewById(R.id.sectionWatching);
         sectionReading = v.findViewById(R.id.sectionReading);
@@ -86,11 +87,8 @@ public class HomeFragment extends Fragment {
                 () -> UserListActivity.open(requireContext(), MediaParser.ANIME, "CURRENT"));
         readingAdapter = setupRow(v, R.id.headerReading, R.id.rvReading, "Continue Reading", false,
                 () -> UserListActivity.open(requireContext(), MediaParser.MANGA, "CURRENT"));
-        watchingState = LoadStateHost.attach(v.findViewById(R.id.rvWatching), SkeletonKind.POSTER_ROW);
-        readingState = LoadStateHost.attach(v.findViewById(R.id.rvReading), SkeletonKind.POSTER_ROW);
         recommendedAdapter = setupRow(v, R.id.headerRecommended, R.id.rvRecommended, "Recommended for You", false,
                 this::openRecommended);
-        recommendedState = LoadStateHost.attach(v.findViewById(R.id.rvRecommended), SkeletonKind.POSTER_ROW);
 
         loadHero();
         loadContinueAndRecommended();
@@ -154,8 +152,6 @@ public class HomeFragment extends Fragment {
         heroManga = new ArrayList<>();
         heroAnime = new ArrayList<>();
         heroPending = 2;
-        heroError = null;
-        if (heroAdapter.getItemCount() == 0) heroState.showLoading();
 
         AniListApi.fetchHero(ctx, MediaParser.MANGA, 4, new AniListApi.ApiCallback() {
             @Override
@@ -165,7 +161,7 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void onError(String error) { heroError = error; heroPartDone(); }
+            public void onError(String error) { heroPartDone(); }
         });
 
         AniListApi.fetchHero(ctx, MediaParser.ANIME, 4, new AniListApi.ApiCallback() {
@@ -176,7 +172,7 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void onError(String error) { heroError = error; heroPartDone(); }
+            public void onError(String error) { heroPartDone(); }
         });
     }
 
@@ -191,16 +187,7 @@ public class HomeFragment extends Fragment {
             if (i < heroAnime.size()) merged.add(heroAnime.get(i));
         }
 
-        if (merged.isEmpty()) {
-            if (heroAdapter.getItemCount() == 0) {
-                // nothing to show and nothing cached: offer a retry for the hero only
-                heroState.showError(ErrorMessages.friendly(heroError), this::loadHero);
-            } else {
-                heroState.showContent();   // a refresh failed: keep what is already on screen
-            }
-            return;
-        }
-        heroState.showContent();
+        homeError.setVisibility(merged.isEmpty() ? View.VISIBLE : View.GONE);
         heroAdapter.setData(merged);
         buildDots(merged.size());
         handler.removeCallbacks(autoScroll);
@@ -218,37 +205,16 @@ public class HomeFragment extends Fragment {
             return;
         }
 
-        // show all three skeletons immediately instead of waiting for the first request
-        if (!watchingLoaded) {
-            sectionWatching.setVisibility(View.VISIBLE);
-            watchingState.showLoading();
-        }
-        if (!readingLoaded) {
-            sectionReading.setVisibility(View.VISIBLE);
-            readingState.showLoading();
-        }
-        if (!recommendedLoaded) {
-            sectionRecommended.setVisibility(View.VISIBLE);
-            recommendedState.showLoading();
-        }
-
         AniListApi.fetchContinue(ctx, MediaParser.ANIME, new AniListApi.ApiCallback() {
             @Override
             public void onSuccess(JSONObject response) {
                 if (!isAdded()) return;
-                watchingLoaded = true;
-                watchingState.showContent();
                 showRow(sectionWatching, watchingAdapter,
                         MediaParser.parseListCollection(response, MediaParser.ANIME));
             }
 
             @Override
-            public void onError(String error) {
-                if (!isAdded()) return;
-                // personal row, not critical: drop the skeleton and hide the section
-                watchingState.showContent();
-                if (watchingAdapter.getItemCount() == 0) sectionWatching.setVisibility(View.GONE);
-            }
+            public void onError(String error) { }
         });
 
         AniListApi.fetchContinue(ctx, MediaParser.MANGA, new AniListApi.ApiCallback() {
@@ -256,8 +222,6 @@ public class HomeFragment extends Fragment {
             public void onSuccess(JSONObject response) {
                 if (!isAdded()) return;
                 List<Manga> list = MediaParser.parseListCollection(response, MediaParser.MANGA);
-                readingLoaded = true;
-                readingState.showContent();
                 showRow(sectionReading, readingAdapter, list);
                 loadRecommended(topGenres(list, 1));
             }
@@ -265,8 +229,6 @@ public class HomeFragment extends Fragment {
             @Override
             public void onError(String error) {
                 if (!isAdded()) return;
-                readingState.showContent();
-                if (readingAdapter.getItemCount() == 0) sectionReading.setVisibility(View.GONE);
                 loadRecommended(new ArrayList<>());
             }
         });
@@ -275,29 +237,16 @@ public class HomeFragment extends Fragment {
     private void loadRecommended(List<String> genres) {
         recommendedGenre = genres.isEmpty() ? null : genres.get(0);
         Context ctx = requireContext().getApplicationContext();
-        if (!recommendedLoaded && recommendedAdapter.getItemCount() == 0) {
-            sectionRecommended.setVisibility(View.VISIBLE);
-            recommendedState.showLoading();
-        }
         AniListApi.fetchRecommended(ctx, MediaParser.MANGA, genres, new AniListApi.ApiCallback() {
             @Override
             public void onSuccess(JSONObject response) {
                 if (!isAdded()) return;
-                recommendedLoaded = true;
-                recommendedState.showContent();
                 showRow(sectionRecommended, recommendedAdapter,
                         MediaParser.parsePage(response, MediaParser.MANGA));
             }
 
             @Override
-            public void onError(String error) {
-                if (!isAdded()) return;
-                if (recommendedAdapter.getItemCount() == 0) {
-                    sectionRecommended.setVisibility(View.VISIBLE);
-                    recommendedState.showError(ErrorMessages.friendly(error),
-                            () -> loadRecommended(genres));
-                }
-            }
+            public void onError(String error) { }
         });
     }
 

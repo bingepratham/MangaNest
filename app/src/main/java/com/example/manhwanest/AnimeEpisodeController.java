@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputType;
@@ -442,13 +444,16 @@ public final class AnimeEpisodeController {
         watched.setContentDescription(isWatched(episode) ? "Mark episode unwatched" : "Mark episode watched");
         watched.setPadding(dp(7), dp(7), dp(7), dp(7));
         titleLine.addView(watched, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        final java.util.function.Consumer<Boolean> applyWatched = value -> {
+            watchedPrefs.edit().putBoolean(watchedKey(episode), value).apply();
+            watched.setColorFilter(value ? 0xFFFF6A00 : 0xFFBDBDBD);
+            watched.setContentDescription(value ? "Mark episode unwatched" : "Mark episode watched");
+        };
         watched.setOnClickListener(v -> {
             boolean nowWatched = !isWatched(episode);
-            watchedPrefs.edit().putBoolean(watchedKey(episode), nowWatched).apply();
-            watched.setColorFilter(nowWatched ? 0xFFFF6A00 : 0xFFBDBDBD);
-            watched.setContentDescription(nowWatched ? "Mark episode unwatched" : "Mark episode watched");
-            Toast.makeText(activity, nowWatched ? "Marked as watched" : "Marked as unwatched",
-                    Toast.LENGTH_SHORT).show();
+            applyWatched.accept(nowWatched);
+            Feedback.success(activity, nowWatched ? "Marked as watched" : "Marked as unwatched",
+                    "Undo", () -> applyWatched.accept(!nowWatched));
         });
 
         if (episode.isFiller()) {
@@ -527,7 +532,7 @@ public final class AnimeEpisodeController {
                             for (VideoServer server : servers) if (!isHiddenServer(server)) visibleServers.add(server);
                         }
                         if (visibleServers.isEmpty()) {
-                            Toast.makeText(activity, "No supported servers found for this episode.", Toast.LENGTH_SHORT).show();
+                            Feedback.error(activity, "No supported servers found for this episode.");
                             return;
                         }
                         String[] labels = new String[visibleServers.size()];
@@ -545,8 +550,7 @@ public final class AnimeEpisodeController {
                     @Override public void onError(Throwable error) {
                         if (disposed) return;
                         showLoading(false);
-                        Toast.makeText(activity, "Server lookup failed: " + safeMessage(error),
-                                Toast.LENGTH_LONG).show();
+                        Feedback.error(activity, "Server lookup failed: " + safeMessage(error));
                     }
                 });
     }
@@ -563,8 +567,7 @@ public final class AnimeEpisodeController {
                         if (disposed) return;
                         showLoading(false);
                         if (container == null || container.getVideos() == null || container.getVideos().isEmpty()) {
-                            Toast.makeText(activity, "This server did not return a playable video. Try another server.",
-                                    Toast.LENGTH_LONG).show();
+                            Feedback.error(activity, "This server did not return a playable video. Try another server.");
                             return;
                         }
                         chooseQualityAndPlay(episode, server, container);
@@ -573,8 +576,7 @@ public final class AnimeEpisodeController {
                     @Override public void onError(Throwable error) {
                         if (disposed) return;
                         showLoading(false);
-                        Toast.makeText(activity, "Video extraction failed: " + safeMessage(error),
-                                Toast.LENGTH_LONG).show();
+                        Feedback.error(activity, "Video extraction failed: " + safeMessage(error));
                     }
                 });
             }
@@ -582,8 +584,7 @@ public final class AnimeEpisodeController {
             @Override public void onError(Throwable error) {
                 if (disposed) return;
                 showLoading(false);
-                Toast.makeText(activity, "Could not open server: " + safeMessage(error),
-                        Toast.LENGTH_LONG).show();
+                Feedback.error(activity, "Could not open server: " + safeMessage(error));
             }
         });
     }
@@ -647,7 +648,7 @@ public final class AnimeEpisodeController {
         if (disposed) return;
         if (episodes.isEmpty()) {
             if (!loaded) load();
-            else Toast.makeText(activity, "No episodes are available yet.", Toast.LENGTH_SHORT).show();
+            else Feedback.info(activity, "No episodes are available yet.");
             return;
         }
         Episode target = continueTarget(progress);
@@ -770,8 +771,7 @@ public final class AnimeEpisodeController {
                 .setPositiveButton("Yes", (dialog, which) -> {
                     activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit()
                             .putString(PREF_SOURCE, selectedSource).apply();
-                    Toast.makeText(activity, selectedSource + " is now your default anime source.",
-                            Toast.LENGTH_SHORT).show();
+                    Feedback.success(activity, selectedSource + " is now your default anime source.");
                 })
                 .show();
     }

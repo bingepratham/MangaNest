@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -282,7 +284,7 @@ public class ReaderActivity extends AppCompatActivity {
             scrollToWithoutNoise(target);
         }, () -> {
             loadingView.setVisibility(View.GONE);
-            Toast.makeText(this, "Couldn't load this chapter", Toast.LENGTH_SHORT).show();
+            Feedback.error(this, "Couldn't load this chapter", "Retry", () -> openChapter(index));
         });
     }
 
@@ -376,7 +378,7 @@ public class ReaderActivity extends AppCompatActivity {
             if (s != null) scrollTo(s);
         }, () -> {
             loadingView.setVisibility(View.GONE);
-            Toast.makeText(this, "Couldn't load the next chapter", Toast.LENGTH_SHORT).show();
+            Feedback.error(this, "Couldn't load the next chapter", "Retry", () -> onContinueClicked(transition));
         });
     }
 
@@ -384,11 +386,11 @@ public class ReaderActivity extends AppCompatActivity {
 
     private void goToChapter(int index) {
         if (index < 0) {
-            Toast.makeText(this, "This is the first chapter", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "This is the first chapter");
             return;
         }
         if (index >= chapterList.size()) {
-            Toast.makeText(this, "No more chapters", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "No more chapters");
             return;
         }
         Integer start = chapterStart.get(index);
@@ -560,7 +562,7 @@ public class ReaderActivity extends AppCompatActivity {
             public void onSuccess(JSONObject response) {
                 savingChapters.remove(chapterIdx);
                 finishedChapters.add(chapterIdx);
-                Toast.makeText(app, "Progress saved: Chapter " + number + " \u2705", Toast.LENGTH_SHORT).show();
+                Feedback.success(ReaderActivity.this, "Progress saved \u00B7 Chapter " + number);
             }
 
             @Override
@@ -570,7 +572,7 @@ public class ReaderActivity extends AppCompatActivity {
                 knownProgress = previousKnown;
                 Integer shown = PENDING_PROGRESS.get(mediaId);
                 if (shown != null && shown == number) PENDING_PROGRESS.remove(mediaId);
-                Toast.makeText(app, "Couldn't save progress \u274C (will retry)", Toast.LENGTH_SHORT).show();
+                Feedback.error(ReaderActivity.this, "Couldn't save progress. Will retry.");
             }
         });
     }
@@ -816,7 +818,7 @@ public class ReaderActivity extends AppCompatActivity {
     }
 
     private void exportPage(ReaderItem page, boolean share) {
-        Toast.makeText(this, share ? "Preparing..." : "Saving...", Toast.LENGTH_SHORT).show();
+        Feedback.info(this, share ? "Preparing..." : "Saving...");
         final Context app = getApplicationContext();
         final String url = page.url;
         final String src = sourceName;
@@ -850,16 +852,14 @@ public class ReaderActivity extends AppCompatActivity {
                     saveToGallery(app, cached, name, mime);
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(app, "Couldn't " + (share ? "share" : "save") + " this page",
-                        Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Feedback.error(ReaderActivity.this, "Couldn't " + (share ? "share" : "save") + " this page"));
             }
         }).start();
     }
 
     private void saveToGallery(Context app, File src, String name, String mime) throws IOException {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            runOnUiThread(() -> Toast.makeText(app, "Saving needs Android 10 or newer. Use Share instead.",
-                    Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Feedback.info(ReaderActivity.this, "Saving needs Android 10 or newer. Use Share instead."));
             return;
         }
 
@@ -882,7 +882,7 @@ public class ReaderActivity extends AppCompatActivity {
         values.put(MediaStore.Images.Media.IS_PENDING, 0);
         resolver.update(uri, values, null, null);
 
-        runOnUiThread(() -> Toast.makeText(app, "Saved to Pictures/MangaNest", Toast.LENGTH_SHORT).show());
+        runOnUiThread(() -> Feedback.success(ReaderActivity.this, "Saved to Pictures/MangaNest"));
     }
 
     private void copy(File from, File to) throws IOException {

@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -27,19 +29,19 @@ public final class Links {
 
     public static void open(Context c, String url) {
         if (url == null || url.isEmpty()) {
-            Toast.makeText(c, "Not available yet", Toast.LENGTH_SHORT).show();
+            Feedback.info(c, "Not available yet");
             return;
         }
         try {
             c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            Toast.makeText(c, "No app can open this link", Toast.LENGTH_SHORT).show();
+            Feedback.error(c, "No app can open this link");
         }
     }
 
     public static void email(Context c, String address) {
         if (address == null || address.isEmpty()) {
-            Toast.makeText(c, "Not available yet", Toast.LENGTH_SHORT).show();
+            Feedback.info(c, "Not available yet");
             return;
         }
         try {
@@ -47,7 +49,7 @@ public final class Links {
             i.putExtra(Intent.EXTRA_SUBJECT, "MangaNest feedback");
             c.startActivity(i);
         } catch (Exception e) {
-            Toast.makeText(c, "No email app found", Toast.LENGTH_SHORT).show();
+            Feedback.error(c, "No email app found");
         }
     }
 }

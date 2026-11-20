@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -73,7 +75,7 @@ public class ProfileFragment extends Fragment {
         addRow(prefs, R.drawable.ic_bell, "Notifications", "Updates and alerts",
                 () -> Links.open(c, Links.ANILIST_NOTIFICATIONS));
         addRow(prefs, R.drawable.ic_palette, "Appearance", "Dark theme with orange accent",
-                () -> Toast.makeText(c, "MangaNest uses its dark orange theme", Toast.LENGTH_SHORT).show());
+                () -> Feedback.info(c, "MangaNest uses its dark orange theme"));
         sourceSub = addRow(prefs, R.drawable.ic_tune, "Content Preferences",
                 "Default source: " + Settings.getDefaultSource(c), this::showSourceDialog);
         languageSub = addRow(prefs, R.drawable.ic_language, "Language",
@@ -122,7 +124,7 @@ public class ProfileFragment extends Fragment {
                     Settings.setRomaji(c, which == 1);
                     languageSub.setText(languageLabel());
                     d.dismiss();
-                    Toast.makeText(c, "Applies the next time lists load", Toast.LENGTH_SHORT).show();
+                    Feedback.info(c, "Applies the next time lists load");
                 })
                 .show();
     }

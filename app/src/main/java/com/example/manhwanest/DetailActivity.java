@@ -1,5 +1,8 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+import com.example.manhwanest.ui.state.ErrorMessages;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.Manifest;
@@ -484,7 +487,7 @@ public class DetailActivity extends AppCompatActivity {
             return;
         }
         if (TextUtils.isEmpty(searchTitle)) {
-            Toast.makeText(this, "Title not loaded yet", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "Title not loaded yet");
             return;
         }
 
@@ -493,7 +496,7 @@ public class DetailActivity extends AppCompatActivity {
             currentStart = 1;
             hideLoader();
             renderChapters(cachedChapters);
-            if (cachedChapters.isEmpty()) Toast.makeText(this, "No downloaded chapters for this title", Toast.LENGTH_SHORT).show();
+            if (cachedChapters.isEmpty()) Feedback.info(this, "No downloaded chapters for this title");
             return;
         }
 
@@ -516,7 +519,7 @@ public class DetailActivity extends AppCompatActivity {
         }
 
         if (source == null) {
-            Toast.makeText(this, "Source not implemented yet", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "Source not implemented yet");
             hideLoader();
             return;
         }
@@ -534,7 +537,8 @@ public class DetailActivity extends AppCompatActivity {
             @Override
             public void onError(String error) {
                 hideLoader();
-                Toast.makeText(DetailActivity.this, error, Toast.LENGTH_SHORT).show();
+                Feedback.error(DetailActivity.this, ErrorMessages.friendlyOrSelf(error),
+                        "Retry", DetailActivity.this::loadChaptersFromSource);
             }
         });
     }
@@ -662,7 +666,7 @@ public class DetailActivity extends AppCompatActivity {
         if ("Downloads".equals(selectedSource)) return;
         if (DownloadStorage.chaptersForTitle(this, searchTitle).stream()
                 .anyMatch(saved -> saved.getNumber().equals(chapter.getNumber()))) {
-            Toast.makeText(this, "Chapter already downloaded", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "Chapter already downloaded");
             return;
         }
         Source downloadSource;
@@ -680,10 +684,13 @@ public class DetailActivity extends AppCompatActivity {
                                 chapter.getNumber(), selectedSource, pages);
                         button.setText("…");
                         button.setContentDescription("Download queued; waiting for completion");
-                        Toast.makeText(DetailActivity.this, "Chapter added to download queue", Toast.LENGTH_SHORT).show();
+                        Feedback.success(DetailActivity.this, "Chapter added to download queue", "View",
+                                () -> startActivity(new android.content.Intent(
+                                        DetailActivity.this, DownloadLibraryActivity.class)));
                     } catch (Exception error) {
                         button.setText("↓"); button.setEnabled(true);
-                        Toast.makeText(DetailActivity.this, "Download failed: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                        Feedback.error(DetailActivity.this, "Download failed: " + error.getMessage(),
+                                "Retry", () -> beginDownloadChapter(chapter, button));
                     }
                 });
             }
@@ -691,7 +698,8 @@ public class DetailActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     button.setText("↓"); button.setEnabled(true);
-                    Toast.makeText(DetailActivity.this, error, Toast.LENGTH_LONG).show();
+                    Feedback.error(DetailActivity.this, ErrorMessages.friendlyOrSelf(error),
+                            "Retry", () -> beginDownloadChapter(chapter, button));
                 });
             }
         });
@@ -709,9 +717,7 @@ public class DetailActivity extends AppCompatActivity {
         if (chapter == null || button == null) return;
 
         if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this,
-                    "Notifications are disabled. The download can continue, but Android may hide its notification.",
-                    Toast.LENGTH_LONG).show();
+            Feedback.info(this, "Notifications are disabled. The download can continue, but Android may hide its notification.");
         }
         // Do not block the actual download if the user declines notification permission.
         beginDownloadChapter(chapter, button);
@@ -757,7 +763,7 @@ public class DetailActivity extends AppCompatActivity {
             return;
         }
         if (cachedChapters == null || cachedChapters.isEmpty()) {
-            Toast.makeText(this, "Load chapters first", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "Load chapters first");
             return;
         }
 
@@ -836,7 +842,7 @@ public class DetailActivity extends AppCompatActivity {
 
             if (totalChapters > 0 && savedProgress > totalChapters) {
                 savedProgress = totalChapters;
-                Toast.makeText(this, "Max chapters reached", Toast.LENGTH_SHORT).show();
+                Feedback.info(this, "Max chapters reached");
             }
 
             if (isCurrentStatus(status) && totalChapters > 0 && savedProgress >= totalChapters) {
@@ -856,10 +862,10 @@ public class DetailActivity extends AppCompatActivity {
 
         AniListApi.saveToList(DetailActivity.this, token, mediaId, savedProgress, mapStatusToApi(savedStatus), new AniListApi.ApiCallback() {
             @Override public void onSuccess(JSONObject response) {
-                Toast.makeText(DetailActivity.this, "Saved ✅", Toast.LENGTH_SHORT).show();
+                Feedback.success(DetailActivity.this, "Saved");
             }
             @Override public void onError(String error) {
-                Toast.makeText(DetailActivity.this, "Error ❌", Toast.LENGTH_SHORT).show();
+                Feedback.error(DetailActivity.this, "Couldn't save your changes", "Retry", DetailActivity.this::saveListProgressToApi);
             }
         });
     }
@@ -887,7 +893,7 @@ public class DetailActivity extends AppCompatActivity {
     /** The gear: make the current source the app-wide default. */
     private void confirmDefaultSource() {
         if ("Downloads".equals(selectedSource)) {
-            Toast.makeText(this, "Downloads is a library view, not a scraper source", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "Downloads is a library view, not a scraper source");
             return;
         }
         if (anime) {
@@ -900,7 +906,7 @@ public class DetailActivity extends AppCompatActivity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Yes", (d, w) -> {
                     Settings.setDefaultSource(this, selectedSource);
-                    Toast.makeText(this, selectedSource + " is now your default", Toast.LENGTH_SHORT).show();
+                    Feedback.success(this, selectedSource + " is now your default");
                 })
                 .show();
     }

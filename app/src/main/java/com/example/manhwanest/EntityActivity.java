@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -85,14 +87,14 @@ public class EntityActivity extends AppCompatActivity {
                     bind(response.getJSONObject("data"));
                 } catch (Exception e) {
                     e.printStackTrace();
-                    Toast.makeText(EntityActivity.this, "Couldn't load this page", Toast.LENGTH_SHORT).show();
+                    Feedback.error(EntityActivity.this, "Couldn't load this page", "Retry", EntityActivity.this::recreate);
                 }
             }
 
             @Override
             public void onError(String error) {
                 loading.setVisibility(View.GONE);
-                Toast.makeText(EntityActivity.this, "Couldn't load this page", Toast.LENGTH_SHORT).show();
+                Feedback.error(EntityActivity.this, "Couldn't load this page", "Retry", EntityActivity.this::recreate);
             }
         });
     }

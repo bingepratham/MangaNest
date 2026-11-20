@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -304,21 +306,29 @@ public class LibraryFragment extends Fragment {
             String token = ctx.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null);
             if (token == null) return;
 
-            AniListApi.saveToList(ctx, token, m.getId(), p, ListStatus.toApi(status),
-                    new AniListApi.ApiCallback() {
-                        @Override
-                        public void onSuccess(JSONObject response) {
-                            Toast.makeText(ctx, "Saved ✅", Toast.LENGTH_SHORT).show();
-                            if (isAdded()) refresh();
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            Toast.makeText(ctx, "Error ❌", Toast.LENGTH_SHORT).show();
-                        }
-                    });
+            saveListEntry(ctx, token, m.getId(), p, ListStatus.toApi(status));
         });
 
         sheet.show(getChildFragmentManager(), "ListEditor");
+    }
+
+    /** Saves one list entry to AniList; failure offers a Retry that repeats the same save. */
+    private void saveListEntry(Context ctx, String token, int mediaId, int progress, String apiStatus) {
+        AniListApi.saveToList(ctx, token, mediaId, progress, apiStatus,
+                new AniListApi.ApiCallback() {
+                    @Override
+                    public void onSuccess(JSONObject response) {
+                        Feedback.success(isAdded() ? requireActivity() : ctx, "Saved");
+                        if (isAdded()) refresh();
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        Feedback.error(isAdded() ? requireActivity() : ctx, "Couldn't save your changes",
+                                "Retry", () -> {
+                                    if (isAdded()) saveListEntry(ctx, token, mediaId, progress, apiStatus);
+                                });
+                    }
+                });
     }
 }

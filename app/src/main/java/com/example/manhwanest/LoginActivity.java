@@ -1,5 +1,7 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.ui.feedback.Feedback;
+
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -86,7 +88,7 @@ public class LoginActivity extends AppCompatActivity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            Toast.makeText(this, "No browser found to log in", Toast.LENGTH_SHORT).show();
+            Feedback.error(this, "No browser found to log in");
         }
     }
 
@@ -106,7 +108,7 @@ public class LoginActivity extends AppCompatActivity {
                 }
             }
         } else if (fragment != null && fragment.contains("error")) {
-            Toast.makeText(this, "Login was cancelled", Toast.LENGTH_SHORT).show();
+            Feedback.info(this, "Login was cancelled");
         }
     }
 

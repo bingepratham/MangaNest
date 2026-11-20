@@ -14,6 +14,8 @@ object AppColors {
     val TextSecondary = Color(0xFFA0A0A0)
     val TextMuted = Color(0xFF6E6E6E)
     val NavBg = Color(0xFF0A0A0A)
+    val Success = Color(0xFF34C759)
+    val Danger = Color(0xFFFF5252)
 
     /** Placeholder (skeleton) base color. */
     val SkeletonBase = SurfaceAlt

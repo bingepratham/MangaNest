@@ -17,4 +17,19 @@ object ErrorMessages {
             else -> "Something went wrong. Please try again."
         }
     }
+
+    /**
+     * For messages that may already be human-written (e.g. "No results for X"): keep short readable
+     * text as-is, but map raw network/exception strings to a friendly sentence.
+     */
+    @JvmStatic
+    fun friendlyOrSelf(raw: String?): String {
+        val e = raw?.trim().orEmpty()
+        if (e.isEmpty()) return friendly(null)
+        val techy = e.contains("Exception", true) || e.contains("com.android", true) ||
+            e.contains("java.", true) || e.contains("Error:", true) || e.length > 140
+        val network = e.contains("NoConnection", true) || e.contains("UnknownHost", true) ||
+            e.contains("Timeout", true) || e.contains("ServerError", true) || e.contains("429")
+        return if (techy || network) friendly(e) else e
+    }
 }
