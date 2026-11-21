@@ -153,6 +153,44 @@ public class DetailActivity extends AppCompatActivity {
                     continueText, continueButton, chapterLoader, loaderOverlay, wrongTitleLink,
                     btnSourceSettings
             );
+            animeEpisodeController.setProgressSync(new AnimeEpisodeController.ProgressSync() {
+                @Override public boolean canSync() {
+                    String t = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+                    return t != null && !t.trim().isEmpty() && mediaId > 0;
+                }
+
+                @Override public String apiStatus() {
+                    return savedStatus.isEmpty() ? "" : mapStatusToApi(savedStatus);
+                }
+
+                @Override public int totalEpisodes() { return totalChapters; }
+
+                @Override public void write(int progress, String apiStatus, AnimeEpisodeController.SyncDone done) {
+                    String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+                    if (token == null) {
+                        done.onDone(false);
+                        return;
+                    }
+                    final int beforeProgress = savedProgress;
+                    final String beforeStatus = savedStatus;
+                    savedProgress = progress;                       // show it straight away
+                    savedStatus = mapStatusToUi(apiStatus);
+                    updateTrackingUI();
+                    updateAnimeMessage();
+                    AniListApi.saveToList(DetailActivity.this, token, mediaId, progress, apiStatus,
+                            new AniListApi.ApiCallback() {
+                                @Override public void onSuccess(JSONObject response) { done.onDone(true); }
+
+                                @Override public void onError(String error) {
+                                    savedProgress = beforeProgress;       // put the screen back
+                                    savedStatus = beforeStatus;
+                                    updateTrackingUI();
+                                    updateAnimeMessage();
+                                    done.onDone(false);
+                                }
+                            });
+                }
+            });
         }
 
         if (mediaId != -1) {

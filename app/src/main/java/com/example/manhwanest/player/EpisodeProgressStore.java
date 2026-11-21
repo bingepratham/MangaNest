@@ -80,6 +80,57 @@ public final class EpisodeProgressStore {
         return prefs.getString(scope + "|last", null);
     }
 
+    // ---- watched flag (an explicit choice always beats anything derived from playback) ----
+
+    /** TRUE / FALSE if the viewer (or the player) decided, null if nothing was decided yet. */
+    public Boolean watchedOverride(String scope, String episodeNumber) {
+        String k = key(scope, episodeNumber, "watched");
+        return prefs.contains(k) ? Boolean.valueOf(prefs.getBoolean(k, false)) : null;
+    }
+
+    public void setWatchedOverride(String scope, String episodeNumber, boolean watched) {
+        prefs.edit().putBoolean(key(scope, episodeNumber, "watched"), watched).apply();
+    }
+
+    public void clearWatchedOverride(String scope, String episodeNumber) {
+        prefs.edit().remove(key(scope, episodeNumber, "watched")).apply();
+    }
+
+    /** Called by the player when an episode is finished (or past the point AniList counts it). */
+    public void markWatched(String scope, String episodeNumber) {
+        if (normalize(episodeNumber).isEmpty()) return;
+        if (Boolean.TRUE.equals(watchedOverride(scope, episodeNumber))) return;
+        setWatchedOverride(scope, episodeNumber, true);
+    }
+
+    // ---- saved position: reset on "unwatched", restored on Undo ----
+
+    /** {positionMs, durationMs}; zeros when nothing was saved. */
+    public long[] snapshot(String scope, String episodeNumber) {
+        return new long[]{
+                prefs.getLong(key(scope, episodeNumber, "pos"), 0L),
+                prefs.getLong(key(scope, episodeNumber, "dur"), 0L)
+        };
+    }
+
+    public void restore(String scope, String episodeNumber, long[] snapshot) {
+        if (snapshot == null || snapshot.length < 2 || snapshot[1] <= 0L) {
+            clearPosition(scope, episodeNumber);
+            return;
+        }
+        prefs.edit()
+                .putLong(key(scope, episodeNumber, "pos"), snapshot[0])
+                .putLong(key(scope, episodeNumber, "dur"), snapshot[1])
+                .apply();
+    }
+
+    public void clearPosition(String scope, String episodeNumber) {
+        prefs.edit()
+                .remove(key(scope, episodeNumber, "pos"))
+                .remove(key(scope, episodeNumber, "dur"))
+                .apply();
+    }
+
     public static boolean isPartial(float fraction) {
         return fraction > 0.01f && fraction < FINISHED;
     }

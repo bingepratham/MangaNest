@@ -626,6 +626,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
                     if (pausedInfoOverlay != null) pausedInfoOverlay.hide();
                     if (player != null && episodeStore != null && player.getDuration() > 0L) {
                         episodeStore.save(progressScope(), episodeNumberText, player.getDuration(), player.getDuration());
+                        episodeStore.markWatched(progressScope(), episodeNumberText);   // finished = watched
                     }
                     if (aniListTracker != null && player != null) {
                         aniListTracker.onPlaybackPosition(player.getCurrentPosition(), player.getDuration());
@@ -1406,6 +1407,10 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         long position = player.getCurrentPosition();
         if (duration == C.TIME_UNSET || duration <= 0L || position < 5_000L) return;
         episodeStore.save(progressScope(), episodeNumberText, position, duration);
+        // past the point AniList counts as watched (85%): the episode list shows it as watched
+        if (position >= (long) (duration * 0.85d)) {
+            episodeStore.markWatched(progressScope(), episodeNumberText);
+        }
     }
 
     private static String formatClock(long ms) {

@@ -1,0 +1,1 @@
+P04b.2 - eye toggles correctly (explicit watched/unwatched beats playback), unwatching resets the bar, finishing an episode in the player marks it watched (requires P04b.1)

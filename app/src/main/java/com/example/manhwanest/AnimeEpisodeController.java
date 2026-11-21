@@ -2,6 +2,9 @@ package com.example.manhwanest;
 
 import com.example.manhwanest.ui.sheets.Sheets;
 
+import com.example.manhwanest.ui.episodes.EpisodeListCallbacks;
+import com.example.manhwanest.ui.episodes.EpisodeListHost;
+import com.example.manhwanest.ui.episodes.EpisodeRow;
 import com.example.manhwanest.ui.feedback.Feedback;
 
 import android.app.Activity;
@@ -97,6 +100,21 @@ public final class AnimeEpisodeController {
     private boolean loaded = false;
     private int currentProgress = 0;
     private volatile boolean disposed = false;
+    private final EpisodeListHost host;
+    private ProgressSync progressSync;
+
+    /** Lets the controller write watch progress to AniList through the Detail screen. */
+    public interface ProgressSync {
+        boolean canSync();                 // signed in and the title has an AniList id
+        String apiStatus();                // "" when the title is not on the user's list
+        int totalEpisodes();               // 0 when unknown
+        void write(int progress, String apiStatus, SyncDone done);
+    }
+
+    public interface SyncDone { void onDone(boolean ok); }
+
+    public void setProgressSync(ProgressSync sync) { this.progressSync = sync; }
+    private androidx.activity.OnBackPressedCallback selectionBack;
 
     public AnimeEpisodeController(
             Activity activity,
@@ -134,6 +152,38 @@ public final class AnimeEpisodeController {
         }
         sourceName.setText(selectedSource);
         episodesHeader.setText("Episodes");
+
+        // The episode list is drawn with Compose; the old range scroller and list stay hidden.
+        View rangeScroll = (View) rangeContainer.getParent();
+        ViewGroup content = (ViewGroup) rangeScroll.getParent();
+        int at = content.indexOfChild(rangeScroll);
+        rangeScroll.setVisibility(View.GONE);
+        episodesList.setVisibility(View.GONE);
+        host = new EpisodeListHost(activity, content, at, new EpisodeListCallbacks() {
+            @Override public void onOpen(int index) {
+                if (index >= 0 && index < episodes.size()) loadServers(episodes.get(index));
+            }
+
+            @Override public void onSetWatched(List<Integer> indices, boolean watched) {
+                setWatched(indices, watched);
+            }
+
+            @Override public void onRangeSelected(int start) {
+                currentRangeStart = start;
+                pushToHost();
+            }
+
+            @Override public void onSelectionChanged(boolean active) {
+                if (selectionBack != null) selectionBack.setEnabled(active);
+            }
+        });
+        if (activity instanceof androidx.activity.ComponentActivity) {
+            androidx.activity.ComponentActivity owner = (androidx.activity.ComponentActivity) activity;
+            selectionBack = new androidx.activity.OnBackPressedCallback(false) {
+                @Override public void handleOnBackPressed() { host.clearSelection(); }
+            };
+            owner.getOnBackPressedDispatcher().addCallback(owner, selectionBack);
+        }
     }
 
     /**
@@ -191,8 +241,7 @@ public final class AnimeEpisodeController {
         selectedShow = null;
         episodes.clear();
         currentRangeStart = 0;
-        episodesList.removeAllViews();
-        rangeContainer.removeAllViews();
+        host.clear();
     }
 
     public void load() {
@@ -220,7 +269,6 @@ public final class AnimeEpisodeController {
         loading = true;
         showLoading(true);
         selectedText.setText("Searching " + source + "…");
-        episodesList.removeAllViews();
 
         // Saikou shows the parser's live status ("Searching : title", "Selected : name").
         activeParser.setShowUserTextListener(message -> {
@@ -245,7 +293,11 @@ public final class AnimeEpisodeController {
                         loading = false;
                         showLoading(false);
                         loaded = true;
-                        showMessage("Couldn't load episodes: " + safeMessage(error));
+                        showMessage("Couldn't load episodes: " + safeMessage(error), () -> {
+                            episodeCache.remove(source);
+                            loaded = false;
+                            load();
+                        });
                     }
                 });
     }
@@ -285,224 +337,165 @@ public final class AnimeEpisodeController {
     }
 
     private void renderEpisodes() {
-        episodesList.removeAllViews();
-        rangeContainer.removeAllViews();
         episodesHeader.setText("Episodes (" + episodes.size() + ")");
         if (episodes.isEmpty()) {
-            rangeContainer.setVisibility(View.GONE);
-            addMessageRow("No episodes returned by " + selectedSource + ".");
+            host.showMessage("No episodes returned by " + selectedSource + ".", null, null);
             updateProgress(currentProgress);
             return;
         }
-
-        rangeContainer.setVisibility(View.VISIBLE);
         if (currentRangeStart < 0 || currentRangeStart >= episodes.size()) currentRangeStart = 0;
-        renderRangeChips();
-        renderVisibleEpisodes();
-        updateProgress(currentProgress);
+        updateProgress(currentProgress);     // also pushes the rows to the list
     }
 
-    /** Saikou-style episode ranges: 1–25, 26–50, etc. */
-    private void renderRangeChips() {
-        rangeContainer.removeAllViews();
-        float density = activity.getResources().getDisplayMetrics().density;
-        for (int start = 0; start < episodes.size(); start += EPISODES_PER_RANGE) {
-            final int rangeStart = start;
-            int end = Math.min(start + EPISODES_PER_RANGE, episodes.size());
-            String label = episodes.get(start).getNumber() + " - " + episodes.get(end - 1).getNumber();
-            TextView chip = new TextView(activity);
-            chip.setText(label);
-            chip.setTextSize(13);
-            chip.setTypeface(Typeface.DEFAULT_BOLD);
-            chip.setGravity(android.view.Gravity.CENTER);
-            chip.setPadding(dp(15), dp(9), dp(15), dp(9));
-            boolean selected = currentRangeStart == start;
-            chip.setTextColor(selected ? Color.WHITE : 0xFFCCCCCC);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(selected ? 0xFFFF6A00 : 0xFF111111);
-            bg.setCornerRadius(dp(9));
-            bg.setStroke(dp(1), selected ? 0xFFFF6A00 : 0xFF555555);
-            chip.setBackground(bg);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, dp(9), 0);
-            chip.setLayoutParams(lp);
-            chip.setOnClickListener(v -> {
-                currentRangeStart = rangeStart;
-                renderRangeChips();
-                renderVisibleEpisodes();
+    /** Resolves progress / watched / thumbnails for every episode and hands them to the Compose list. */
+    private void pushToHost() {
+        if (disposed || episodes.isEmpty()) return;
+        String scope = progressScope();
+        Episode target = continueTarget(currentProgress);
+        String showCover = selectedShow == null || selectedShow.getCoverUrl() == null
+                ? null : selectedShow.getCoverUrl().getUrl();
+        List<EpisodeRow> rows = new ArrayList<>(episodes.size());
+        for (int i = 0; i < episodes.size(); i++) {
+            Episode e = episodes.get(i);
+            float fraction = progressStore.fraction(scope, e.getNumber());
+            boolean watched = isWatched(e);
+            boolean isContinue = e == target && (!watched || EpisodeProgressStore.isPartial(fraction));
+            String thumb = e.getThumbnail() == null ? null : e.getThumbnail().getUrl();
+            if (thumb == null || thumb.trim().isEmpty()) thumb = showCover;
+            rows.add(new EpisodeRow(i,
+                    e.getNumber() == null ? "?" : e.getNumber(),
+                    e.getTitle() == null ? "" : e.getTitle(),
+                    e.getDescription(), thumb, e.isFiller(), watched, fraction, isContinue));
+        }
+        host.update(rows, currentRangeStart, EPISODES_PER_RANGE);
+    }
+
+    /**
+     * Marks episodes watched / unwatched and keeps AniList in step, with Undo.
+     *
+     * AniList stores ONE number (episodes watched), so:
+     *   watched   -> progress becomes the highest selected episode (if that is further than now);
+     *                the last episode completes the show, like the player does
+     *   unwatched -> progress drops to just before the lowest selected episode; episodes above it
+     *                stop counting as watched too
+     */
+    private void setWatched(List<Integer> indices, boolean watched) {
+        final List<Integer> touched = new ArrayList<>();
+        final java.util.Set<Integer> seen = new java.util.HashSet<>();
+        double min = Double.MAX_VALUE;
+        double max = 0;
+        int selectedCount = 0;
+        String lastNumber = "";
+        for (int i : indices) {
+            if (i < 0 || i >= episodes.size() || !seen.add(i)) continue;
+            double n = parseEpisodeNumber(episodes.get(i).getNumber());
+            min = Math.min(min, n);
+            max = Math.max(max, n);
+            touched.add(i);
+            selectedCount++;
+            lastNumber = episodes.get(i).getNumber();
+        }
+        if (touched.isEmpty()) return;
+
+        final int beforeProgress = currentProgress;
+        final String beforeStatus = progressSync == null ? "" : progressSync.apiStatus();
+        int newProgress = beforeProgress;
+        String newStatus = beforeStatus;
+
+        if (watched) {
+            int top = (int) Math.floor(max);
+            if (top > beforeProgress) {
+                newProgress = top;
+                int total = progressSync == null ? 0 : progressSync.totalEpisodes();
+                if (total > 0 && top >= total) newStatus = "COMPLETED";
+                else newStatus = "REPEATING".equals(beforeStatus) ? "REPEATING" : "CURRENT";
+            }
+        } else {
+            int first = (int) Math.ceil(min);
+            if (beforeProgress >= first) {
+                newProgress = Math.max(0, first - 1);
+                newStatus = "COMPLETED".equals(beforeStatus) ? "CURRENT" : beforeStatus;
+                for (int i = 0; i < episodes.size(); i++) {      // the ones above stop being watched
+                    double n = parseEpisodeNumber(episodes.get(i).getNumber());
+                    if (n >= first && n <= beforeProgress && seen.add(i)) touched.add(i);
+                }
+            }
+        }
+
+        // remember everything we are about to change (flag + saved position) so Undo is exact
+        final String scope = progressScope();
+        final List<Boolean> beforeFlag = new ArrayList<>();   // null = nothing was decided before
+        final List<long[]> beforePosition = new ArrayList<>();
+        for (int i : touched) {
+            String number = episodes.get(i).getNumber();
+            beforeFlag.add(progressStore.watchedOverride(scope, number));
+            beforePosition.add(progressStore.snapshot(scope, number));
+            progressStore.setWatchedOverride(scope, number, watched);
+            if (!watched) progressStore.clearPosition(scope, number);   // bar goes back to empty
+        }
+        pushToHost();
+
+        final String base = selectedCount == 1
+                ? "Episode " + lastNumber + (watched ? " marked watched" : " marked unwatched")
+                : "Marked " + selectedCount + " episodes " + (watched ? "watched" : "unwatched");
+
+        boolean progressChanges = newProgress != beforeProgress || !newStatus.equals(beforeStatus);
+        boolean canSync = progressSync != null && progressSync.canSync();
+
+        if (!progressChanges) {                       // AniList already agrees: nothing to send
+            Feedback.success(activity, base, "Undo", () -> restoreFlags(touched, beforeFlag, beforePosition));
+            return;
+        }
+        if (!canSync) {                               // flags are saved, but there is no account to sync
+            Feedback.success(activity, base + " \u00B7 log in to sync AniList", "Undo",
+                    () -> restoreFlags(touched, beforeFlag, beforePosition));
+            return;
+        }
+
+        final int sentProgress = newProgress;
+        progressSync.write(newProgress, newStatus, ok -> {
+            if (!ok) {
+                restoreFlags(touched, beforeFlag, beforePosition);
+                Feedback.error(activity, "Couldn't update AniList", "Retry", () -> setWatched(indices, watched));
+                return;
+            }
+            String note = watched ? " \u00B7 AniList updated"
+                    : " \u00B7 AniList progress set to " + sentProgress;
+            Feedback.success(activity, base + note, "Undo", () -> {
+                restoreFlags(touched, beforeFlag, beforePosition);
+                String undoStatus = beforeStatus.isEmpty() ? "PLANNING" : beforeStatus;
+                progressSync.write(beforeProgress, undoStatus, undoOk -> {
+                    if (!undoOk) Feedback.error(activity, "Couldn't undo on AniList");
+                });
             });
-            rangeContainer.addView(chip);
-        }
-    }
-
-    private void renderVisibleEpisodes() {
-        episodesList.removeAllViews();
-        int end = Math.min(currentRangeStart + EPISODES_PER_RANGE, episodes.size());
-        for (int i = currentRangeStart; i < end; i++) {
-            Episode episode = episodes.get(i);
-            episodesList.addView(createEpisodeCard(episode));
-        }
-    }
-
-    /** Rich episode card: thumbnail, number badge, title, watched action and description. */
-    private View createEpisodeCard(Episode episode) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(10), dp(10), dp(10), dp(10));
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(0xFF141414);
-        cardBg.setCornerRadius(dp(17));
-        cardBg.setStroke(dp(1), 0xFF242424);
-        card.setBackground(cardBg);
-        // Removed the platform list selector: it caused a bright flash on tap.
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.bottomMargin = dp(13);
-        card.setLayoutParams(cardLp);
-
-        LinearLayout top = new LinearLayout(activity);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        card.addView(top, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        FrameLayout imageFrame = new FrameLayout(activity);
-        LinearLayout.LayoutParams imageLp = new LinearLayout.LayoutParams(dp(164), dp(96));
-        imageLp.rightMargin = dp(12);
-        top.addView(imageFrame, imageLp);
-        ImageView thumbnail = new ImageView(activity);
-        thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        thumbnail.setBackgroundColor(0xFF252525);
-        imageFrame.addView(thumbnail, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        String thumbnailUrl = episode.getThumbnail() == null ? null : episode.getThumbnail().getUrl();
-        if (thumbnailUrl == null || thumbnailUrl.trim().isEmpty()) {
-            thumbnailUrl = selectedShow == null || selectedShow.getCoverUrl() == null
-                    ? null : selectedShow.getCoverUrl().getUrl();
-        }
-        if (thumbnailUrl != null && !thumbnailUrl.trim().isEmpty()) {
-            Glide.with(activity).load(thumbnailUrl).centerCrop()
-                    .placeholder(new android.graphics.drawable.ColorDrawable(0xFF252525))
-                    .error(new android.graphics.drawable.ColorDrawable(0xFF252525)).into(thumbnail);
-        }
-
-        float watchedFraction = progressStore.fraction(progressScope(), episode.getNumber());
-        if (watchedFraction > 0.01f) {
-            ProgressBar episodeBar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
-            episodeBar.setIndeterminate(false);
-            episodeBar.setMax(1000);
-            episodeBar.setProgress(Math.round(Math.min(1f, watchedFraction) * 1000f));
-            episodeBar.setProgressDrawable(activity.getDrawable(R.drawable.progress_orange));
-            episodeBar.setContentDescription(Math.round(watchedFraction * 100f) + " percent watched");
-            imageFrame.addView(episodeBar, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(4), android.view.Gravity.BOTTOM));
-        }
-
-        TextView numberBadge = new TextView(activity);
-        numberBadge.setText(episode.getNumber() == null ? "?" : episode.getNumber());
-        numberBadge.setTextColor(Color.WHITE);
-        numberBadge.setTextSize(14);
-        numberBadge.setTypeface(Typeface.DEFAULT_BOLD);
-        numberBadge.setGravity(android.view.Gravity.CENTER);
-        numberBadge.setPadding(dp(5), dp(2), dp(5), dp(2));
-        GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(0xCCFF6A00);
-        badgeBg.setCornerRadius(dp(7));
-        numberBadge.setBackground(badgeBg);
-        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.TOP | android.view.Gravity.START);
-        imageFrame.addView(numberBadge, badgeLp);
-
-        LinearLayout details = new LinearLayout(activity);
-        details.setOrientation(LinearLayout.VERTICAL);
-        details.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        top.addView(details, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        LinearLayout titleLine = new LinearLayout(activity);
-        titleLine.setOrientation(LinearLayout.HORIZONTAL);
-        titleLine.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        details.addView(titleLine, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView title = new TextView(activity);
-        String episodeTitle = episode.getTitle();
-        title.setText(episodeTitle == null || episodeTitle.trim().isEmpty()
-                ? "Episode " + episode.getNumber() : episodeTitle.trim());
-        title.setTextColor(0xFFF1F1F1);
-        title.setTextSize(14);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setMaxLines(3);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        titleLine.addView(title, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        ImageView watched = new ImageView(activity);
-        watched.setImageResource(android.R.drawable.ic_menu_view);
-        watched.setColorFilter(isWatched(episode) ? 0xFFFF6A00 : 0xFFBDBDBD);
-        watched.setContentDescription(isWatched(episode) ? "Mark episode unwatched" : "Mark episode watched");
-        watched.setPadding(dp(7), dp(7), dp(7), dp(7));
-        titleLine.addView(watched, new LinearLayout.LayoutParams(dp(38), dp(38)));
-        final java.util.function.Consumer<Boolean> applyWatched = value -> {
-            watchedPrefs.edit().putBoolean(watchedKey(episode), value).apply();
-            watched.setColorFilter(value ? 0xFFFF6A00 : 0xFFBDBDBD);
-            watched.setContentDescription(value ? "Mark episode unwatched" : "Mark episode watched");
-        };
-        watched.setOnClickListener(v -> {
-            boolean nowWatched = !isWatched(episode);
-            applyWatched.accept(nowWatched);
-            Feedback.success(activity, nowWatched ? "Marked as watched" : "Marked as unwatched",
-                    "Undo", () -> applyWatched.accept(!nowWatched));
         });
-
-        if (episode.isFiller()) {
-            TextView filler = new TextView(activity);
-            filler.setText("FILLER");
-            filler.setTextColor(0xFFFF9A4D);
-            filler.setTextSize(10);
-            filler.setTypeface(Typeface.DEFAULT_BOLD);
-            LinearLayout.LayoutParams fillerLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            fillerLp.topMargin = dp(5);
-            details.addView(filler, fillerLp);
-        }
-
-        // Show only a real synopsis, or the filler label when no synopsis exists.
-        // Never use playback instructions as placeholder description text.
-        String desc = episode.getDescription();
-        String displayDescription = (desc == null || desc.trim().isEmpty())
-                ? (episode.isFiller() ? "Filler episode" : null)
-                : desc.trim();
-        if (displayDescription != null && !displayDescription.isEmpty()) {
-            TextView description = new TextView(activity);
-            description.setText(displayDescription);
-            description.setTextColor(0xFF929292);
-            description.setTextSize(12);
-            description.setMaxLines(3);
-            description.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            description.setFocusable(true);
-            description.setClickable(true);
-            description.setContentDescription("Episode synopsis. Tap to expand or collapse.");
-            description.setOnClickListener(v -> {
-                boolean expanded = description.getMaxLines() == 3;
-                description.setMaxLines(expanded ? 100 : 3);
-            });
-            LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            descLp.topMargin = dp(9);
-            card.addView(description, descLp);
-        }
-
-        card.setOnClickListener(v -> loadServers(episode));
-        return card;
     }
 
+    private void restoreFlags(List<Integer> touched, List<Boolean> flags, List<long[]> positions) {
+        String scope = progressScope();
+        for (int k = 0; k < touched.size(); k++) {
+            int idx = touched.get(k);
+            if (idx >= episodes.size()) continue;
+            String number = episodes.get(idx).getNumber();
+            Boolean flag = flags.get(k);
+            if (flag == null) progressStore.clearWatchedOverride(scope, number);
+            else progressStore.setWatchedOverride(scope, number, flag);
+            progressStore.restore(scope, number, positions.get(k));
+        }
+        pushToHost();
+    }
+
+    /**
+     * Order of truth: an explicit choice (the eye, multi-select, or the player finishing the
+     * episode) > a flag saved by an older version > finished playback > AniList progress.
+     */
     private boolean isWatched(Episode episode) {
+        String scope = progressScope();
+        Boolean decided = progressStore.watchedOverride(scope, episode.getNumber());
+        if (decided != null) return decided;
         String key = watchedKey(episode);
         if (watchedPrefs.contains(key)) return watchedPrefs.getBoolean(key, false);
+        if (progressStore.fraction(scope, episode.getNumber()) >= EpisodeProgressStore.FINISHED) return true;
         return parseEpisodeNumber(episode.getNumber()) <= currentProgress && currentProgress > 0;
     }
 
@@ -691,13 +684,14 @@ public final class AnimeEpisodeController {
     /** Re-draws the episode lines and the Continue card, e.g. after coming back from the player. */
     public void refreshEpisodeProgress() {
         if (disposed) return;
-        if (!episodes.isEmpty()) renderVisibleEpisodes();
+        if (!episodes.isEmpty()) pushToHost();
         updateProgress(currentProgress);
     }
 
     public void updateProgress(int progress) {
         if (disposed) return;
         currentProgress = Math.max(0, progress);
+        if (!episodes.isEmpty()) pushToHost();
         if (continueText == null) return;
         // The orange line on the Continue card shows how far through THAT episode you are.
         ProgressBar bar = continueButton == null ? null : continueButton.findViewById(R.id.continueProgress);
@@ -747,8 +741,7 @@ public final class AnimeEpisodeController {
                     selectedShow = null;
                     episodes.clear();
                     loaded = false;
-                    episodesList.removeAllViews();
-                    rangeContainer.removeAllViews();
+                    host.clear();
                     currentRangeStart = 0;
                     selectedText.setText("Selected source: " + selectedSource);
                     load();
@@ -842,7 +835,8 @@ public final class AnimeEpisodeController {
                         loading = false;
                         showLoading(false);
                         loaded = true;
-                        showMessage("Couldn't load episodes: " + safeMessage(error));
+                        showMessage("Couldn't load episodes: " + safeMessage(error),
+                                () -> overrideWith(show));
                     }
                 });
     }
@@ -869,28 +863,20 @@ public final class AnimeEpisodeController {
         }
     }
 
-    private void addMessageRow(String message) {
-        TextView text = new TextView(activity);
-        text.setText(message);
-        text.setTextColor(activity.getResources().getColor(R.color.text_secondary));
-        text.setPadding(0, 20, 0, 20);
-        episodesList.addView(text);
+    private void showMessage(String message) {
+        showMessage(message, null);
     }
 
-    private void showMessage(String message) {
+    private void showMessage(String message, Runnable retry) {
         if (disposed) return;
         selectedText.setText(message);
         episodesHeader.setText("Episodes");
-        episodesList.removeAllViews();
-        rangeContainer.removeAllViews();
-        rangeContainer.setVisibility(View.GONE);
-        addMessageRow(message);
+        host.showMessage(message, retry == null ? null : "Retry", retry);
     }
 
     private void showLoading(boolean show) {
         if (disposed) return;
-        loaderOverlay.setVisibility(show ? View.VISIBLE : View.GONE);
-        loader.setVisibility(show ? View.VISIBLE : View.GONE);
+        host.setLoading(show);
     }
 
     private String safeMessage(Throwable error) {

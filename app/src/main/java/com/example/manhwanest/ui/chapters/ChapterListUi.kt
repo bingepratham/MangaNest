@@ -72,17 +72,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.manhwanest.download.DownloadTracker
+import com.example.manhwanest.ui.lists.BarAction
+import com.example.manhwanest.ui.lists.Dl
+import com.example.manhwanest.ui.lists.DownloadButton
+import com.example.manhwanest.ui.lists.RangeChipsRow
+import com.example.manhwanest.ui.lists.SelectionBar
+import com.example.manhwanest.ui.lists.SortArrow
+import com.example.manhwanest.ui.lists.ToolChip
+import com.example.manhwanest.ui.lists.drawCheck
 import com.example.manhwanest.ui.components.ShimmerBox
 import com.example.manhwanest.ui.components.ShimmerProvider
 import com.example.manhwanest.ui.theme.AppColors
 import kotlinx.coroutines.delay
-
-private sealed interface Dl {
-    data object None : Dl
-    data object Queued : Dl
-    data class Progress(val fraction: Float) : Dl
-    data object Done : Dl
-}
 
 @Composable
 internal fun ChapterListContent(host: ChapterListHost) {
@@ -185,79 +186,14 @@ private fun NormalToolbar(host: ChapterListHost, desc: Boolean) {
 
 @Composable
 private fun SelectionToolbar(host: ChapterListHost, count: Int, canDownload: Boolean) {
-    Row(
-        Modifier.fillMaxWidth().height(36.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            "$count selected",
-            modifier = Modifier.weight(1f),
-            color = AppColors.TextPrimary,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold
-        )
-        if (canDownload) ToolChip("Download", filled = true, onClick = { host.downloadSelected() })
-        ToolChip("Mark read", onClick = { host.markReadSelected() })
-        Box(
-            Modifier.size(36.dp).clip(CircleShape).clickable { host.clearSelection() }
-                .semantics { contentDescription = "Cancel selection" },
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(Modifier.size(14.dp)) {
-                val w = size.width
-                drawLine(AppColors.TextSecondary, Offset(0f, 0f), Offset(w, w), 2.dp.toPx(), StrokeCap.Round)
-                drawLine(AppColors.TextSecondary, Offset(w, 0f), Offset(0f, w), 2.dp.toPx(), StrokeCap.Round)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolChip(
-    label: String,
-    filled: Boolean = false,
-    onClick: () -> Unit,
-    icon: (@Composable () -> Unit)? = null
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        Modifier
-            .height(34.dp)
-            .clip(shape)
-            .background(if (filled) AppColors.Orange else AppColors.SurfaceAlt)
-            .border(1.dp, if (filled) AppColors.Orange else AppColors.Stroke, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (icon != null) {
-            icon()
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            label,
-            color = AppColors.TextPrimary,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
-@Composable
-private fun SortArrow(down: Boolean, color: Color) {
-    Canvas(Modifier.size(14.dp)) {
-        val w = size.width
-        val sw = 1.8.dp.toPx()
-        drawLine(color, Offset(w * 0.5f, w * 0.12f), Offset(w * 0.5f, w * 0.88f), sw, StrokeCap.Round)
-        if (down) {
-            drawLine(color, Offset(w * 0.22f, w * 0.60f), Offset(w * 0.5f, w * 0.88f), sw, StrokeCap.Round)
-            drawLine(color, Offset(w * 0.78f, w * 0.60f), Offset(w * 0.5f, w * 0.88f), sw, StrokeCap.Round)
-        } else {
-            drawLine(color, Offset(w * 0.22f, w * 0.40f), Offset(w * 0.5f, w * 0.12f), sw, StrokeCap.Round)
-            drawLine(color, Offset(w * 0.78f, w * 0.40f), Offset(w * 0.5f, w * 0.12f), sw, StrokeCap.Round)
-        }
-    }
+    SelectionBar(
+        count = count,
+        actions = buildList {
+            if (canDownload) add(BarAction("Download", true) { host.downloadSelected() })
+            add(BarAction("Mark read", false) { host.markReadSelected() })
+        },
+        onClose = { host.clearSelection() }
+    )
 }
 
 // ============================================================================ range chips
@@ -265,33 +201,15 @@ private fun SortArrow(down: Boolean, color: Color) {
 @Composable
 private fun RangeChips(host: ChapterListHost, m: ChapterModel, desc: Boolean) {
     val starts = (0 until m.items.size step m.rangeSize).toList()
-    val ordered = if (desc) starts.asReversed() else starts
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ordered.forEach { start ->
+    RangeChipsRow(
+        starts = if (desc) starts.asReversed() else starts,
+        label = { start ->
             val end = minOf(start + m.rangeSize, m.items.size) - 1
-            val selected = start + 1 == m.currentStart
-            val shape = RoundedCornerShape(20.dp)
-            val bg by animateColorAsState(if (selected) AppColors.Orange else AppColors.SurfaceAlt, tween(160), label = "chip")
-            Box(
-                Modifier
-                    .clip(shape)
-                    .background(bg)
-                    .border(1.dp, if (selected) AppColors.Orange else AppColors.Stroke, shape)
-                    .clickable { host.selectRangeAt(start + 1) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    "Ch. ${m.items[start].number} - ${m.items[end].number}",
-                    color = AppColors.TextPrimary,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                )
-            }
-        }
-    }
+            "Ch. ${m.items[start].number} - ${m.items[end].number}"
+        },
+        selectedStart = m.currentStart - 1,
+        onSelect = { host.selectRangeAt(it + 1) }
+    )
 }
 
 // ============================================================================ list rows
@@ -400,82 +318,7 @@ private fun LeadingMark(item: ChapterItem, selecting: Boolean, isSelected: Boole
     }
 }
 
-private fun DrawScope.drawCheck(color: Color, w: Float) {
-    val sw = w * 0.09f
-    drawLine(color, Offset(w * 0.28f, w * 0.52f), Offset(w * 0.44f, w * 0.68f), sw, StrokeCap.Round)
-    drawLine(color, Offset(w * 0.44f, w * 0.68f), Offset(w * 0.74f, w * 0.34f), sw, StrokeCap.Round)
-}
-
 // ============================================================================ download button
-
-@Composable
-private fun DownloadButton(state: Dl, onClick: () -> Unit) {
-    val desc = when (state) {
-        Dl.None -> "Download chapter"
-        Dl.Queued -> "Queued for download"
-        is Dl.Progress -> "Downloading, ${(state.fraction * 100).toInt()} percent"
-        Dl.Done -> "Downloaded"
-    }
-    Box(
-        Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = desc; role = Role.Button },
-        contentAlignment = Alignment.Center
-    ) {
-        when (state) {
-            Dl.None -> Canvas(Modifier.size(22.dp)) {
-                val w = size.width
-                val sw = 2.2.dp.toPx()
-                drawLine(AppColors.Orange, Offset(w * 0.5f, w * 0.14f), Offset(w * 0.5f, w * 0.68f), sw, StrokeCap.Round)
-                drawLine(AppColors.Orange, Offset(w * 0.26f, w * 0.46f), Offset(w * 0.5f, w * 0.70f), sw, StrokeCap.Round)
-                drawLine(AppColors.Orange, Offset(w * 0.74f, w * 0.46f), Offset(w * 0.5f, w * 0.70f), sw, StrokeCap.Round)
-                drawLine(AppColors.Orange, Offset(w * 0.22f, w * 0.86f), Offset(w * 0.78f, w * 0.86f), sw, StrokeCap.Round)
-            }
-            Dl.Queued -> QueuedSpinner()
-            is Dl.Progress -> ProgressRing(state.fraction)
-            Dl.Done -> Canvas(Modifier.size(24.dp)) {
-                drawCircle(AppColors.Success.copy(alpha = 0.18f))
-                drawCheck(AppColors.Success, size.width)
-            }
-        }
-    }
-}
-
-@Composable
-private fun QueuedSpinner() {
-    val transition = rememberInfiniteTransition(label = "queued")
-    val angle by transition.animateFloat(
-        0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "angle"
-    )
-    Canvas(Modifier.size(24.dp)) {
-        val sw = 2.4.dp.toPx()
-        val inset = sw / 2
-        drawArc(
-            AppColors.Orange, startAngle = angle, sweepAngle = 110f, useCenter = false,
-            topLeft = Offset(inset, inset), size = Size(size.width - sw, size.height - sw),
-            style = Stroke(sw, cap = StrokeCap.Round)
-        )
-    }
-}
-
-@Composable
-private fun ProgressRing(fraction: Float) {
-    val animated by animateFloatAsState(fraction, tween(250), label = "progress")
-    Canvas(Modifier.size(24.dp)) {
-        val sw = 2.6.dp.toPx()
-        val inset = sw / 2
-        val arcSize = Size(size.width - sw, size.height - sw)
-        drawArc(
-            AppColors.Stroke, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(sw)
-        )
-        drawArc(
-            AppColors.Orange, -90f, 360f * animated.coerceAtLeast(0.03f), false,
-            Offset(inset, inset), arcSize, style = Stroke(sw, cap = StrokeCap.Round)
-        )
-    }
-}
 
 // ============================================================================ grid
 
