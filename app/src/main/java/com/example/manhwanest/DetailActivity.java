@@ -42,6 +42,10 @@ import androidx.core.view.WindowInsetsCompat;
 import com.bumptech.glide.Glide;
 import com.example.manhwanest.sources.Chapter;
 import com.example.manhwanest.download.DownloadStorage;
+import com.example.manhwanest.data.Freshness;
+import com.example.manhwanest.ui.editor.ListEntryEditor;
+import com.example.manhwanest.ui.sources.SourceHealth;
+import com.example.manhwanest.ui.detail.DetailChrome;
 import com.example.manhwanest.download.DownloadTracker;
 import com.example.manhwanest.download.MangaDownloadService;
 import com.example.manhwanest.ui.chapters.ChapterListCallbacks;
@@ -91,6 +95,7 @@ public class DetailActivity extends AppCompatActivity {
     LinearLayout chapterTools, rangeContainer, chaptersList;
     GridLayout chaptersGrid;
     View continueButton, sourceSelector, wrongTitleLink, btnSourceSettings;
+    private DetailChrome detailChrome;
     TextView selectedText, sourceName, continueText, chaptersHeaderText, noSourceText;
     ImageView continueImage, btnViewGrid, btnViewList;
     ProgressBar continueProgress, chapterLoader;
@@ -142,6 +147,11 @@ public class DetailActivity extends AppCompatActivity {
         setupClickListeners();
         updateViewToggle();
         if (!anime) setupChapterHost();
+
+        // parallax banner and collapsing title bar
+        detailChrome = new DetailChrome(this,
+                (androidx.core.widget.NestedScrollView) findViewById(R.id.detailScroll),
+                bannerImage, titleText);
 
         mediaId = getIntent().getIntExtra("id", -1);
 
@@ -240,6 +250,7 @@ public class DetailActivity extends AppCompatActivity {
             unregisterReceiver(downloadsChangedReceiver);
             downloadsReceiverRegistered = false;
         }
+        Freshness.bump();      // you may have changed status / progress here
         super.onStop();
     }
 
@@ -357,6 +368,7 @@ public class DetailActivity extends AppCompatActivity {
                 renderChapters(cachedChapters);
             }
         }
+        if (detailChrome != null) detailChrome.refresh();
     }
 
     /** Selected tab: orange label + top indicator. Unselected: just the icon. */
@@ -399,6 +411,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         if (TextUtils.isEmpty(currentTitle)) currentTitle = titleObj.optString("romaji");
         titleText.setText(currentTitle);
+        if (detailChrome != null) detailChrome.refresh();
 
         searchTitle = currentTitle;
         selectedText.setText("Selected : " + searchTitle);
@@ -471,6 +484,7 @@ public class DetailActivity extends AppCompatActivity {
     // ================= TRACKING =================
 
     private void fetchTrackingData() {
+        ListEntryEditor.prefetch(this, mediaId);      // so the list editor opens instantly
         AniListApi.fetchMediaListEntry(this, mediaId, new AniListApi.AniListCallback() {
             @Override
             public void onSuccess(String status, int progress, int score) {
@@ -520,6 +534,7 @@ public class DetailActivity extends AppCompatActivity {
             continueProgress.setVisibility(View.GONE);
         }
         updateAnimeMessage();
+        if (detailChrome != null) detailChrome.refresh();
     }
 
     // ================= CHAPTERS =================
@@ -989,34 +1004,22 @@ public class DetailActivity extends AppCompatActivity {
     // ================= LIST EDITOR =================
 
     private void showListEditor() {
-        ListEditorBottomSheet sheet = new ListEditorBottomSheet();
-        Bundle args = new Bundle();
-        args.putString("status", savedStatus.isEmpty() ? currentStatus : savedStatus);
-        args.putInt("progress", savedProgress);
-        args.putInt("score", savedScore);
-        args.putString("type", mediaType);
-        sheet.setArguments(args);
-
-        sheet.setOnSaveListener((status, progress, score) -> {
-            ReaderActivity.PENDING_PROGRESS.remove(mediaId); // the user's manual edit wins
-            savedStatus = status;
-            savedScore = safeParseInt(score, 0);
-            savedProgress = safeParseInt(progress, 0);
-
-            if (totalChapters > 0 && savedProgress > totalChapters) {
-                savedProgress = totalChapters;
-                Feedback.info(this, "Max chapters reached");
+        ListEntryEditor.open(this, mediaId, anime, currentTitle, totalChapters, entry -> {
+            ReaderActivity.PENDING_PROGRESS.remove(mediaId);     // the user's edit wins
+            if (entry == null) {                                  // removed from AniList
+                savedStatus = "";
+                savedProgress = 0;
+                savedScore = 0;
+            } else {
+                savedStatus = mapStatusToUi(entry.getStatus());
+                savedProgress = entry.getProgress();
+                savedScore = Math.round(entry.getScoreRaw() / 10f);
+                currentStatus = savedStatus;
             }
-
-            if (isCurrentStatus(status) && totalChapters > 0 && savedProgress >= totalChapters) {
-                savedProgress = totalChapters - 1;
-            }
-
             updateTrackingUI();
-            saveListProgressToApi();
+            if (cachedChapters != null) showFilteredChapters(cachedChapters);
+            Freshness.bump();
         });
-
-        sheet.show(getSupportFragmentManager(), "ListEditor");
     }
 
     private void saveListProgressToApi() {
@@ -1042,8 +1045,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         String[] options = java.util.Arrays.copyOf(Settings.SOURCES, Settings.SOURCES.length + 1);
         options[options.length - 1] = "Downloads";
-        int selected = java.util.Arrays.asList(options).indexOf(selectedSource);
-        Sheets.pick(this, "Select source", Sheets.labels(options), selected, which -> {
+        SourceHealth.pick(this, "Select source", options, selectedSource, false, searchTitle, which -> {
             selectedSource = options[which];
             sourceName.setText(selectedSource);
             cachedChapters = null;

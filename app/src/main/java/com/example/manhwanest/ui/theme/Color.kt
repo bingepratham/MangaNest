@@ -12,10 +12,12 @@ object AppColors {
     val OrangeLight = Color(0xFFFF8A33)
     val TextPrimary = Color(0xFFFFFFFF)
     val TextSecondary = Color(0xFFA0A0A0)
-    val TextMuted = Color(0xFF6E6E6E)
+    val TextMuted = Color(0xFF8C8C8C)
     val NavBg = Color(0xFF0A0A0A)
+    val TextSoft = Color(0xFFD0D0D0)
+    val Divider = Color(0xFF1F1F1F)
     val Success = Color(0xFF34C759)
-    val Danger = Color(0xFFFF5252)
+    val Danger = Color(0xFFFF4D43)
 
     /** Placeholder (skeleton) base color. */
     val SkeletonBase = SurfaceAlt

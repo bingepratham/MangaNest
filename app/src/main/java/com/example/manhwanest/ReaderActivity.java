@@ -317,6 +317,7 @@ public class ReaderActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         ReaderPrefs.clearActiveSeries(mediaId);
+        com.example.manhwanest.data.Freshness.bump();      // reading progress changed
         super.onDestroy();
     }
 

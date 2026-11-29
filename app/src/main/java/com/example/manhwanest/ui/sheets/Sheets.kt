@@ -46,6 +46,17 @@ object Sheets {
     fun pick(context: Context, title: String, options: List<SheetOption>, selectedIndex: Int, onPick: SheetPick) =
         present(context) { PickSpec(it, title, options, selectedIndex, false, onPick) }
 
+    /** Like [pick], but rows can be changed afterwards through the returned [LiveOptions]. */
+    @JvmStatic
+    fun pickLive(
+        context: Context, title: String, options: List<SheetOption>, selectedIndex: Int, onPick: SheetPick
+    ): LiveOptions {
+        val state = androidx.compose.runtime.mutableStateListOf<SheetOption>()
+        state.addAll(options)
+        present(context) { PickSpec(it, title, state, selectedIndex, false, onPick) }
+        return LiveOptions(state)
+    }
+
     @JvmStatic
     fun pickChips(context: Context, title: String, options: List<String>, selectedIndex: Int, onPick: SheetPick) =
         present(context) { PickSpec(it, title, labels(options), selectedIndex, true, onPick) }
@@ -85,6 +96,16 @@ object Sheets {
             onNeutral?.let { r -> { r.run() } }, onSubmit
         )
     }
+
+    /**
+     * The list-entry editor (status, progress, score) as a popup card. [onSave] receives the same
+     * strings the old editor produced: the status label, the progress number and "" or 1-10.
+     */
+    @JvmStatic
+    fun listEditor(
+        context: Context, anime: Boolean, mediaTitle: String?, status: String,
+        progress: Int, total: Int, score: Int, onSave: ListEditorSave
+    ) = present(context) { EditorSpec(it, anime, mediaTitle, status, progress, total, score, onSave) }
 
     /**
      * A small branded loading card (bouncing egg over a nest) while something is built or fetched.
@@ -199,6 +220,7 @@ object Sheets {
             }
 
             is LoadingSpec -> Unit   // handled by showLoading() itself
+            is EditorSpec -> Unit    // the editor needs a Compose-capable screen
 
             is InputSpec -> {
                 val input = EditText(activity)

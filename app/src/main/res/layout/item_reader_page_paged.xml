@@ -14,5 +14,5 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_gravity="center"
-        android:indeterminateTint="#FF6A00" />
+        android:indeterminateTint="@color/orange" />
 </FrameLayout>

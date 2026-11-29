@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.example.manhwanest.ui.nav.PullToRefresh;
 import com.example.manhwanest.ui.skeleton.SkeletonKind;
 import com.example.manhwanest.ui.state.ErrorMessages;
 import com.example.manhwanest.ui.state.LoadStateHost;
@@ -44,7 +45,8 @@ public class AnimeFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_anime, container, false);
+        View root = inflater.inflate(R.layout.fragment_anime, container, false);
+        return PullToRefresh.wrap(requireContext(), root, this::pullRefresh);
     }
 
     @Override
@@ -111,10 +113,20 @@ public class AnimeFragment extends Fragment {
         explore.reload();
     }
 
+    /** Pull-to-refresh: forget cached AniList data and reload hero, rows and grid. */
+    private void pullRefresh() {
+        AniListApi.invalidateCache(requireContext());
+        loadHero();
+        loadRow(popularState, popularAdapter, null);
+        loadRow(airingState, airingAdapter, "RELEASING");
+        explore.reload();
+    }
+
     private void loadHero() {
         heroState.showLoading();
         Context ctx = requireContext().getApplicationContext();
         AniListApi.fetchBrowse(ctx, MediaParser.ANIME, "TRENDING_DESC", 1, 6, null, null, null,
+                AniListApi.CachePolicy.REPLACE,
                 new AniListApi.ApiCallback() {
                     @Override
                     public void onSuccess(JSONObject response) {
@@ -136,6 +148,7 @@ public class AnimeFragment extends Fragment {
         state.showLoading();
         Context ctx = requireContext().getApplicationContext();
         AniListApi.fetchBrowse(ctx, MediaParser.ANIME, "POPULARITY_DESC", 1, 20, null, null, status,
+                AniListApi.CachePolicy.REPLACE,
                 new AniListApi.ApiCallback() {
                     @Override
                     public void onSuccess(JSONObject response) {

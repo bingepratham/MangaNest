@@ -1856,6 +1856,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         mainHandler.removeCallbacks(hideGestureOverlay);
         skipExecutor.shutdownNow();
         if (sourceManager != null) sourceManager.close();
+        com.example.manhwanest.data.Freshness.bump();      // watch progress changed
         super.onDestroy();
     }
 }

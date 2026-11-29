@@ -2,7 +2,9 @@ package com.example.manhwanest;
 
 import com.example.manhwanest.ui.sheets.Sheets;
 
+import com.example.manhwanest.data.Freshness;
 import com.example.manhwanest.ui.feedback.Feedback;
+import com.example.manhwanest.ui.nav.PullToRefresh;
 
 import android.content.Context;
 import android.content.Intent;
@@ -38,7 +40,8 @@ public class ProfileFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_profile, container, false);
+        View root = inflater.inflate(R.layout.fragment_profile, container, false);
+        return PullToRefresh.wrap(requireContext(), root, this::refresh);
     }
 
     @Override
@@ -97,7 +100,7 @@ public class ProfileFragment extends Fragment {
                     ViewGroup.LayoutParams.MATCH_PARENT, 1);
             lp.setMarginStart(Math.round(52 * getResources().getDisplayMetrics().density));
             divider.setLayoutParams(lp);
-            divider.setBackgroundColor(0xFF1A1A1A);
+            divider.setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.surface_alt));
             card.addView(divider);
         }
         View row = LayoutInflater.from(requireContext()).inflate(R.layout.item_profile_row, card, false);
@@ -122,6 +125,7 @@ public class ProfileFragment extends Fragment {
         String[] options = {"English", "Romaji"};
         Sheets.pick(c, "Title language", Sheets.labels(options), Settings.isRomaji(c) ? 1 : 0, which -> {
             Settings.setRomaji(c, which == 1);
+            Freshness.bump();          // tabs re-read their lists with the new title language
             languageSub.setText(languageLabel());
             Feedback.info(c, "Applies the next time lists load");
         });
@@ -157,19 +161,31 @@ public class ProfileFragment extends Fragment {
 
     // ================= DATA =================
 
+    private long lastRefreshAt = 0;
+    private int seenVersion = -1;
+    private static final long STALE_MS = 60_000L;
+
+    private boolean needsRefresh() {
+        return lastRefreshAt == 0
+                || Freshness.version() != seenVersion
+                || System.currentTimeMillis() - lastRefreshAt > STALE_MS;
+    }
+
     @Override
     public void onResume() {
         super.onResume();
-        if (!isHidden()) refresh();
+        if (!isHidden() && needsRefresh()) refresh();
     }
 
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
-        if (!hidden && nameText != null) refresh();
+        if (!hidden && nameText != null && needsRefresh()) refresh();
     }
 
     private void refresh() {
+        lastRefreshAt = System.currentTimeMillis();
+        seenVersion = Freshness.version();
         Context ctx = requireContext().getApplicationContext();
         boolean loggedIn = ctx.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null) != null;
 

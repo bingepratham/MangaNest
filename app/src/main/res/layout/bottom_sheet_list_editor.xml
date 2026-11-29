@@ -167,7 +167,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="Remove"
             android:textAllCaps="false"
-            android:textColor="#FF4D43" />
+            android:textColor="@color/danger" />
 
         <Button
             android:id="@+id/saveButton"

@@ -6,6 +6,7 @@ import com.example.manhwanest.ui.episodes.EpisodeListCallbacks;
 import com.example.manhwanest.ui.episodes.EpisodeListHost;
 import com.example.manhwanest.ui.episodes.EpisodeRow;
 import com.example.manhwanest.ui.feedback.Feedback;
+import com.example.manhwanest.ui.sources.SourceHealth;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -732,8 +733,8 @@ public final class AnimeEpisodeController {
         if (disposed) return;
         String[] names = new String[entries.size()];
         for (int i = 0; i < entries.size(); i++) names[i] = entries.get(i).getDisplayName();
-        Sheets.pick(activity, "Select anime source", Sheets.labels(names),
-                java.util.Arrays.asList(names).indexOf(selectedSource), which -> {
+        SourceHealth.pick(activity, "Select anime source", names, selectedSource, true, searchTitle,
+                which -> {
                     cancelEpisodeJob();
                     selectedSource = names[which];
                     sourceName.setText(selectedSource);

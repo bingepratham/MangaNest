@@ -1,0 +1,7 @@
+P08b.1 - List editor as a bottom sheet in the MangaNest theme (requires P00-P08b)
+New:  data/ListEntry.kt                         full AniList entry (dates, repeat, notes, private)
+      ui/editor/ListEntryEditor.kt              load -> edit -> save / remove on AniList
+      ui/editor/ListEditorHost.kt, ListEditorSheetUi.kt   the bottom sheet
+Edit: AniListApi.java (fetchListEntryRaw, saveEntryRaw, deleteEntryRaw)
+      DetailActivity.java, LibraryFragment.java   open the new editor
+The P08b card editor (Sheets.listEditor / ListEditorUi.kt) is no longer used.

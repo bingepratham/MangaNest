@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.example.manhwanest.ui.nav.PullToRefresh;
 import com.example.manhwanest.ui.skeleton.SkeletonKind;
 import com.example.manhwanest.ui.state.ErrorMessages;
 import com.example.manhwanest.ui.state.LoadStateHost;
@@ -49,7 +50,8 @@ public class MangaFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_manga, container, false);
+        View root = inflater.inflate(R.layout.fragment_manga, container, false);
+        return PullToRefresh.wrap(requireContext(), root, this::pullRefresh);
     }
 
     @Override
@@ -100,6 +102,13 @@ public class MangaFragment extends Fragment {
 
     // ================= LAZY LOADING =================
     // Tabs are created at startup but hidden; only fetch once the tab is actually shown.
+
+    /** Pull-to-refresh: forget cached AniList data and reload hero + grid. */
+    private void pullRefresh() {
+        AniListApi.invalidateCache(requireContext());
+        loadHero();
+        explore.reload();
+    }
 
     private void loadAllOnce() {
         if (loaded) return;
@@ -163,6 +172,7 @@ public class MangaFragment extends Fragment {
         heroState.showLoading();
         Context ctx = requireContext().getApplicationContext();
         AniListApi.fetchBrowse(ctx, MediaParser.MANGA, "TRENDING_DESC", 1, 6, null, origin, null,
+                AniListApi.CachePolicy.REPLACE,
                 new AniListApi.ApiCallback() {
                     @Override
                     public void onSuccess(JSONObject response) {

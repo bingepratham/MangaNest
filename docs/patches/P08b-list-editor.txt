@@ -1,0 +1,6 @@
+P08b - Better list editor, and the sticky Continue pill is removed (requires P00-P08a)
+New:  ui/sheets/ListEditorUi.kt    status chips, progress stepper with total, 1-10 score, Undo edits
+Edit: ui/sheets/Sheets.kt, SheetModels.kt, SheetUi.kt   (listEditor card)
+      ui/detail/DetailChrome.kt    header only: the floating Continue pill from P08a is gone
+      DetailActivity.java, LibraryFragment.java        open the new editor
+The old ListEditorBottomSheet.java and bottom_sheet_list_editor.xml are no longer used (left in place).

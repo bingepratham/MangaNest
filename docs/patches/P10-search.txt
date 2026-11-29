@@ -1,0 +1,5 @@
+P10 - Search upgrade (requires P00-P09)
+New:  ui/search/SearchHost.kt, SearchUi.kt    the Search screen in Compose
+Edit: SearchActivity.java                      now a thin host (replaces the view-based screen)
+      AniListApi.java                          fetchSearchFiltered (format / year / genre / status / sort)
+The old activity_search.xml layout is no longer used.

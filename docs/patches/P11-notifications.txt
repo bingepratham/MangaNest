@@ -1,0 +1,6 @@
+P11 - New episode / chapter notifications (requires P00-P10.2)
+New:  notify/InboxStore.kt, NotifyPrefs.kt, UpdateNotifier.kt, UpdateScheduler.kt, UpdateCheckWorker.kt
+      ui/inbox/InboxHost.kt, InboxUi.kt, BellBadge.kt, NotificationsActivity.java
+Edit: HomeFragment.java (bell opens the inbox + unread badge), MainActivity.java (schedules the check),
+      data/LibraryModels.kt (aired episodes), AndroidManifest.xml (NotificationsActivity),
+      app/build.gradle.kts (+ work-runtime-ktx)

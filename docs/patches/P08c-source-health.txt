@@ -1,0 +1,5 @@
+P08c - Source match health + editor opens without the loading card (requires P00-P08b.1)
+New:  ui/sources/SourceHealth.kt          live "does this source have the title?" in the source picker
+Edit: ui/sheets/SheetModels.kt, Sheets.kt, SheetUi.kt   live rows (pickLive) + status marks
+      ui/editor/ListEntryEditor.kt        no "Opening editor" card: quiet prefetch + cache
+      DetailActivity.java, AnimeEpisodeController.java    use the live picker; Detail prefetches the entry

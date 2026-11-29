@@ -1,5 +1,8 @@
 package com.example.manhwanest;
 
+import com.example.manhwanest.notify.UpdateScheduler;
+import com.example.manhwanest.ui.nav.NavScroll;
+
 import android.graphics.Color;
 import android.os.Bundle;
 
@@ -36,6 +39,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Settings.init(this);
         setContentView(R.layout.activity_main);
+        UpdateScheduler.schedule(this);      // background check for new episodes / chapters (kept if already scheduled)
 
         // keep content below the status bar (bottom nav handles its own inset)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainRoot), (v, insets) -> {
@@ -82,7 +86,16 @@ public class MainActivity extends AppCompatActivity {
             active = target;
             return true;
         });
+
+        // tapping the tab you are already on scrolls it back to the top
+        nav.setOnItemReselectedListener(item -> {
+            Fragment current = fragmentForTag(item.getItemId());
+            if (current instanceof ScrollsToTop) ((ScrollsToTop) current).scrollToTop();
+            else if (current != null) NavScroll.toTop(current.getView());
+        });
     }
+
+    private Fragment fragmentForTag(int menuId) { return fragmentFor(menuId); }
 
     private Fragment fragmentFor(int menuId) {
         String tag;

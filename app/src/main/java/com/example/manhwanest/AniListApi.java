@@ -3,6 +3,9 @@ package com.example.manhwanest;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.RequestQueue;
@@ -13,6 +16,8 @@ import com.android.volley.toolbox.Volley;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import com.example.manhwanest.data.AniListCache;
 
 import java.util.HashMap;
 import java.util.List;
@@ -68,6 +73,60 @@ public class AniListApi {
         }
     }
 
+    // ================= CACHE (public, user-independent queries only) =================
+
+    /**
+     * NONE    - always the network.
+     * ONCE    - a fresh cached copy is returned without a request; otherwise the network (a stale
+     *           copy is used only if the network fails). The listener is called ONCE.
+     * REPLACE - a cached copy (even stale) is returned immediately and, if it is stale, the
+     *           network result is delivered AFTERWARDS to the same listener. Use only where the
+     *           listener simply replaces what is on screen (never where it appends).
+     */
+    public enum CachePolicy { NONE, ONCE, REPLACE }
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    /** Pull-to-refresh: forget everything cached so the next requests go to the network. */
+    public static void invalidateCache(Context context) {
+        AniListCache.clear(context);
+    }
+
+    private static JSONObject parseOrNull(String json) {
+        try { return new JSONObject(json); } catch (JSONException e) { return null; }
+    }
+
+    private static void executeCached(Context context, String query, JSONObject variables, CachePolicy policy,
+                                      Response.Listener<JSONObject> onSuccess, Response.ErrorListener onError) {
+        if (policy == CachePolicy.NONE) {
+            executeGraphQL(context, query, variables, null, onSuccess, onError);
+            return;
+        }
+        final String key = AniListCache.keyFor(query, variables == null ? null : variables.toString());
+        final AniListCache.Entry hit = AniListCache.get(context, key);
+        final JSONObject cached = hit == null ? null : parseOrNull(hit.getJson());
+
+        if (cached != null && System.currentTimeMillis() - hit.getTime() < AniListCache.FRESH_MS) {
+            MAIN.post(() -> onSuccess.onResponse(cached));      // async, like a network answer
+            return;
+        }
+        final boolean staleFirst = cached != null && policy == CachePolicy.REPLACE;
+        if (staleFirst) MAIN.post(() -> onSuccess.onResponse(cached));
+
+        executeGraphQL(context, query, variables, null, response -> {
+            if (response != null && response.has("data") && !response.has("errors")) {
+                AniListCache.put(context, key, response.toString());
+            }
+            // nothing new since the stale copy was shown: do not redraw the same thing
+            if (staleFirst && hit != null && response != null && response.toString().equals(hit.getJson())) return;
+            onSuccess.onResponse(response);
+        }, error -> {
+            if (staleFirst) return;                              // the user already has the stale copy
+            if (cached != null) { onSuccess.onResponse(cached); return; }   // stale beats an error
+            onError.onErrorResponse(error);
+        });
+    }
+
     // ================= BROWSE (type-aware) =================
 
     /** Old signatures kept so existing callers still compile (manga). */
@@ -81,10 +140,15 @@ public class AniListApi {
 
     /** type = "MANGA" | "ANIME", sort = AniList MediaSort value. */
     public static void fetchBySort(Context context, String type, String sort, int perPage, ApiCallback callback) {
+        fetchBySort(context, type, sort, perPage, CachePolicy.ONCE, callback);
+    }
+
+    private static void fetchBySort(Context context, String type, String sort, int perPage,
+                                    CachePolicy policy, ApiCallback callback) {
         String query = "{ Page(page: 1, perPage: " + perPage + ") { media(type: " + type +
                 ", sort: " + sort + ", isAdult: false) { " + MEDIA_FIELDS + " } } }";
 
-        executeGraphQL(context, query, null, null,
+        executeCached(context, query, null, policy,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
     }
@@ -95,7 +159,7 @@ public class AniListApi {
     }
 
     public static void fetchHero(Context context, String type, int count, ApiCallback callback) {
-        fetchBySort(context, type, "TRENDING_DESC", count, callback);
+        fetchBySort(context, type, "TRENDING_DESC", count, CachePolicy.REPLACE, callback);
     }
 
     /** Recommended: popular titles in the given genres; falls back to top rated. */
@@ -113,7 +177,7 @@ public class AniListApi {
                     ", sort: SCORE_DESC, isAdult: false) { " + MEDIA_FIELDS + " } } }";
         }
 
-        executeGraphQL(context, query, variables, null,
+        executeCached(context, query, variables, CachePolicy.REPLACE,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
     }
@@ -125,6 +189,13 @@ public class AniListApi {
      */
     public static void fetchBrowse(Context context, String type, String sort, int page, int perPage,
                                    String genre, String origin, String status, ApiCallback callback) {
+        fetchBrowse(context, type, sort, page, perPage, genre, origin, status, CachePolicy.ONCE, callback);
+    }
+
+    /** Same, with an explicit cache policy (REPLACE for rows/heroes that just replace their data). */
+    public static void fetchBrowse(Context context, String type, String sort, int page, int perPage,
+                                   String genre, String origin, String status,
+                                   CachePolicy policy, ApiCallback callback) {
         StringBuilder q = new StringBuilder();
         q.append("query ($page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, ")
                 .append("$country: CountryCode, $status: MediaStatus) { ")
@@ -147,19 +218,73 @@ public class AniListApi {
             if (status != null) vars.put("status", status);
         } catch (JSONException ignored) {}
 
-        executeGraphQL(context, q.toString(), vars, null,
+        executeCached(context, q.toString(), vars, policy,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
     }
 
     /** All genre names AniList knows about (live). */
     public static void fetchGenres(Context context, ApiCallback callback) {
-        executeGraphQL(context, "{ GenreCollection }", null, null,
+        executeCached(context, "{ GenreCollection }", null, CachePolicy.ONCE,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
     }
 
     // ================= SEARCH =================
+
+    /**
+     * Search and/or browse with filters. Every filter is optional (null / 0 = not set).
+     * [sort] and [type] must be AniList enum names (letters and underscores only).
+     */
+    public static void fetchSearchFiltered(Context context, String type, String search, int page, int perPage,
+                                           boolean isAdult, String sort, String format, String startLike,
+                                           String genre, String status, ApiCallback callback) {
+        if (sort == null || !sort.matches("[A-Z_]+")) sort = "POPULARITY_DESC";
+        StringBuilder decl = new StringBuilder("$page: Int, $perPage: Int, $isAdult: Boolean");
+        StringBuilder args = new StringBuilder("sort: [" + sort + "], isAdult: $isAdult");
+        JSONObject vars = new JSONObject();
+        try {
+            vars.put("page", page);
+            vars.put("perPage", perPage);
+            vars.put("isAdult", isAdult);
+            if (search != null && !search.trim().isEmpty()) {
+                decl.append(", $search: String");
+                args.append(", search: $search");
+                vars.put("search", search.trim());
+            }
+            if (format != null && format.matches("[A-Z_]+")) {
+                decl.append(", $format: MediaFormat");
+                args.append(", format: $format");
+                vars.put("format", format);
+            }
+            if (status != null && status.matches("[A-Z_]+")) {
+                decl.append(", $status: MediaStatus");
+                args.append(", status: $status");
+                vars.put("status", status);
+            }
+            if (genre != null && !genre.isEmpty()) {
+                decl.append(", $genre: String");
+                args.append(", genre: $genre");
+                vars.put("genre", genre);
+            }
+            // a year ("2024%") or a decade ("201%"): AniList matches the start date against the pattern
+            if (startLike != null && startLike.matches("[0-9]{1,4}%")) {
+                decl.append(", $startLike: String");
+                args.append(", startDate_like: $startLike");
+                vars.put("startLike", startLike);
+            }
+        } catch (JSONException ignored) {}
+        if (type != null && type.matches("[A-Z_]+")) args.append(", type: ").append(type);
+
+        String query = "query (" + decl + ") { Page(page: $page, perPage: $perPage) { pageInfo { hasNextPage } media("
+                + args + ") { " + MEDIA_FIELDS + " } } }";
+
+        SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
+        String token = prefs.getString("token", null);
+        executeGraphQL(context, query, vars, token,
+                callback::onSuccess,
+                error -> callback.onError(error.toString()));
+    }
 
     public static void searchManga(Context context, String search, ApiCallback callback) {
         String query = "query ($search: String) { Page(page: 1, perPage: 20) { media(type: MANGA, search: $search, sort: POPULARITY_DESC) { id title { english romaji userPreferred } coverImage { large } description } } }";
@@ -233,6 +358,43 @@ public class AniListApi {
             variables.put("status", status);
         } catch (JSONException ignored) {}
 
+        executeGraphQL(context, query, variables, token,
+                callback::onSuccess,
+                error -> callback.onError(error.toString()));
+    }
+
+    // ================= FULL LIST ENTRY (editor) =================
+
+    /** The user's entry for one title with every editable field; the raw response is returned. */
+    public static void fetchListEntryRaw(Context context, String token, int mediaId, ApiCallback callback) {
+        String query = "query ($mediaId: Int) { Media(id: $mediaId) { mediaListEntry { "
+                + com.example.manhwanest.data.ListEntry.FIELDS + " } } }";
+        JSONObject variables = new JSONObject();
+        try { variables.put("mediaId", mediaId); } catch (JSONException ignored) {}
+        executeGraphQL(context, query, variables, token,
+                callback::onSuccess,
+                error -> callback.onError(error.toString()));
+    }
+
+    /** Creates or updates the entry. [variables] come from ListEntry.toVariables(mediaId). */
+    public static void saveEntryRaw(Context context, String token, JSONObject variables, ApiCallback callback) {
+        String query = "mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $scoreRaw: Int, "
+                + "$repeat: Int, $notes: String, $private: Boolean, "
+                + "$startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput) { "
+                + "SaveMediaListEntry(mediaId: $mediaId, status: $status, progress: $progress, scoreRaw: $scoreRaw, "
+                + "repeat: $repeat, notes: $notes, private: $private, "
+                + "startedAt: $startedAt, completedAt: $completedAt) { "
+                + com.example.manhwanest.data.ListEntry.FIELDS + " } }";
+        executeGraphQL(context, query, variables, token,
+                callback::onSuccess,
+                error -> callback.onError(error.toString()));
+    }
+
+    /** Removes the entry from the user's AniList. */
+    public static void deleteEntryRaw(Context context, String token, int entryId, ApiCallback callback) {
+        String query = "mutation ($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }";
+        JSONObject variables = new JSONObject();
+        try { variables.put("id", entryId); } catch (JSONException ignored) {}
         executeGraphQL(context, query, variables, token,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
@@ -461,6 +623,24 @@ public class AniListApi {
     }
 
     /** How many entries the user has saved (any status) for a type. */
+    /**
+     * Everything on the user's list for one type, all statuses at once (the Library filters and
+     * searches this locally). Anime also carries the next airing episode, for "N new" badges.
+     */
+    public static void fetchFullLibrary(Context context, String type, ApiCallback callback) {
+        withUser(context, callback, (userId, token) -> {
+            String extra = "ANIME".equals(type) ? " nextAiringEpisode { episode }" : "";
+            String query = "query ($userId: Int) { MediaListCollection(userId: $userId, type: " + type
+                    + ") { lists { isCustomList entries { status progress updatedAt score(format: POINT_100) media { "
+                    + MEDIA_FIELDS + extra + " } } } } }";
+            JSONObject variables = new JSONObject();
+            try { variables.put("userId", userId); } catch (Exception ignored) {}
+            executeGraphQL(context, query, variables, token,
+                    callback::onSuccess,
+                    error -> callback.onError(error.toString()));
+        });
+    }
+
     public static void fetchListCount(Context context, String type, ApiCallback callback) {
         withUser(context, callback, (userId, token) -> {
             // ids only (small payload). Page.pageInfo.total is capped at 5000 by AniList,

@@ -12,6 +12,10 @@
     <color name="orange_light">#FFFF8A33</color>
     <color name="text_primary">#FFFFFFFF</color>
     <color name="text_secondary">#FFA0A0A0</color>
-    <color name="text_muted">#FF6E6E6E</color>
+    <!-- lifted from #6E6E6E: the old value was too dim for small text on black -->
+    <color name="text_muted">#FF8C8C8C</color>
+    <color name="text_soft">#FFD0D0D0</color>
+    <color name="divider">#FF1F1F1F</color>
+    <color name="danger">#FFFF4D43</color>
     <color name="nav_bg">#FF0A0A0A</color>
 </resources>

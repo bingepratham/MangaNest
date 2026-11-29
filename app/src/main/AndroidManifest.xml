@@ -39,6 +39,7 @@
             android:supportsPictureInPicture="true"
             android:exported="false" />
         <activity android:name=".DownloadLibraryActivity" android:exported="false" />
+        <activity android:name=".NotificationsActivity" android:exported="false" />
         <activity android:name=".MainActivity"/>
         <activity android:name=".DetailActivity"/>
         <activity

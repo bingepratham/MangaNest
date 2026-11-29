@@ -196,6 +196,7 @@ internal fun SheetRoot(spec: SheetSpec, dismissRequested: Boolean, onClosed: () 
                             is AlertSpec -> AlertContent(spec, close)
                             is InputSpec -> InputContent(spec, close)
                             is LoadingSpec -> LoadingContent(spec)
+                            is EditorSpec -> ListEditorContent(spec, close)
                         }
                     }
                 }
@@ -279,6 +280,10 @@ private fun OptionRow(option: SheetOption, selected: Boolean, onClick: () -> Uni
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (option.indicator != SheetIndicator.NONE) {
+            IndicatorMark(option.indicator)
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 option.label,
@@ -306,6 +311,32 @@ private fun OptionRow(option: SheetOption, selected: Boolean, onClick: () -> Uni
             CheckIcon(AppColors.Orange)
         }
     }
+}
+
+/** Live-status mark: spinning ring while checking, then a green / amber / red dot. */
+@Composable
+private fun IndicatorMark(indicator: SheetIndicator) {
+    if (indicator == SheetIndicator.CHECKING) {
+        val transition = rememberInfiniteTransition(label = "check")
+        val angle by transition.animateFloat(
+            0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "angle"
+        )
+        Canvas(Modifier.size(14.dp)) {
+            val sw = 2.dp.toPx()
+            drawArc(
+                AppColors.Orange, startAngle = angle, sweepAngle = 110f, useCenter = false,
+                topLeft = Offset(sw / 2, sw / 2), size = Size(size.width - sw, size.height - sw),
+                style = Stroke(sw, cap = StrokeCap.Round)
+            )
+        }
+        return
+    }
+    val color = when (indicator) {
+        SheetIndicator.OK -> AppColors.Success
+        SheetIndicator.WARN -> Color(0xFFFFB020)
+        else -> AppColors.Danger
+    }
+    Canvas(Modifier.size(14.dp)) { drawCircle(color, radius = size.width * 0.36f) }
 }
 
 @Composable

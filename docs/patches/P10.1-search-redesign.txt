@@ -1,0 +1,8 @@
+P10.1 - Search redesign (requires P00-P10)
+Search screen: type pills; ONE control row (Filters button with count, Sort, 18+ switch, grid/list switch);
+  filters live in a bottom sheet; results use the Library's list and grid cards; idle page = recent searches only
+  (the trending rows are gone).
+New:  ui/lists/Icons.kt, MediaCards.kt   shared icons, switch, list/grid cards and skeletons (Library + Search)
+      ui/sheets/ComposeSheet.kt          general bottom sheet for any Compose content
+      ui/search/FiltersSheet.kt          the Filters sheet
+Edit: ui/search/SearchHost.kt, SearchUi.kt, AniListApi.java (year/decade pattern), ui/library/LibraryUi.kt (shared cards)
