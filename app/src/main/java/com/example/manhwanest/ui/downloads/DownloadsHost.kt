@@ -14,7 +14,7 @@ class DownloadsHost(private val activity: Activity) {
     init {
         view.setContent {
             MangaNestTheme {
-                DownloadsScreen(activity, tick.intValue) { activity.finish() }
+                DownloadsPage(activity, tick.intValue)
             }
         }
     }

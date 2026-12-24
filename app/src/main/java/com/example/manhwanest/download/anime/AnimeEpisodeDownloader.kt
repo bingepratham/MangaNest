@@ -35,9 +35,9 @@ object AnimeEpisodeDownloader {
         val http = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setDefaultRequestProperties(headers)
-        val helper = DownloadHelper.forMediaItem(app, item, DefaultRenderersFactory(app), http)
+        val helper = DownloadHelper.forMediaItem(app, item, DefaultRenderersFactory(app),
+            RateLimitDataSource.Factory(http))
 
-        toast(app, "Preparing download…")
         helper.prepare(object : DownloadHelper.Callback {
             override fun onPrepared(helper: DownloadHelper) {
                 try {
@@ -62,7 +62,6 @@ object AnimeEpisodeDownloader {
                     DownloadService.sendAddDownload(app, AnimeDownloadService::class.java, request, false)
                     if (resume) AnimeOfflineStore.setStopReason(app, id, Download.STOP_REASON_NONE)
                     Log.i(TAG, "Queued $id")
-                    toast(app, "Download started")
                 } catch (e: Exception) {
                     Log.e(TAG, "Could not queue $id", e)
                     toast(app, "Download failed: ${e.message}")

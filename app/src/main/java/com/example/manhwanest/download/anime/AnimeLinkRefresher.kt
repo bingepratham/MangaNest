@@ -54,7 +54,6 @@ object AnimeLinkRefresher {
     fun restart(context: Context, id: String, onFailure: () -> Unit) {
         if (!running.add(id)) return
         val app = context.applicationContext
-        Toast.makeText(app, "Getting a fresh link\u2026", Toast.LENGTH_SHORT).show()
         scope.launch {
             try {
                 val video = withContext(Dispatchers.IO) { withTimeout(60_000) { resolve(app, id) } }

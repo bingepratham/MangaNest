@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -25,6 +27,8 @@ object AnimeBatchDownloader {
     private const val TAG = "AnimeDL"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
+    private val _running = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = _running
 
     @JvmStatic
     fun isRunning(): Boolean = job?.isActive == true
@@ -51,8 +55,8 @@ object AnimeBatchDownloader {
         if (isRunning()) return
         val app = context.applicationContext
         AnimeDownloadStatus.start(app)
-        toast(app, "Adding ${episodes.size} episodes\u2026")
 
+        _running.value = true
         job = scope.launch {
             ParserNetwork.initialize(app)
             val entry = AnimeSources().sources
@@ -98,8 +102,14 @@ object AnimeBatchDownloader {
                 }
                 delay(1500) // go easy on the source
             }
-            toast(app, "Added $added \u00B7 skipped $skipped \u00B7 failed $failed")
+            Log.i(TAG, "Batch: added $added, skipped $skipped, failed $failed")
+            if (failed > 0) toast(app, "$failed episode(s) couldn't be downloaded")
         }
+        job?.invokeOnCompletion { finished() }
+    }
+
+    private fun finished() {
+        _running.value = false
     }
 
     private fun toast(context: Context, text: String) =

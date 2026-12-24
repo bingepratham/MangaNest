@@ -98,6 +98,8 @@ public final class AnimeEpisodeController {
     private ShowResponse selectedShow;
     private List<Episode> episodes = new ArrayList<>();
     private boolean loading = false;
+    private static final String DOWNLOADS = "Downloads";
+    private java.util.Map<String, String> downloadIds = new java.util.HashMap<>();
     private boolean loaded = false;
     private int currentProgress = 0;
     private volatile boolean disposed = false;
@@ -148,7 +150,7 @@ public final class AnimeEpisodeController {
         entries.addAll(registry.getSources());
         selectedSource = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE)
                 .getString(PREF_SOURCE, "Anizone");
-        if (findEntry(selectedSource) == null && !entries.isEmpty()) {
+        if (!DOWNLOADS.equals(selectedSource) && findEntry(selectedSource) == null && !entries.isEmpty()) {
             selectedSource = entries.get(0).getDisplayName();
         }
         sourceName.setText(selectedSource);
@@ -162,7 +164,25 @@ public final class AnimeEpisodeController {
         episodesList.setVisibility(View.GONE);
         host = new EpisodeListHost(activity, content, at, new EpisodeListCallbacks() {
             @Override public void onOpen(int index) {
-                if (index >= 0 && index < episodes.size()) loadServers(episodes.get(index));
+                if (index >= 0 && index < episodes.size()) loadServers(episodes.get(index), null);
+            }
+
+            @Override public void onDelete(List<Integer> indices) {
+                confirmDelete(indices);
+            }
+
+            @Override public void onDownload(List<Integer> indices) {
+                List<Episode> chosen = new ArrayList<>();
+                for (int index : indices) {
+                    if (index >= 0 && index < episodes.size()) chosen.add(episodes.get(index));
+                }
+                if (chosen.isEmpty()) return;
+                if (chosen.size() > 1
+                        && com.example.manhwanest.download.anime.AnimeBatchDownloader.isRunning()) {
+                    Feedback.error(activity, "Still adding the last batch. Try again shortly.");
+                    return;
+                }
+                loadServers(chosen.get(0), chosen);
             }
 
             @Override public void onSetWatched(List<Integer> indices, boolean watched) {
@@ -246,7 +266,12 @@ public final class AnimeEpisodeController {
     }
 
     public void load() {
-        if (disposed || loading || loaded || searchTitle.trim().isEmpty()) return;
+        if (disposed || loading) return;
+        if (DOWNLOADS.equals(selectedSource)) {
+            loadDownloads();
+            return;
+        }
+        if (loaded || searchTitle.trim().isEmpty()) return;
         parser = parserForSelectedSource();
         if (parser == null) {
             showMessage("No anime sources are available.");
@@ -301,6 +326,76 @@ public final class AnimeEpisodeController {
                         });
                     }
                 });
+    }
+
+    private void confirmDelete(List<Integer> indices) {
+        if (!DOWNLOADS.equals(selectedSource)) return;
+        List<Episode> chosen = new ArrayList<>();
+        for (int index : indices) {
+            if (index >= 0 && index < episodes.size()) chosen.add(episodes.get(index));
+        }
+        if (chosen.isEmpty()) return;
+        String what = chosen.size() == 1
+                ? "Episode " + chosen.get(0).getNumber() : chosen.size() + " episodes";
+        Sheets.confirm(activity, "Delete download?", what + " will be removed from this device.",
+                "Delete", true, () -> deleteDownloads(chosen));
+    }
+
+    private void deleteDownloads(List<Episode> chosen) {
+        if (disposed || !DOWNLOADS.equals(selectedSource)) return;
+        java.util.Set<String> ids = com.example.manhwanest.download.anime.AnimeDownloadStatus.INSTANCE
+                .getItems().getValue().keySet();
+        for (Episode episode : chosen) {
+            String wanted = aniListMediaId + "-" + episode.getNumber() + "-";
+            // The same episode may be saved in more than one quality: remove them all.
+            for (String id : ids) {
+                if (id.startsWith(wanted)) {
+                    com.example.manhwanest.download.anime.AnimeOfflineStore.INSTANCE.delete(activity, id);
+                }
+            }
+            String listed = downloadIds.remove(episode.getNumber());
+            if (listed != null && !ids.contains(listed)) {
+                com.example.manhwanest.download.anime.AnimeOfflineStore.INSTANCE.delete(activity, listed);
+            }
+        }
+        episodes.removeAll(chosen);
+        if (episodes.isEmpty()) {
+            host.clear();
+            episodesHeader.setText("Episodes (0)");
+            host.showMessage("No downloaded episodes of this anime yet.", null, null);
+        } else {
+            renderEpisodes();
+        }
+    }
+
+    /** The "Downloads" source: only what is saved on this device, no network search. */
+    private void loadDownloads() {
+        if (aniListMediaId <= 0) {
+            showMessage("Missing AniList id, can't list downloads.");
+            return;
+        }
+        final int id = aniListMediaId;
+        selectedText.setText("Selected : " + DOWNLOADS);
+        com.example.manhwanest.download.anime.AnimeOfflineStore.completed(activity, id, (saved, ids) -> {
+            if (disposed || !DOWNLOADS.equals(selectedSource) || aniListMediaId != id) return;
+            downloadIds = ids;
+            selectedShow = null;
+            episodes = new ArrayList<>(saved);
+            Collections.sort(episodes, Comparator.comparingDouble(
+                    episode -> parseEpisodeNumber(episode.getNumber())));
+            if (episodes.isEmpty()) {
+                host.clear();
+                episodesHeader.setText("Episodes (0)");
+                host.showMessage("No downloaded episodes of this anime yet.", null, null);
+                return;
+            }
+            renderEpisodes();
+            AnimeEpisodeMetadataRepository.enrich(activity, id, episodes, enriched -> {
+                if (disposed || !DOWNLOADS.equals(selectedSource) || aniListMediaId != id) return;
+                episodes = new ArrayList<>(enriched);
+                renderEpisodes();
+            });
+        });
     }
 
     private void applyLoadResult(EpisodeLoadResult result) {
@@ -369,6 +464,7 @@ public final class AnimeEpisodeController {
                     e.getDescription(), thumb, e.isFiller(), watched, fraction, isContinue));
         }
         host.setMediaId(aniListMediaId);
+        host.setDownloadsMode(DOWNLOADS.equals(selectedSource));
         host.update(rows, currentRangeStart, EPISODES_PER_RANGE);
     }
 
@@ -516,14 +612,24 @@ public final class AnimeEpisodeController {
         return normalized.contains("birdstream") || normalized.contains("subhd1") || normalized.contains("vidplay");
     }
 
-    private void loadServers(Episode episode) {
+    private void loadServers(Episode episode, List<Episode> download) {
+        if (DOWNLOADS.equals(selectedSource)) {
+            String saved = downloadIds.get(episode.getNumber());
+            if (download == null && saved != null) {
+                com.example.manhwanest.download.anime.AnimeOfflineStore.INSTANCE.play(activity, saved);
+            }
+            return;
+        }
         if (parser == null) return;
-        showLoading(true);
+        // A small card over the list: the episodes stay where they are.
+        final boolean[] cancelled = {false};
+        final com.example.manhwanest.ui.sheets.LoadingHandle busy = Sheets.showLoading(
+                activity, "Finding servers\u2026", () -> cancelled[0] = true);
         ScraperBridge.loadVideoServers(parser, episode.getLink(), episode.getExtra(),
                 new ScraperCallback<List<VideoServer>>() {
                     @Override public void onSuccess(List<VideoServer> servers) {
-                        if (disposed) return;
-                        showLoading(false);
+                        if (disposed || cancelled[0]) return;
+                        busy.dismiss();
                         List<VideoServer> visibleServers = new ArrayList<>();
                         if (servers != null) {
                             for (VideoServer server : servers) if (!isHiddenServer(server)) visibleServers.add(server);
@@ -537,56 +643,59 @@ public final class AnimeEpisodeController {
                         Sheets.pick(activity, "Episode " + episode.getNumber() + " \u00B7 Select server",
                                 Sheets.labels(labels), -1, which -> {
                                     VideoServer chosen = visibleServers.get(which);
-                                    extractServer(episode, chosen);
+                                    extractServer(episode, chosen, download);
                                 });
                     }
 
                     @Override public void onError(Throwable error) {
-                        if (disposed) return;
-                        showLoading(false);
+                        if (disposed || cancelled[0]) return;
+                        busy.dismiss();
                         Feedback.error(activity, "Server lookup failed: " + safeMessage(error));
                     }
                 });
     }
 
-    private void extractServer(Episode episode, VideoServer server) {
+    private void extractServer(Episode episode, VideoServer server, List<Episode> download) {
         if (parser == null) return;
-        showLoading(true);
-        selectedText.setText("Extracting " + server.getName() + "…");
+        // A small card over the list: the episodes stay where they are.
+        final boolean[] cancelled = {false};
+        final com.example.manhwanest.ui.sheets.LoadingHandle busy = Sheets.showLoading(
+                activity, "Loading " + server.getName() + "\u2026", () -> cancelled[0] = true);
         ScraperBridge.getVideoExtractor(parser, server, new ScraperCallback<VideoExtractor>() {
             @Override public void onSuccess(VideoExtractor extractor) {
-                if (disposed) return;
+                if (disposed || cancelled[0]) return;
                 ScraperBridge.extractVideo(extractor, new ScraperCallback<VideoContainer>() {
                     @Override public void onSuccess(VideoContainer container) {
-                        if (disposed) return;
-                        showLoading(false);
+                        if (disposed || cancelled[0]) return;
+                        busy.dismiss();
                         if (container == null || container.getVideos() == null || container.getVideos().isEmpty()) {
                             Feedback.error(activity, "This server did not return a playable video. Try another server.");
                             return;
                         }
-                        chooseQualityAndPlay(episode, server, container);
+                        chooseQualityAndPlay(episode, server, container, download);
                     }
 
                     @Override public void onError(Throwable error) {
-                        if (disposed) return;
-                        showLoading(false);
+                        if (disposed || cancelled[0]) return;
+                        busy.dismiss();
                         Feedback.error(activity, "Video extraction failed: " + safeMessage(error));
                     }
                 });
             }
 
             @Override public void onError(Throwable error) {
-                if (disposed) return;
-                showLoading(false);
+                if (disposed || cancelled[0]) return;
+                busy.dismiss();
                 Feedback.error(activity, "Could not open server: " + safeMessage(error));
             }
         });
     }
 
-    private void chooseQualityAndPlay(Episode episode, VideoServer server, VideoContainer container) {
+    private void chooseQualityAndPlay(Episode episode, VideoServer server, VideoContainer container,
+            List<Episode> download) {
         List<Video> videos = container.getVideos();
         if (videos.size() == 1) {
-            playOrDownload(episode, server, videos.get(0), container);
+            useVideo(episode, server, videos.get(0), container, download);
             return;
         }
         String[] labels = new String[videos.size()];
@@ -598,71 +707,38 @@ public final class AnimeEpisodeController {
                     + (video.getExtraNote() == null ? "" : " · " + video.getExtraNote());
         }
         Sheets.pick(activity, "Choose video quality", Sheets.labels(labels), -1,
-                which -> playOrDownload(episode, server, videos.get(which), container));
+                which -> useVideo(episode, server, videos.get(which), container, download));
     }
 
-    /** Ask whether to stream or download the chosen video. */
-    private void playOrDownload(Episode episode, VideoServer server, Video video, VideoContainer container) {
-        new android.app.AlertDialog.Builder(activity)
-                .setTitle("Episode " + episode.getNumber())
-                .setItems(new String[]{"Play", "Download", com.example.manhwanest.download.anime
-                        .AnimeBatchDownloader.isRunning() ? "Stop adding episodes" : "Download from here\u2026"},
-                        (dialog, which) -> {
-                    if (which == 0) {
-                        launchPlayer(episode, server, video, container);
-                        return;
-                    }
-                    if (which == 2) {
-                        if (com.example.manhwanest.download.anime.AnimeBatchDownloader.isRunning()) {
-                            com.example.manhwanest.download.anime.AnimeBatchDownloader.stop();
-                        } else {
-                            chooseBatch(episode, server, video);
-                        }
-                        return;
-                    }
-                    String id = aniListMediaId + "-" + episode.getNumber() + "-" + selectedSource
-                            + "-" + server.getName() + "-" + video.getQuality();
-                    if (android.os.Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
-                            android.Manifest.permission.POST_NOTIFICATIONS)
-                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        activity.requestPermissions(
-                                new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 8402);
-                    }
-                    com.example.manhwanest.download.anime.AnimeOfflineStore.save(activity, id, video,
-                            container.getSubtitles(), selectedShow.getName(), episode.getNumber(),
-                            episode.getTitle(),
-                            selectedShow.getCoverUrl() == null ? "" : selectedShow.getCoverUrl().getUrl(),
-                            aniListMediaId, malId, aniListEpisodeCount, selectedSource);
-                    com.example.manhwanest.download.anime.AnimeLinkRefresher.save(
-                            activity, id, selectedSource, episode, server);
-                    com.example.manhwanest.download.anime.AnimeEpisodeDownloader.start(activity, video, id);
-                })
-                .show();
-    }
-
-    /** How many episodes to queue, starting with the chosen one. */
-    private void chooseBatch(Episode first, VideoServer server, Video video) {
-        int start = episodes.indexOf(first);
-        if (start < 0) {
-            for (int i = 0; i < episodes.size(); i++) {
-                if (episodes.get(i).getNumber().equals(first.getNumber())) { start = i; break; }
-            }
+    /** download == null means play; otherwise the episodes the user asked to save. */
+    private void useVideo(Episode episode, VideoServer server, Video video, VideoContainer container,
+            List<Episode> download) {
+        if (download == null) {
+            launchPlayer(episode, server, video, container);
+            return;
         }
-        if (start < 0) return;
-        List<Episode> remaining = new ArrayList<>(episodes.subList(start, episodes.size()));
-        int[] counts = {5, 12, 25};
-        new android.app.AlertDialog.Builder(activity)
-                .setTitle("Download from episode " + first.getNumber())
-                .setItems(new String[]{"Next 5", "Next 12", "Next 25"}, (dialog, which) -> {
-                    int count = Math.min(counts[which], remaining.size());
-                    com.example.manhwanest.download.anime.AnimeBatchDownloader.start(activity,
-                            new ArrayList<>(remaining.subList(0, count)), selectedSource,
-                            server.getName(), video.getQuality() == null ? 1080 : video.getQuality(),
-                            selectedShow.getName(),
-                            selectedShow.getCoverUrl() == null ? "" : selectedShow.getCoverUrl().getUrl(),
-                            aniListMediaId, malId, aniListEpisodeCount);
-                })
-                .show();
+        if (android.os.Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
+                android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(
+                    new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 8402);
+        }
+        String poster = selectedShow.getCoverUrl() == null ? "" : selectedShow.getCoverUrl().getUrl();
+        if (download.size() > 1) {
+            com.example.manhwanest.download.anime.AnimeBatchDownloader.start(activity, download,
+                    selectedSource, server.getName(),
+                    video.getQuality() == null ? 1080 : video.getQuality(),
+                    selectedShow.getName(), poster, aniListMediaId, malId, aniListEpisodeCount);
+            return;
+        }
+        String id = aniListMediaId + "-" + episode.getNumber() + "-" + selectedSource
+                + "-" + server.getName() + "-" + video.getQuality();
+        com.example.manhwanest.download.anime.AnimeOfflineStore.save(activity, id, video,
+                container.getSubtitles(), selectedShow.getName(), episode.getNumber(),
+                episode.getTitle(), poster, aniListMediaId, malId, aniListEpisodeCount, selectedSource);
+        com.example.manhwanest.download.anime.AnimeLinkRefresher.save(
+                activity, id, selectedSource, episode, server);
+        com.example.manhwanest.download.anime.AnimeEpisodeDownloader.start(activity, video, id);
     }
 
     private void launchPlayer(Episode episode, VideoServer server, Video video, VideoContainer container) {
@@ -707,7 +783,7 @@ public final class AnimeEpisodeController {
             return;
         }
         Episode target = continueTarget(progress);
-        if (target != null) loadServers(target);
+        if (target != null) loadServers(target, null);
     }
 
     private String progressScope() {
@@ -796,8 +872,9 @@ public final class AnimeEpisodeController {
 
     public void showSourceDialog() {
         if (disposed) return;
-        String[] names = new String[entries.size()];
+        String[] names = new String[entries.size() + 1];
         for (int i = 0; i < entries.size(); i++) names[i] = entries.get(i).getDisplayName();
+        names[entries.size()] = DOWNLOADS;
         SourceHealth.pick(activity, "Select anime source", names, selectedSource, true, searchTitle,
                 which -> {
                     cancelEpisodeJob();

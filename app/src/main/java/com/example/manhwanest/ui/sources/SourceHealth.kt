@@ -97,6 +97,7 @@ object SourceHealth {
 
         try {
             when {
+                anime && name == "Downloads" -> finish(Result(State.OK, "On this device"))
                 !anime && name == "Downloads" -> {
                     val n = DownloadStorage.chaptersForTitle(context, query).size
                     finish(if (n > 0) Result(State.OK, "$n downloaded") else Result(State.NONE, "Nothing downloaded"))

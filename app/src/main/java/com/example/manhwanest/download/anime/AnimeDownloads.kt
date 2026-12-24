@@ -24,8 +24,8 @@ import java.util.concurrent.Executors
 /** Process-wide owner of the anime download cache and manager. */
 object AnimeDownloads {
     private const val FOLDER = "anime_downloads"
-    private const val PARALLEL_EPISODES = 2
-    private const val PARALLEL_SEGMENTS = 6
+    private const val PARALLEL_EPISODES = 1
+    private const val PARALLEL_SEGMENTS = 3
 
     private const val STABLE_MARKER = "x-manganest-stable-cache"
     private val VOLATILE_PARAMS = setOf(
@@ -105,7 +105,7 @@ object AnimeDownloads {
             val cached = CacheDataSource.Factory()
                 .setCache(cache)
                 .setCacheKeyFactory(keyFactory(request))
-                .setUpstreamDataSourceFactory(http)
+                .setUpstreamDataSourceFactory(RateLimitDataSource.Factory(http))
             return DefaultDownloaderFactory(cached, segmentExecutor).createDownloader(request)
         }
     }

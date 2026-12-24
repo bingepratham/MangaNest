@@ -120,6 +120,8 @@ private fun Loaded(
 ) {
     val selecting = selected.isNotEmpty()
 
+    BatchBanner()
+
     AnimatedContent(
         targetState = selecting,
         transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
@@ -128,9 +130,13 @@ private fun Loaded(
         if (sel) {
             SelectionBar(
                 count = selected.size,
-                actions = listOf(
-                    BarAction("Watched", true) { host.setSelectedWatched(true) },
-                    BarAction("Unwatched", false) { host.setSelectedWatched(false) }
+                actions = listOfNotNull(
+                    if (host.downloadsMode.value) null else
+                    BarAction("Download", false, com.example.manhwanest.R.drawable.ic_download) { host.downloadSelected() },
+                    BarAction("Mark watched", false, com.example.manhwanest.R.drawable.ic_eye) { host.setSelectedWatched(true) },
+                    BarAction("Mark unwatched", false, com.example.manhwanest.R.drawable.ic_eye_off) { host.setSelectedWatched(false) },
+                    if (!host.downloadsMode.value) null else
+                    BarAction("Delete downloads", false, com.example.manhwanest.R.drawable.ic_bin, true) { host.deleteSelected() }
                 ),
                 onClose = { host.clearSelection() }
             )
@@ -145,7 +151,7 @@ private fun Loaded(
                 }
                 ToolChip("Jump to\u2026", onClick = { host.requestJump() })
                 Spacer(Modifier.weight(1f))
-                ToolChip("Select", onClick = { host.selectRange() })
+                SelectButton { host.selectRange() }
             }
         }
     }
@@ -231,7 +237,14 @@ private fun EpisodeCard(
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (!selecting) WatchToggle(row.watched) { host.toggleWatched(row) }
+                    if (!selecting) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        WatchToggle(row.watched) { host.toggleWatched(row) }
+                        if (host.downloadsMode.value) {
+                            DeleteButton { host.delete(row.index) }
+                        } else {
+                            EpisodeDownloadButton(host.mediaId.value, row.number) { host.download(row.index) }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 MetaLine(row)
@@ -426,5 +439,39 @@ private fun EpisodeSkeleton() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DeleteButton(onClick: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+        androidx.compose.material3.Icon(
+            androidx.compose.ui.res.painterResource(com.example.manhwanest.R.drawable.ic_bin),
+            contentDescription = "Delete download",
+            modifier = Modifier.size(22.dp),
+            tint = Color(0xFFE5484D)
+        )
+    }
+}
+
+/** Round "select episodes" button: same size and colors as the selection bar icons. */
+@Composable
+private fun SelectButton(onClick: () -> Unit) {
+    val circle = androidx.compose.foundation.shape.CircleShape
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(circle)
+            .background(AppColors.Surface)
+            .border(1.dp, AppColors.Stroke, circle)
+            .clickable(onClickLabel = "Select episodes", onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.ui.res.painterResource(com.example.manhwanest.R.drawable.ic_select),
+            contentDescription = "Select episodes",
+            modifier = Modifier.size(20.dp),
+            tint = AppColors.TextSecondary
+        )
     }
 }

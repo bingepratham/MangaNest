@@ -1,5 +1,7 @@
 package com.example.manhwanest.ui.lists
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import android.view.View
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -223,7 +225,13 @@ internal fun RangeChipsRow(
     }
 }
 
-internal class BarAction(val label: String, val filled: Boolean, val onClick: () -> Unit)
+internal class BarAction(
+    val label: String,
+    val filled: Boolean,
+    val icon: Int? = null,
+    val danger: Boolean = false,
+    val onClick: () -> Unit
+)
 
 /** "N selected" with action buttons and a close X, shown while multi-selecting. */
 @Composable
@@ -240,7 +248,10 @@ internal fun SelectionBar(count: Int, actions: List<BarAction>, onClose: () -> U
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold
         )
-        actions.forEach { ToolChip(it.label, filled = it.filled, onClick = it.onClick) }
+        actions.forEach {
+            if (it.icon != null) BarIcon(it, it.icon)
+            else ToolChip(it.label, filled = it.filled, onClick = it.onClick)
+        }
         Box(
             Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onClose)
                 .semantics { contentDescription = "Cancel selection" },
@@ -252,6 +263,40 @@ internal fun SelectionBar(count: Int, actions: List<BarAction>, onClose: () -> U
                 drawLine(AppColors.TextSecondary, Offset(w, 0f), Offset(0f, w), 2.dp.toPx(), StrokeCap.Round)
             }
         }
+    }
+}
+
+/** Round icon button: solid orange when filled, outlined otherwise. The label is read aloud. */
+@Composable
+private fun BarIcon(action: BarAction, icon: Int) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(if (action.filled) AppColors.Orange else AppColors.Surface)
+            .border(
+                1.dp,
+                when {
+                    action.danger -> Color(0xFFE5484D)
+                    action.filled -> AppColors.Orange
+                    else -> AppColors.Stroke
+                },
+                CircleShape
+            )
+            .clickable(onClick = action.onClick)
+            .semantics { contentDescription = action.label },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = when {
+                action.danger -> Color(0xFFE5484D)
+                action.filled -> AppColors.TextPrimary
+                else -> AppColors.TextSecondary
+            }
+        )
     }
 }
 

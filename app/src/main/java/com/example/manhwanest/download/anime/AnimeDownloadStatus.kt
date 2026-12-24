@@ -57,7 +57,6 @@ object AnimeDownloadStatus {
                 all[download.request.id] = download
                 publish()
                 Log.i(TAG, "${download.request.id} state=${download.state}")
-                if (download.state == Download.STATE_COMPLETED) toast(app, "Download complete")
                 if (download.state == Download.STATE_FAILED) {
                     Log.e(TAG, "${download.request.id} failed", finalException)
                     toast(app, "Download failed: ${finalException?.message}")

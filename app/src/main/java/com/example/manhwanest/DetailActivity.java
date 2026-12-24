@@ -64,6 +64,7 @@ public class DetailActivity extends AppCompatActivity {
 
     // header
     ImageView bannerImage, coverImage;
+    private String downloadCoverUrl = "";
     TextView titleText, statusText, progressText;
     Button listEditorButton;
     ProgressBar detailProgress;
@@ -448,6 +449,7 @@ public class DetailActivity extends AppCompatActivity {
 
         JSONObject cover = media.optJSONObject("coverImage");
         if (cover != null) {
+            downloadCoverUrl = cover.optString("large");
             Glide.with(this).load(cover.optString("large")).into(coverImage);
         }
         String wide = null;
@@ -843,6 +845,9 @@ public class DetailActivity extends AppCompatActivity {
                         return;
                     }
                     try {
+                        com.example.manhwanest.download.DownloadCache.saveCover(DetailActivity.this,
+                                com.example.manhwanest.download.DownloadCache.MANGA,
+                                searchTitle, downloadCoverUrl);
                         MangaDownloadService.enqueue(DetailActivity.this, searchTitle,
                                 chapter.getNumber(), selectedSource, pages);
                         if (button != null) {

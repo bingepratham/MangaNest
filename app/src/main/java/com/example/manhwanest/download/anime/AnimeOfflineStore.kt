@@ -5,6 +5,8 @@ package com.example.manhwanest.download.anime
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import androidx.media3.exoplayer.offline.Download
@@ -51,6 +53,10 @@ object AnimeOfflineStore {
         Thread {
             try {
                 val dir = folder(app, id).apply { mkdirs() }
+                com.example.manhwanest.download.DownloadCache.saveCover(
+                    app, com.example.manhwanest.download.DownloadCache.ANIME,
+                    aniListId.toString(), poster
+                )
                 val saved = JSONArray()
                 subtitles.forEachIndexed { index, subtitle ->
                     try {
@@ -143,6 +149,37 @@ object AnimeOfflineStore {
     fun delete(context: Context, id: String) {
         DownloadService.sendRemoveDownload(context, AnimeDownloadService::class.java, id, false)
         folder(context, id).deleteRecursively()
+    }
+
+    fun interface Completed {
+        fun onResult(episodes: List<Episode>, ids: Map<String, String>)
+    }
+
+    /** Finished downloads of one anime, as episodes. Answers on the main thread. */
+    @JvmStatic
+    fun completed(context: Context, aniListId: Int, callback: Completed) {
+        val app = context.applicationContext
+        val manager = AnimeDownloads.manager(app)
+        Thread {
+            val episodes = ArrayList<Episode>()
+            val ids = HashMap<String, String>()
+            try {
+                manager.downloadIndex.getDownloads(Download.STATE_COMPLETED).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.download.request.id
+                        val record = info(app, id) ?: continue
+                        if (record.optInt("aniListId") != aniListId) continue
+                        val number = record.getString("episodeNumber")
+                        // The same episode saved twice is listed once.
+                        if (ids.put(number, id) != null) continue
+                        episodes.add(Episode(number, "offline", record.optString("episodeTitle")))
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not list downloads", e)
+            }
+            Handler(Looper.getMainLooper()).post { callback.onResult(episodes, ids) }
+        }.start()
     }
 
     /** Opens the existing player without a live source. */

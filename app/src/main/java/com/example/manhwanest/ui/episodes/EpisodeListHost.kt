@@ -17,6 +17,8 @@ import com.example.manhwanest.ui.theme.MangaNestTheme
 interface EpisodeListCallbacks {
     fun onOpen(index: Int)
     fun onSetWatched(indices: List<Int>, watched: Boolean)
+    fun onDownload(indices: List<Int>)
+    fun onDelete(indices: List<Int>)
     /** [start] is the 0-based index of the first episode of the chosen range. */
     fun onRangeSelected(start: Int)
     fun onSelectionChanged(active: Boolean)
@@ -62,6 +64,7 @@ class EpisodeListHost(
 
     val view = ComposeView(activity)
     internal val mediaId = mutableStateOf(0)
+    internal val downloadsMode = mutableStateOf(false)
 
     init {
         view.layoutParams = LinearLayout.LayoutParams(
@@ -72,6 +75,10 @@ class EpisodeListHost(
     }
 
     // ---------------------------------------------------------------- called from Java
+
+    fun setDownloadsMode(value: Boolean) {
+        downloadsMode.value = value
+    }
 
     fun setMediaId(value: Int) {
         mediaId.value = value
@@ -141,6 +148,22 @@ class EpisodeListHost(
         val indices = selected.value.sorted()
         clearSelection()
         if (indices.isNotEmpty()) callbacks.onSetWatched(indices, watched)
+    }
+
+    internal fun download(index: Int) = callbacks.onDownload(listOf(index))
+
+    internal fun delete(index: Int) = callbacks.onDelete(listOf(index))
+
+    internal fun deleteSelected() {
+        val indices = selected.value.sorted()
+        clearSelection()
+        if (indices.isNotEmpty()) callbacks.onDelete(indices)
+    }
+
+    internal fun downloadSelected() {
+        val indices = selected.value.sorted()
+        clearSelection()
+        if (indices.isNotEmpty()) callbacks.onDownload(indices)
     }
 
     internal fun selectRangeAt(start: Int) = callbacks.onRangeSelected(start)

@@ -33,6 +33,7 @@ public class DownloadLibraryActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         host = new DownloadsHost(this);
         setContentView(host.getView());
+        com.example.manhwanest.download.DownloadCache.refresh(this);
     }
 
     @Override protected void onStart() {
