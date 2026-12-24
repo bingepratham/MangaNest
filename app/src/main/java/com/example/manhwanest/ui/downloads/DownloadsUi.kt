@@ -1,5 +1,6 @@
 package com.example.manhwanest.ui.downloads
 
+import androidx.compose.runtime.collectAsState
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -87,6 +88,8 @@ internal fun DownloadsScreen(activity: Activity, tick: Int, onBack: () -> Unit) 
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var localTick by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val animeDownloads by com.example.manhwanest.download.anime.AnimeDownloadStatus.items.collectAsState()
+    LaunchedEffect(Unit) { com.example.manhwanest.download.anime.AnimeDownloadStatus.start(activity) }
 
     // (re)scan storage off the main thread whenever the host says so
     LaunchedEffect(tick, localTick) {
@@ -144,11 +147,16 @@ internal fun DownloadsScreen(activity: Activity, tick: Int, onBack: () -> Unit) 
             TypeTabs(
                 type = type,
                 mangaCount = data?.manga?.size,
-                animeCount = data?.anime?.size,
+                animeCount = animeDownloads.size,
                 onSelect = { type = it; selected = emptySet() }
             )
         }
         Spacer(Modifier.height(12.dp))
+
+        if (!isManga) {
+            AnimeDownloadsSection(activity)
+            return@Column
+        }
 
         val chosen = items.filter { pathOf(it) in selected }
         Row(

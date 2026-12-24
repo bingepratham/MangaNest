@@ -1,5 +1,7 @@
 package com.example.manhwanest.player
 
+import com.example.manhwanest.download.anime.AnimeDownloads
+import com.example.manhwanest.download.anime.AnimeOfflineStore
 import android.net.Uri
 import android.content.Context
 import androidx.media3.common.C
@@ -137,7 +139,30 @@ class AnimePlayerEngine(context: Context, private val player: ExoPlayer) {
         val httpFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setDefaultRequestProperties(headers)
-        val dataSourceFactory = DefaultDataSource.Factory(appContext, httpFactory)
+        var dataSourceFactory: androidx.media3.datasource.DataSource.Factory =
+            DefaultDataSource.Factory(appContext, httpFactory)
+        var mediaItem = buildMediaItem(video, subtitles)
+
+        // Downloaded episodes: read from the download cache, using only the saved tracks.
+        val note = video.extraNote
+        if (note != null && note.startsWith(AnimeOfflineStore.OFFLINE_PREFIX)) {
+            val cacheFactory = androidx.media3.datasource.cache.CacheDataSource.Factory()
+                .setCache(AnimeDownloads.cache(appContext))
+                .setUpstreamDataSourceFactory(dataSourceFactory)
+                .setCacheWriteDataSinkFactory(null)
+            dataSourceFactory = cacheFactory
+            val id = note.removePrefix(AnimeOfflineStore.OFFLINE_PREFIX)
+            val download = runCatching {
+                AnimeDownloads.manager(appContext).downloadIndex.getDownload(id)
+            }.getOrNull()
+            if (download != null) {
+                cacheFactory.setCacheKeyFactory(AnimeDownloads.keyFactory(download.request))
+                mediaItem = mediaItem.buildUpon()
+                    .setUri(download.request.uri)
+                    .setStreamKeys(download.request.streamKeys)
+                    .build()
+            }
+        }
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
@@ -145,7 +170,7 @@ class AnimePlayerEngine(context: Context, private val player: ExoPlayer) {
             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .build()
-        player.setMediaSource(mediaSourceFactory.createMediaSource(buildMediaItem(video, subtitles)))
+        player.setMediaSource(mediaSourceFactory.createMediaSource(mediaItem))
         player.prepare()
         if (positionMs > 0L) player.seekTo(positionMs)
         player.playWhenReady = playWhenReady

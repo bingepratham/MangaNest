@@ -368,6 +368,7 @@ public final class AnimeEpisodeController {
                     e.getTitle() == null ? "" : e.getTitle(),
                     e.getDescription(), thumb, e.isFiller(), watched, fraction, isContinue));
         }
+        host.setMediaId(aniListMediaId);
         host.update(rows, currentRangeStart, EPISODES_PER_RANGE);
     }
 
@@ -585,7 +586,7 @@ public final class AnimeEpisodeController {
     private void chooseQualityAndPlay(Episode episode, VideoServer server, VideoContainer container) {
         List<Video> videos = container.getVideos();
         if (videos.size() == 1) {
-            launchPlayer(episode, server, videos.get(0), container);
+            playOrDownload(episode, server, videos.get(0), container);
             return;
         }
         String[] labels = new String[videos.size()];
@@ -597,7 +598,71 @@ public final class AnimeEpisodeController {
                     + (video.getExtraNote() == null ? "" : " · " + video.getExtraNote());
         }
         Sheets.pick(activity, "Choose video quality", Sheets.labels(labels), -1,
-                which -> launchPlayer(episode, server, videos.get(which), container));
+                which -> playOrDownload(episode, server, videos.get(which), container));
+    }
+
+    /** Ask whether to stream or download the chosen video. */
+    private void playOrDownload(Episode episode, VideoServer server, Video video, VideoContainer container) {
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle("Episode " + episode.getNumber())
+                .setItems(new String[]{"Play", "Download", com.example.manhwanest.download.anime
+                        .AnimeBatchDownloader.isRunning() ? "Stop adding episodes" : "Download from here\u2026"},
+                        (dialog, which) -> {
+                    if (which == 0) {
+                        launchPlayer(episode, server, video, container);
+                        return;
+                    }
+                    if (which == 2) {
+                        if (com.example.manhwanest.download.anime.AnimeBatchDownloader.isRunning()) {
+                            com.example.manhwanest.download.anime.AnimeBatchDownloader.stop();
+                        } else {
+                            chooseBatch(episode, server, video);
+                        }
+                        return;
+                    }
+                    String id = aniListMediaId + "-" + episode.getNumber() + "-" + selectedSource
+                            + "-" + server.getName() + "-" + video.getQuality();
+                    if (android.os.Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
+                            android.Manifest.permission.POST_NOTIFICATIONS)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        activity.requestPermissions(
+                                new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 8402);
+                    }
+                    com.example.manhwanest.download.anime.AnimeOfflineStore.save(activity, id, video,
+                            container.getSubtitles(), selectedShow.getName(), episode.getNumber(),
+                            episode.getTitle(),
+                            selectedShow.getCoverUrl() == null ? "" : selectedShow.getCoverUrl().getUrl(),
+                            aniListMediaId, malId, aniListEpisodeCount, selectedSource);
+                    com.example.manhwanest.download.anime.AnimeLinkRefresher.save(
+                            activity, id, selectedSource, episode, server);
+                    com.example.manhwanest.download.anime.AnimeEpisodeDownloader.start(activity, video, id);
+                })
+                .show();
+    }
+
+    /** How many episodes to queue, starting with the chosen one. */
+    private void chooseBatch(Episode first, VideoServer server, Video video) {
+        int start = episodes.indexOf(first);
+        if (start < 0) {
+            for (int i = 0; i < episodes.size(); i++) {
+                if (episodes.get(i).getNumber().equals(first.getNumber())) { start = i; break; }
+            }
+        }
+        if (start < 0) return;
+        List<Episode> remaining = new ArrayList<>(episodes.subList(start, episodes.size()));
+        int[] counts = {5, 12, 25};
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle("Download from episode " + first.getNumber())
+                .setItems(new String[]{"Next 5", "Next 12", "Next 25"}, (dialog, which) -> {
+                    int count = Math.min(counts[which], remaining.size());
+                    com.example.manhwanest.download.anime.AnimeBatchDownloader.start(activity,
+                            new ArrayList<>(remaining.subList(0, count)), selectedSource,
+                            server.getName(), video.getQuality() == null ? 1080 : video.getQuality(),
+                            selectedShow.getName(),
+                            selectedShow.getCoverUrl() == null ? "" : selectedShow.getCoverUrl().getUrl(),
+                            aniListMediaId, malId, aniListEpisodeCount);
+                })
+                .show();
     }
 
     private void launchPlayer(Episode episode, VideoServer server, Video video, VideoContainer container) {

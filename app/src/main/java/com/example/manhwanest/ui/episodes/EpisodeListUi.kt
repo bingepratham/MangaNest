@@ -79,6 +79,9 @@ internal fun EpisodeListContent(host: EpisodeListHost) {
     val jump by host.jumpTarget
     var flashIndex by remember { mutableStateOf<Int?>(null) }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { com.example.manhwanest.download.anime.AnimeDownloadStatus.start(context) }
+
     // jump-to-episode: wait for the card to be laid out, scroll the page to it, flash it
     LaunchedEffect(jump?.ticket) {
         val req = jump ?: return@LaunchedEffect
@@ -234,6 +237,7 @@ private fun EpisodeCard(
                 MetaLine(row)
             }
         }
+        EpisodeDownloadLine(host.mediaId.value, row.number)
         if (description != null) {
             Text(
                 description,

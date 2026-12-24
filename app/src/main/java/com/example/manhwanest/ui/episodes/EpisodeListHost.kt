@@ -61,6 +61,7 @@ class EpisodeListHost(
     private var ticket = 0L
 
     val view = ComposeView(activity)
+    internal val mediaId = mutableStateOf(0)
 
     init {
         view.layoutParams = LinearLayout.LayoutParams(
@@ -71,6 +72,10 @@ class EpisodeListHost(
     }
 
     // ---------------------------------------------------------------- called from Java
+
+    fun setMediaId(value: Int) {
+        mediaId.value = value
+    }
 
     fun setLoading(value: Boolean) {
         loading.value = value
