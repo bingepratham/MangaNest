@@ -82,6 +82,9 @@ public class HomeFragment extends Fragment {
 
         v.findViewById(R.id.btnSearch).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), SearchActivity.class)));
+        v.findViewById(R.id.btnCalendar).setOnClickListener(x ->
+                startActivity(new Intent(requireContext(),
+                        com.example.manhwanest.ui.calendar.CalendarActivity.class)));
         View bell = v.findViewById(R.id.btnBell);
         bellBadge = BellBadge.attach(bell);
         bell.setOnClickListener(x ->

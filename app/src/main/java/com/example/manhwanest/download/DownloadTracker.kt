@@ -15,6 +15,14 @@ object DownloadTracker {
     private val _state = MutableStateFlow<Map<String, Float>>(emptyMap())
     val state: StateFlow<Map<String, Float>> = _state
 
+    private val _paused = MutableStateFlow<Set<String>>(emptySet())
+    val paused: StateFlow<Set<String>> = _paused
+
+    fun setPaused(title: String, chapter: String, value: Boolean) {
+        val k = key(title, chapter)
+        _paused.update { if (value) it + k else it - k }
+    }
+
     @JvmStatic
     fun key(title: String, chapter: String): String = "$title|$chapter"
 
@@ -35,11 +43,13 @@ object DownloadTracker {
     fun clear(title: String, chapter: String) {
         val k = key(title, chapter)
         _state.update { it - k }
+        _paused.update { it - k }
     }
 
     @JvmStatic
     fun clearAll() {
         _state.value = emptyMap()
+        _paused.value = emptySet()
     }
 
     @JvmStatic

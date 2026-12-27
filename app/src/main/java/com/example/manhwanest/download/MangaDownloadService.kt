@@ -39,7 +39,6 @@ import java.util.concurrent.atomic.AtomicInteger
 class MangaDownloadService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var workerJob: Job? = null
-    private val pendingQueue = ArrayDeque<DownloadRequest>()
     private lateinit var notificationManager: NotificationManager
 
     private data class DownloadRequest(
@@ -47,8 +46,10 @@ class MangaDownloadService : Service() {
         val chapter: String,
         val source: String,
         val pages: List<DownloadPage>,
-        val startId: Int
-    )
+        val resume: Boolean = false
+    ) {
+        val key get() = DownloadTracker.key(title, chapter)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -57,63 +58,107 @@ class MangaDownloadService : Service() {
         createNotificationChannel()
     }
 
+    // The queue is only ever touched on the main thread; downloading happens on IO.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_CANCEL) {
-            workerJob?.cancel()
-            pendingQueue.clear()
-            DownloadTracker.clearAll()
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
         val title = intent?.getStringExtra(EXTRA_TITLE).orEmpty()
         val chapter = intent?.getStringExtra(EXTRA_CHAPTER).orEmpty()
-        val source = intent?.getStringExtra(EXTRA_SOURCE).orEmpty()
-        val pageData = intent?.getStringExtra(EXTRA_PAGE_DATA).orEmpty()
-        val pages = parsePages(pageData)
-        if (title.isBlank() || chapter.isBlank() || pages.isEmpty()) {
-            if (workerJob == null) stopSelf(startId)
-            return START_NOT_STICKY
-        }
-
-        pendingQueue.addLast(DownloadRequest(title, chapter, source, pages, startId))
-        startForeground(NOTIFICATION_ID, notification("Queued ${pendingQueue.size} chapter(s)", 0, 0))
-        if (workerJob?.isActive != true) {
-            workerJob = serviceScope.launch {
-                while (pendingQueue.isNotEmpty()) {
-                    val task = pendingQueue.removeFirst()
-                    try {
-                        downloadChapter(task.title, task.chapter, task.source, task.pages)
-                        notificationManager.notify(NOTIFICATION_ID, notification("Downloaded ${task.title} · ${task.chapter}", task.pages.size, task.pages.size, ongoing = false))
-                    } catch (_: CancellationException) {
-                        pendingQueue.clear()
-                        DownloadTracker.clearAll()
-                        notificationManager.notify(NOTIFICATION_ID, notification("Downloads cancelled", 0, 0, ongoing = false))
-                        break
-                    } catch (error: Exception) {
-                        DownloadTracker.clear(task.title, task.chapter)
-                        notificationManager.notify(NOTIFICATION_ID, notification("Failed ${task.chapter}: ${error.message ?: "network error"}", 0, 0, ongoing = false))
-                        // Let visible screens clear any queued state and rescan completed items.
-                        sendBroadcast(
-                            Intent(ACTION_DOWNLOADS_CHANGED)
-                                .setPackage(packageName)
-                                .putExtra(EXTRA_TITLE, task.title)
-                                .putExtra(EXTRA_CHAPTER, task.chapter)
-                        )
-                    }
+        val key = DownloadTracker.key(title, chapter)
+        when (intent?.action) {
+            ACTION_PAUSE -> pause(key)
+            ACTION_RESUME -> pausedTasks.remove(key)?.let {
+                DownloadTracker.setPaused(it.title, it.chapter, false)
+                pendingQueue.addLast(it.copy(resume = true))
+            }
+            ACTION_CANCEL_ONE -> cancelOne(title, chapter)
+            else -> {
+                val source = intent?.getStringExtra(EXTRA_SOURCE).orEmpty()
+                val pages = parsePages(intent?.getStringExtra(EXTRA_PAGE_DATA).orEmpty())
+                if (title.isNotBlank() && chapter.isNotBlank() && pages.isNotEmpty()) {
+                    pausedTasks.remove(key)
+                    DownloadTracker.setPaused(title, chapter, false)
+                    pendingQueue.addLast(DownloadRequest(title, chapter, source, pages))
                 }
-                stopForeground(STOP_FOREGROUND_DETACH)
-                stopSelf()
+                startForeground(NOTIFICATION_ID, notification("Queued ${pendingQueue.size} chapter(s)", 0, 0))
             }
         }
+        startWorker()
         return START_NOT_STICKY
     }
 
-    private suspend fun downloadChapter(title: String, chapter: String, source: String, pages: List<DownloadPage>) {
+    private fun pause(key: String) {
+        val task = pendingQueue.firstOrNull { it.key == key }
+            ?: currentTask?.takeIf { it.key == key } ?: return
+        pendingQueue.remove(task)
+        pausedTasks[key] = task
+        DownloadTracker.setPaused(task.title, task.chapter, true)
+        if (currentTask?.key == key) currentJob?.cancel()
+    }
+
+    private fun cancelOne(title: String, chapter: String) {
+        val key = DownloadTracker.key(title, chapter)
+        pendingQueue.removeAll { it.key == key }
+        pausedTasks.remove(key)
+        DownloadTracker.clear(title, chapter)
+        val running = currentJob.takeIf { currentTask?.key == key }
+        val folder = chapterDirectory(this, title, chapter)
+        if (running == null) folder.deleteRecursively()
+        else {
+            running.invokeOnCompletion { folder.deleteRecursively() }
+            running.cancel()
+        }
+    }
+
+    private fun startWorker() {
+        if (workerJob?.isActive == true) return
+        if (pendingQueue.isEmpty()) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+        startForeground(NOTIFICATION_ID, notification("Starting download", 0, 0))
+        workerJob = serviceScope.launch(Dispatchers.Main.immediate) {
+            while (pendingQueue.isNotEmpty()) {
+                val task = pendingQueue.removeFirst()
+                currentTask = task
+                var failure: Throwable? = null
+                val job = launch(Dispatchers.IO) {
+                    try {
+                        downloadChapter(task.title, task.chapter, task.source, task.pages, task.resume)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failure = e
+                    }
+                }
+                currentJob = job
+                job.join()
+                currentTask = null
+                currentJob = null
+                val error = failure
+                if (error != null) {
+                    DownloadTracker.clear(task.title, task.chapter)
+                    notificationManager.notify(NOTIFICATION_ID, notification("Failed ${task.chapter}: ${error.message ?: "network error"}", 0, 0, ongoing = false))
+                    sendBroadcast(Intent(ACTION_DOWNLOADS_CHANGED).setPackage(packageName))
+                } else if (job.isCancelled) {
+                    notificationManager.cancel(NOTIFICATION_ID)   // paused or cancelled
+                } else {
+                    notificationManager.notify(NOTIFICATION_ID, notification("Downloaded ${task.title} · ${task.chapter}", task.pages.size, task.pages.size, ongoing = false))
+                }
+            }
+            // Leave the last result in the shade.
+            stopForeground(STOP_FOREGROUND_DETACH)
+            stopSelf()
+        }
+    }
+
+    private suspend fun downloadChapter(
+        title: String, chapter: String, source: String, pages: List<DownloadPage>, resume: Boolean
+    ) {
         val urls = pages.map { it.url }
         val output = chapterDirectory(this, title, chapter)
         if (!output.exists() && !output.mkdirs()) error("Cannot create download folder")
         // A partial previous attempt is not treated as a completed chapter.
-        output.listFiles()?.filter { it.name.matches(Regex("page_\\d{4}\\.jpg")) }?.forEach { it.delete() }
+        if (!resume) output.listFiles()?.filter { it.name.matches(Regex("page_\\d{4}\\.jpg")) }?.forEach { it.delete() }
         val completed = AtomicInteger(0)
         DownloadTracker.progress(title, chapter, 0f)
         val semaphore = Semaphore(MAX_PARALLEL)
@@ -122,7 +167,12 @@ class MangaDownloadService : Service() {
                 async {
                     semaphore.withPermit {
                     val target = File(output, "page_${String.format(Locale.US, "%04d", index + 1)}.jpg")
-                    downloadWithRetry(page.url, target, page.headers)
+                    // A page gets its final name only once complete, so it is safe to keep.
+                    if (!(resume && target.length() > 0L)) {
+                        val part = File(target.path + ".part")
+                        downloadWithRetry(page.url, part, page.headers)
+                        if (!part.renameTo(target)) error("Cannot save page")
+                    }
                     val count = completed.incrementAndGet()
                     DownloadTracker.progress(title, chapter, count.toFloat() / urls.size)
                     notificationManager.notify(NOTIFICATION_ID, notification("$title · $chapter", count, urls.size))
@@ -182,6 +232,9 @@ class MangaDownloadService : Service() {
                     if (target.length() <= 0L) error("Empty image response")
                 }
                 return
+            } catch (error: CancellationException) {
+                target.delete()
+                throw error
             } catch (error: Exception) {
                 target.delete()
                 lastError = error
@@ -216,7 +269,6 @@ class MangaDownloadService : Service() {
 
     override fun onDestroy() {
         workerJob?.cancel()
-        pendingQueue.clear()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -230,7 +282,27 @@ class MangaDownloadService : Service() {
         private const val RETRY_COUNT = 3
         private const val METADATA_FILE = ".manganest_download.json"
         private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36"
-        private const val ACTION_CANCEL = "com.example.manhwanest.download.CANCEL"
+        private const val ACTION_PAUSE = "com.example.manhwanest.download.PAUSE"
+        private const val ACTION_RESUME = "com.example.manhwanest.download.RESUME"
+        private const val ACTION_CANCEL_ONE = "com.example.manhwanest.download.CANCEL_ONE"
+
+        // Kept for the life of the app process, so paused chapters outlive the service.
+        private val pendingQueue = ArrayDeque<DownloadRequest>()
+        private val pausedTasks = HashMap<String, DownloadRequest>()
+        private var currentTask: DownloadRequest? = null
+        private var currentJob: Job? = null
+
+        fun pause(context: Context, title: String, chapter: String) = send(context, ACTION_PAUSE, title, chapter)
+        fun resume(context: Context, title: String, chapter: String) = send(context, ACTION_RESUME, title, chapter)
+        fun cancel(context: Context, title: String, chapter: String) = send(context, ACTION_CANCEL_ONE, title, chapter)
+
+        /** Call only while the app is on screen. */
+        private fun send(context: Context, action: String, title: String, chapter: String) {
+            context.startService(
+                Intent(context, MangaDownloadService::class.java).setAction(action)
+                    .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_CHAPTER, chapter)
+            )
+        }
         const val ACTION_DOWNLOADS_CHANGED = "com.example.manhwanest.download.DOWNLOADS_CHANGED"
         private const val EXTRA_TITLE = "download_title"
         private const val EXTRA_CHAPTER = "download_chapter"

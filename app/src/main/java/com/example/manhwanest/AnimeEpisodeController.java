@@ -98,6 +98,8 @@ public final class AnimeEpisodeController {
     private ShowResponse selectedShow;
     private List<Episode> episodes = new ArrayList<>();
     private boolean loading = false;
+    private int streamRequest = 0;
+    private com.example.manhwanest.ui.stream.StreamCard streamCard;
     private static final String DOWNLOADS = "Downloads";
     private java.util.Map<String, String> downloadIds = new java.util.HashMap<>();
     private boolean loaded = false;
@@ -214,6 +216,7 @@ public final class AnimeEpisodeController {
      */
     public void dispose() {
         disposed = true;
+        if (streamCard != null) streamCard.close();
         loading = false;
         if (episodeJob != null) { episodeJob.cancel(null); episodeJob = null; }
         if (parser != null) parser.setShowUserTextListener(null);
@@ -612,6 +615,14 @@ public final class AnimeEpisodeController {
         return normalized.contains("birdstream") || normalized.contains("subhd1") || normalized.contains("vidplay");
     }
 
+    private com.example.manhwanest.ui.stream.StreamCard streamCard() {
+        if (streamCard == null) {
+            // Dismissing the card makes any answer still on its way irrelevant.
+            streamCard = new com.example.manhwanest.ui.stream.StreamCard(activity, () -> streamRequest++);
+        }
+        return streamCard;
+    }
+
     private void loadServers(Episode episode, List<Episode> download) {
         if (DOWNLOADS.equals(selectedSource)) {
             String saved = downloadIds.get(episode.getNumber());
@@ -621,72 +632,62 @@ public final class AnimeEpisodeController {
             return;
         }
         if (parser == null) return;
-        // A small card over the list: the episodes stay where they are.
-        final boolean[] cancelled = {false};
-        final com.example.manhwanest.ui.sheets.LoadingHandle busy = Sheets.showLoading(
-                activity, "Finding servers\u2026", () -> cancelled[0] = true);
+        final int request = ++streamRequest;
+        final Runnable retry = () -> loadServers(episode, download);
+        streamCard().loading();
         ScraperBridge.loadVideoServers(parser, episode.getLink(), episode.getExtra(),
                 new ScraperCallback<List<VideoServer>>() {
                     @Override public void onSuccess(List<VideoServer> servers) {
-                        if (disposed || cancelled[0]) return;
-                        busy.dismiss();
+                        if (disposed || request != streamRequest) return;
                         List<VideoServer> visibleServers = new ArrayList<>();
                         if (servers != null) {
                             for (VideoServer server : servers) if (!isHiddenServer(server)) visibleServers.add(server);
                         }
                         if (visibleServers.isEmpty()) {
-                            Feedback.error(activity, "No supported servers found for this episode.");
+                            streamCard().error("No supported servers found for this episode.", retry);
                             return;
                         }
                         String[] labels = new String[visibleServers.size()];
                         for (int i = 0; i < visibleServers.size(); i++) labels[i] = visibleServers.get(i).getName();
-                        Sheets.pick(activity, "Episode " + episode.getNumber() + " \u00B7 Select server",
-                                Sheets.labels(labels), -1, which -> {
-                                    VideoServer chosen = visibleServers.get(which);
-                                    extractServer(episode, chosen, download);
-                                });
+                        streamCard().options("Episode " + episode.getNumber() + " \u00B7 Select server",
+                                labels, which -> extractServer(episode, visibleServers.get(which), download));
                     }
 
                     @Override public void onError(Throwable error) {
-                        if (disposed || cancelled[0]) return;
-                        busy.dismiss();
-                        Feedback.error(activity, "Server lookup failed: " + safeMessage(error));
+                        if (disposed || request != streamRequest) return;
+                        streamCard().error("Server lookup failed: " + safeMessage(error), retry);
                     }
                 });
     }
 
     private void extractServer(Episode episode, VideoServer server, List<Episode> download) {
         if (parser == null) return;
-        // A small card over the list: the episodes stay where they are.
-        final boolean[] cancelled = {false};
-        final com.example.manhwanest.ui.sheets.LoadingHandle busy = Sheets.showLoading(
-                activity, "Loading " + server.getName() + "\u2026", () -> cancelled[0] = true);
+        final int request = streamRequest;
+        final Runnable retry = () -> loadServers(episode, download);   // back to the server list
+        streamCard().loading();
         ScraperBridge.getVideoExtractor(parser, server, new ScraperCallback<VideoExtractor>() {
             @Override public void onSuccess(VideoExtractor extractor) {
-                if (disposed || cancelled[0]) return;
+                if (disposed || request != streamRequest) return;
                 ScraperBridge.extractVideo(extractor, new ScraperCallback<VideoContainer>() {
                     @Override public void onSuccess(VideoContainer container) {
-                        if (disposed || cancelled[0]) return;
-                        busy.dismiss();
+                        if (disposed || request != streamRequest) return;
                         if (container == null || container.getVideos() == null || container.getVideos().isEmpty()) {
-                            Feedback.error(activity, "This server did not return a playable video. Try another server.");
+                            streamCard().error("This server did not return a playable video. Try another server.", retry);
                             return;
                         }
                         chooseQualityAndPlay(episode, server, container, download);
                     }
 
                     @Override public void onError(Throwable error) {
-                        if (disposed || cancelled[0]) return;
-                        busy.dismiss();
-                        Feedback.error(activity, "Video extraction failed: " + safeMessage(error));
+                        if (disposed || request != streamRequest) return;
+                        streamCard().error("Video extraction failed: " + safeMessage(error), retry);
                     }
                 });
             }
 
             @Override public void onError(Throwable error) {
-                if (disposed || cancelled[0]) return;
-                busy.dismiss();
-                Feedback.error(activity, "Could not open server: " + safeMessage(error));
+                if (disposed || request != streamRequest) return;
+                streamCard().error("Could not open server: " + safeMessage(error), retry);
             }
         });
     }
@@ -695,6 +696,7 @@ public final class AnimeEpisodeController {
             List<Episode> download) {
         List<Video> videos = container.getVideos();
         if (videos.size() == 1) {
+            streamCard().close();
             useVideo(episode, server, videos.get(0), container, download);
             return;
         }
@@ -706,8 +708,10 @@ public final class AnimeEpisodeController {
             labels[i] = quality + (format.isEmpty() ? "" : " · " + format)
                     + (video.getExtraNote() == null ? "" : " · " + video.getExtraNote());
         }
-        Sheets.pick(activity, "Choose video quality", Sheets.labels(labels), -1,
-                which -> useVideo(episode, server, videos.get(which), container, download));
+        streamCard().options("Choose video quality", labels, which -> {
+            streamCard().close();
+            useVideo(episode, server, videos.get(which), container, download);
+        });
     }
 
     /** download == null means play; otherwise the episodes the user asked to save. */

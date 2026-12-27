@@ -1,5 +1,7 @@
 package com.example.manhwanest.notify
 
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -30,8 +32,27 @@ object UpdateScheduler {
     /** One immediate check ("Check now"); returns its id so the caller can wait for it. */
     @JvmStatic
     fun runNow(context: Context): UUID {
-        val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>().setConstraints(online()).build()
+        val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>().setConstraints(online())
+            .setInputData(Data.Builder().putBoolean("force", true).build()).build()
         WorkManager.getInstance(context.applicationContext).enqueue(request)
         return request.id
+    }
+
+    /** A run for after an alarm; the 3-hour floor still applies. */
+    fun refresh(context: Context) {
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "update-after-alarm", ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<UpdateCheckWorker>().setConstraints(online()).build()
+        )
+    }
+
+    /** A run at the moment an episode airs. No network needed to post it. */
+    fun enqueueAt(context: Context, mediaId: Int, airingAtSeconds: Long) {
+        val delay = airingAtSeconds - System.currentTimeMillis() / 1000 + 2
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "airing-$mediaId", ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+                .setInitialDelay(delay.coerceAtLeast(0), TimeUnit.SECONDS).build()
+        )
     }
 }

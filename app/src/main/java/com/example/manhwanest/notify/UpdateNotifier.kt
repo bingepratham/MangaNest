@@ -19,12 +19,12 @@ import java.util.concurrent.TimeUnit
 
 /** Puts an update into the inbox and, when allowed, shows it as an Android notification. */
 object UpdateNotifier {
-    const val CHANNEL = "updates"
+    const val CHANNEL = "releases"
 
     @JvmStatic
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(CHANNEL, "New episodes & chapters", NotificationManager.IMPORTANCE_DEFAULT)
+        val channel = NotificationChannel(CHANNEL, "New episodes & chapters", NotificationManager.IMPORTANCE_HIGH)
         channel.description = "Tells you when anime you are watching or manga you are reading gets something new"
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -58,7 +58,7 @@ object UpdateNotifier {
             .setAutoCancel(true)
             .setGroup(CHANNEL)
             .setColor(0xFFFF6A00.toInt())
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
         cover(context, item.cover)?.let { builder.setLargeIcon(it) }
 
         try {

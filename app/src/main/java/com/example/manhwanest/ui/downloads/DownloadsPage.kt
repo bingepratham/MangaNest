@@ -3,6 +3,8 @@
 
 package com.example.manhwanest.ui.downloads
 
+import com.example.manhwanest.download.DownloadTracker
+import com.example.manhwanest.download.MangaDownloadService
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -50,7 +52,8 @@ private val Danger = Color(0xFFE5484D)
 
 private class PageEntry(
     val ref: String, val number: String, val name: String, val bytes: Long,
-    val state: Int = Download.STATE_COMPLETED, val total: Long = 0
+    val state: Int = Download.STATE_COMPLETED, val total: Long = 0,
+    val chapter: String? = null, val percent: Int = -1
 )
 
 private class Card(
@@ -67,14 +70,21 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
     val version by DownloadCache.version.collectAsState()
     val live by AnimeDownloadStatus.items.collectAsState()
     val scope = rememberCoroutineScope()
+    val queue by DownloadTracker.state.collectAsState()
+    val pausedChapters by DownloadTracker.paused.collectAsState()
 
     LaunchedEffect(Unit) { AnimeDownloadStatus.start(activity) }
     // Rescan when the screen returns, or an anime download appears, finishes or is removed.
     val signature = live.values.map { it.id to it.state }.toSet()
-    LaunchedEffect(tick, signature) { DownloadCache.refresh(activity) }
+    LaunchedEffect(tick, signature, queue.keys) { DownloadCache.refresh(activity) }
     LaunchedEffect(version) { saved = withContext(Dispatchers.IO) { DownloadCache.cached(activity) } }
 
-    val cards = buildCards(activity, type, saved, live)
+    val cards = buildCards(activity, type, saved, live).let {
+        if (type == DownloadCache.MANGA) withQueue(it, queue, pausedChapters) else it
+    }
+    val used = saved.sumOf { title -> title.bytes } +
+        live.values.filter { it.state != Download.STATE_COMPLETED }.sumOf { it.bytes }
+    val free = remember(tick, version) { (activity.getExternalFilesDir(null) ?: activity.filesDir).usableSpace }
     val card = cards.firstOrNull { it.key == openKey }
     val visible = card?.entries?.map { it.ref } ?: cards.map { it.key }
 
@@ -101,8 +111,13 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                 if (type == DownloadCache.ANIME) {
                     entries.forEach { AnimeOfflineStore.delete(activity, it.ref) }
                 } else {
+                    val (queued, finished) = entries.partition { it.chapter != null }
+                    queued.forEach {
+                        val owner = cards.first { c -> c.entries.any { e -> e.ref == it.ref } }
+                        MangaDownloadService.cancel(activity, owner.key, it.chapter!!)
+                    }
                     scope.launch {
-                        withContext(Dispatchers.IO) { entries.forEach { File(it.ref).deleteRecursively() } }
+                        withContext(Dispatchers.IO) { finished.forEach { File(it.ref).deleteRecursively() } }
                         DownloadCache.refresh(activity)
                     }
                 }
@@ -163,6 +178,14 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                     ) { Text(label, color = AppColors.TextPrimary, fontWeight = FontWeight.Bold) }
                 }
             }
+        }
+
+        if (card == null) {
+            Text(
+                "Storage used: ${formatSize(used)} \u00B7 ${formatSize(free)} free",
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                color = AppColors.TextSecondary, style = MaterialTheme.typography.labelMedium
+            )
         }
 
         if (visible.isEmpty()) {
@@ -240,10 +263,12 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                                     ) { open() }
                                     Download.STATE_DOWNLOADING, Download.STATE_QUEUED ->
                                         RoundIcon(R.drawable.ic_dl_pause, "Pause") {
-                                            AnimeOfflineStore.pause(activity, entry.ref)
+                                            if (entry.chapter == null) AnimeOfflineStore.pause(activity, entry.ref)
+                                            else MangaDownloadService.pause(activity, card.key, entry.chapter)
                                         }
                                     Download.STATE_STOPPED -> RoundIcon(R.drawable.ic_dl_play, "Resume") {
-                                        AnimeOfflineStore.resume(activity, entry.ref)
+                                        if (entry.chapter == null) AnimeOfflineStore.resume(activity, entry.ref)
+                                        else MangaDownloadService.resume(activity, card.key, entry.chapter)
                                     }
                                     Download.STATE_FAILED -> RoundIcon(R.drawable.ic_dl_retry, "Retry") {
                                         AnimeOfflineStore.retry(activity, entry.ref)
@@ -301,6 +326,11 @@ private fun formatSize(bytes: Long): String =
     else "${bytes / 1_048_576L} MB"
 
 private fun status(entry: PageEntry): String {
+    if (entry.chapter != null) return when (entry.state) {
+        Download.STATE_STOPPED -> "Paused" + if (entry.percent >= 0) " \u00B7 ${entry.percent}%" else ""
+        Download.STATE_QUEUED -> "Queued"
+        else -> "Downloading \u00B7 ${entry.percent}%"
+    }
     val size = if (entry.total > 0) "${formatSize(entry.bytes)} / ~${formatSize(entry.total)}"
         else formatSize(entry.bytes)
     return when (entry.state) {
@@ -311,6 +341,33 @@ private fun status(entry: PageEntry): String {
         Download.STATE_FAILED -> "Failed"
         else -> "Restarting\u2026"
     }
+}
+
+/** Adds chapters that are queued, downloading or paused to their manga's card. */
+private fun withQueue(cards: List<Card>, queue: Map<String, Float>, paused: Set<String>): List<Card> {
+    val result = LinkedHashMap<String, Card>()
+    cards.forEach { result[it.key] = it }
+    queue.forEach { (key, fraction) ->
+        val title = key.substringBeforeLast('|')
+        val chapter = key.substringAfterLast('|')
+        val state = when {
+            key in paused -> Download.STATE_STOPPED
+            fraction < 0f -> Download.STATE_QUEUED
+            else -> Download.STATE_DOWNLOADING
+        }
+        val entry = PageEntry(
+            "queue:$key", chapter, "", 0L, state, 0L, chapter,
+            if (fraction < 0f) -1 else (fraction * 100).toInt()
+        )
+        val old = result[title]
+        // A chapter being fetched again replaces its saved row.
+        val others = old?.entries.orEmpty().filter { it.number.removePrefix("Chapter ").trim() != chapter }
+        val sorted = (others + entry).sortedBy {
+            Regex("\\d+(\\.\\d+)?").find(it.number)?.value?.toDoubleOrNull() ?: 0.0
+        }
+        result[title] = Card(title, old?.title ?: title, old?.cover.orEmpty(), sorted)
+    }
+    return result.values.toList()
 }
 
 private fun read(activity: Activity, title: String, folder: String) {
