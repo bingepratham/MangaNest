@@ -279,7 +279,7 @@ private fun Pill(label: String, selected: Boolean, solid: Boolean, onClick: () -
     ) {
         Text(
             label,
-            color = if (selected) Color.White else AppColors.TextSecondary,
+            color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
@@ -395,7 +395,7 @@ private fun LoginPrompt(host: LibraryHost) {
                 .clickable { host.openLogin() }
                 .padding(horizontal = 26.dp, vertical = 13.dp)
         ) {
-            Text("Log in with AniList", color = Color.White, fontWeight = FontWeight.Black)
+            Text("Log in with AniList", color = AppColors.TextPrimary, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -407,7 +407,7 @@ private fun DownloadIcon() {
     Canvas(Modifier.size(20.dp)) {
         val w = size.width
         val sw = 2.dp.toPx()
-        val c = Color.White
+        val c = AppColors.TextPrimary
         drawLine(c, Offset(w * 0.5f, w * 0.12f), Offset(w * 0.5f, w * 0.64f), sw, StrokeCap.Round)
         drawLine(c, Offset(w * 0.28f, w * 0.44f), Offset(w * 0.5f, w * 0.66f), sw, StrokeCap.Round)
         drawLine(c, Offset(w * 0.72f, w * 0.44f), Offset(w * 0.5f, w * 0.66f), sw, StrokeCap.Round)

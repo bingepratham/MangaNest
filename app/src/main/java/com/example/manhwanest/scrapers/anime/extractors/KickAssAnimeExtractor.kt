@@ -44,7 +44,6 @@ class KickAssAnimeExtractor(override val server: VideoServer) : VideoExtractor()
         // The embed host often checks both Referer and Origin on playlist and segment requests.
         val videoHeaders = mapOf(
             "User-Agent" to USER_AGENT,
-            "Referer" to finalUrl,
             "Origin" to "${finalHttpUrl.scheme}://$host"
         )
 

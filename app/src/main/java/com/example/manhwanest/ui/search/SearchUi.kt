@@ -143,9 +143,9 @@ private fun TopBar(host: SearchHost, query: String) {
             Canvas(Modifier.size(18.dp)) {
                 val w = size.width
                 val sw = 2.dp.toPx()
-                drawLine(Color.White, Offset(w * 0.9f, w * 0.5f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.45f, w * 0.12f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.45f, w * 0.88f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                drawLine(AppColors.TextPrimary, Offset(w * 0.9f, w * 0.5f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                drawLine(AppColors.TextPrimary, Offset(w * 0.45f, w * 0.12f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                drawLine(AppColors.TextPrimary, Offset(w * 0.45f, w * 0.88f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
             }
         }
         Row(
@@ -240,7 +240,7 @@ private fun ControlRow(host: SearchHost) {
                 .semantics { contentDescription = "Filters" },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FiltersIcon(if (active) AppColors.OrangeLight else Color.White)
+            FiltersIcon(if (active) AppColors.OrangeLight else AppColors.TextPrimary)
             Spacer(Modifier.width(8.dp))
             Text(
                 "Filters",
@@ -254,12 +254,12 @@ private fun ControlRow(host: SearchHost) {
                     Modifier.size(20.dp).clip(CircleShape).background(AppColors.Orange),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("$count", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
+                    Text("$count", color = AppColors.TextPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
                 }
             }
         }
         CircleIconButton("Sort", onClick = { host.pickSort() }) {
-            SortIcon(if (sort != 0) AppColors.OrangeLight else Color.White)
+            SortIcon(if (sort != 0) AppColors.OrangeLight else AppColors.TextPrimary)
         }
         Spacer(Modifier.weight(1f))
         if (adultAvailable) {
@@ -337,7 +337,7 @@ private fun Pill(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            color = if (selected) Color.White else AppColors.TextSecondary,
+            color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )

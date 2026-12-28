@@ -60,7 +60,7 @@ internal fun FiltersContent(host: SearchHost, close: (() -> Unit) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Filters", modifier = Modifier.weight(1f),
-                color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium
+                color = AppColors.TextPrimary, style = MaterialTheme.typography.titleMedium
             )
             TextButton(onClick = { format = null; status = null; period = null; genre = null }) {
                 Text("Reset", color = AppColors.Orange, fontWeight = FontWeight.Bold)
@@ -103,7 +103,7 @@ internal fun FiltersContent(host: SearchHost, close: (() -> Unit) -> Unit) {
             },
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange, contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange, contentColor = AppColors.TextPrimary)
         ) { Text("Show results", fontWeight = FontWeight.Black, fontSize = 16.sp) }
     }
 }
@@ -148,7 +148,7 @@ private fun Choices(items: List<Pair<String, String>>, selected: String?, onSele
             ) {
                 Text(
                     label,
-                    color = if (on) Color.White else AppColors.TextSecondary,
+                    color = if (on) AppColors.TextPrimary else AppColors.TextSecondary,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Medium
                 )

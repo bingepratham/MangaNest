@@ -52,7 +52,7 @@ internal fun NewBadge(count: Int) {
             .padding(horizontal = 7.dp, vertical = 2.dp)
     ) {
         Text(
-            "$count new", color = Color.White,
+            "$count new", color = AppColors.TextPrimary,
             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black
         )
     }

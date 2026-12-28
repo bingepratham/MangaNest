@@ -21,7 +21,7 @@ import java.net.URI
 class Anikoto : BaseAnimeParser() {
     override val name = "Anikoto"
     override val saveName = "Anikoto"
-    override val hostUrl = "https://anikototv.to"
+    override val hostUrl = "https://anikototv.bz"
     override val isDubAvailableSeparately = false
 
     override suspend fun search(query: String): List<ShowResponse> {

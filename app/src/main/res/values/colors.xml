@@ -5,17 +5,19 @@
 
     <!-- MangaNest V2 palette -->
     <color name="bg">#FF000000</color>
-    <color name="surface">#FF121212</color>
-    <color name="surface_alt">#FF1A1A1A</color>
-    <color name="stroke">#FF2A2A2A</color>
+    <color name="surface">#FF141416</color>
+    <color name="surface_alt">#FF1E1E22</color>
+    <color name="stroke">#FF2E2E34</color>
     <color name="orange">#FFFF6A00</color>
     <color name="orange_light">#FFFF8A33</color>
-    <color name="text_primary">#FFFFFFFF</color>
-    <color name="text_secondary">#FFA0A0A0</color>
+    <color name="text_primary">#FFF5F5F7</color>
+    <color name="text_secondary">#FFADADB5</color>
     <!-- lifted from #6E6E6E: the old value was too dim for small text on black -->
-    <color name="text_muted">#FF8C8C8C</color>
-    <color name="text_soft">#FFD0D0D0</color>
-    <color name="divider">#FF1F1F1F</color>
+    <color name="text_muted">#FF90909A</color>
+    <color name="text_soft">#FFD7D7DD</color>
+    <color name="divider">#FF222227</color>
     <color name="danger">#FFFF4D43</color>
-    <color name="nav_bg">#FF0A0A0A</color>
+    <color name="nav_bg">#FF0B0B0C</color>
+    <color name="orange_container">#FF3A1C06</color>
+    <color name="on_orange_container">#FFFFD9BF</color>
 </resources>

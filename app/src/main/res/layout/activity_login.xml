@@ -42,9 +42,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Manga"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="34sp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/display"
                     android:letterSpacing="-0.02" />
 
                 <TextView
@@ -53,7 +53,7 @@
                     android:text="Nest"
                     android:textColor="@color/orange"
                     android:textSize="34sp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/display"
                     android:letterSpacing="-0.02" />
             </LinearLayout>
 
@@ -86,7 +86,7 @@
                         android:src="@drawable/ic_manga"
                         android:tint="@color/orange" />
 
-                    <TextView
+                    <TextView android:fontFamily="@font/body"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -111,7 +111,7 @@
                         android:src="@drawable/ic_anime"
                         android:tint="@color/orange" />
 
-                    <TextView
+                    <TextView android:fontFamily="@font/body"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -136,7 +136,7 @@
                         android:src="@drawable/ic_library"
                         android:tint="@color/orange" />
 
-                    <TextView
+                    <TextView android:fontFamily="@font/body"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -169,9 +169,9 @@
                 android:background="@drawable/bg_chip"
                 android:text="Continue as guest"
                 android:textAllCaps="false"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary"
                 android:textSize="15sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/body" />
 
             <TextView
                 style="@style/Text.Caption"
@@ -182,7 +182,7 @@
                 android:text="Logging in only lets MangaNest read and update your AniList lists."
                 android:textSize="12sp" />
 
-            <TextView
+            <TextView android:fontFamily="@font/body"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"

@@ -43,13 +43,13 @@ class StatusPillView(context: Context) : LinearLayout(context) {
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
 
         icon.textSize = 16f
-        icon.typeface = Typeface.DEFAULT_BOLD
+        icon.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         icon.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         addView(icon, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { marginEnd = context.dp(10) })
 
         label.textSize = 14f
-        label.typeface = Typeface.DEFAULT_BOLD
+        label.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         label.setTextColor(PlayerTheme.ICE)
         label.maxLines = 1
         label.ellipsize = android.text.TextUtils.TruncateAt.END

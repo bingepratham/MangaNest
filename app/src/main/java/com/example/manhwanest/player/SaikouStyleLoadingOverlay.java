@@ -58,7 +58,7 @@ public final class SaikouStyleLoadingOverlay extends FrameLayout {
         fallbackLogo.setText("Loading");
         fallbackLogo.setTextColor(Color.WHITE);
         fallbackLogo.setTextSize(42);
-        fallbackLogo.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        fallbackLogo.setTypeface(com.example.manhwanest.ui.theme.AppFonts.bold);
         fallbackLogo.setGravity(Gravity.CENTER);
         logoFrame.addView(fallbackLogo, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
@@ -72,7 +72,7 @@ public final class SaikouStyleLoadingOverlay extends FrameLayout {
 
         spinner = new ProgressBar(context);
         spinner.setIndeterminate(true);
-        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFFFF6A00));
+        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(com.example.manhwanest.ui.theme.AppArgb.ORANGE));
         spinner.setVisibility(GONE); // Saikou's non-torrent loading screen uses text, not a spinner.
         bottom.addView(spinner, new LayoutParams(dp(30), dp(30)));
 
@@ -80,7 +80,7 @@ public final class SaikouStyleLoadingOverlay extends FrameLayout {
         status.setText("Loading stream...");
         status.setTextColor(0xD9FFFFFF);
         status.setTextSize(16);
-        status.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        status.setTypeface(com.example.manhwanest.ui.theme.AppFonts.medium);
         status.setGravity(Gravity.CENTER);
         bottom.addView(status, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 

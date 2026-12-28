@@ -245,9 +245,9 @@ private fun Header(onBack: () -> Unit) {
             Canvas(Modifier.size(18.dp)) {
                 val w = size.width
                 val sw = 2.dp.toPx()
-                drawLine(Color.White, Offset(w * 0.9f, w * 0.5f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.45f, w * 0.12f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.45f, w * 0.88f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                drawLine(AppColors.TextPrimary, Offset(w * 0.9f, w * 0.5f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                drawLine(AppColors.TextPrimary, Offset(w * 0.45f, w * 0.12f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                drawLine(AppColors.TextPrimary, Offset(w * 0.45f, w * 0.88f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
             }
         }
         Spacer(Modifier.width(14.dp))
@@ -293,7 +293,7 @@ private fun TabPill(label: String, count: Int?, selected: Boolean, modifier: Mod
     ) {
         Text(
             if (count == null) label else "$label \u00B7 $count",
-            color = if (selected) Color.White else AppColors.TextSecondary,
+            color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
@@ -312,7 +312,7 @@ private fun DangerChip(label: String, onClick: () -> Unit) {
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(label, color = AppColors.TextPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -404,10 +404,10 @@ private fun SelectDot(checked: Boolean) {
         val w = size.width
         if (checked) {
             drawCircle(AppColors.Orange)
-            drawCheck(Color.White, w)
+            drawCheck(AppColors.TextPrimary, w)
         } else {
             drawCircle(
-                Color(0xFF555555), radius = w / 2 - 1.dp.toPx(),
+                AppColors.Stroke, radius = w / 2 - 1.dp.toPx(),
                 style = Stroke(1.6.dp.toPx())
             )
         }

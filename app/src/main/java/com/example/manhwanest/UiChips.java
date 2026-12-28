@@ -24,7 +24,7 @@ public final class UiChips {
         TextView t = new TextView(c);
         t.setText(text);
         t.setTextSize(13);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(com.example.manhwanest.ui.theme.AppFonts.medium);
         float d = c.getResources().getDisplayMetrics().density;
         t.setPadding(Math.round(16 * d), Math.round(8 * d), Math.round(16 * d), Math.round(8 * d));
         style(t, selected);

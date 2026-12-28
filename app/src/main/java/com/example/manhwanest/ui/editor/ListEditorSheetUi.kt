@@ -2,6 +2,12 @@
 
 package com.example.manhwanest.ui.editor
 
+import com.example.manhwanest.R
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -87,7 +93,7 @@ import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.roundToInt
 
-private val FieldBorder = Color(0xFF3F3F3F)
+private val FieldBorder = AppColors.Stroke
 private val MangaStatuses = listOf("Planning", "Reading", "Completed", "Re-reading", "Paused", "Dropped")
 private val AnimeStatuses = listOf("Planning", "Watching", "Completed", "Re-watching", "Paused", "Dropped")
 private val Months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -118,7 +124,7 @@ internal fun ListEditorSheet(req: EditorRequest, onClosed: () -> Unit) {
                     .padding(top = 12.dp, bottom = 8.dp)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF3A3A3A))
+                    .background(AppColors.Stroke)
             )
         }
     ) {
@@ -147,263 +153,232 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
     var repeatCount by remember { mutableIntStateOf(initial.repeat) }
     var notes by remember { mutableStateOf(initial.notes) }
     var isPrivate by remember { mutableStateOf(initial.isPrivate) }
-    var statusOpen by remember { mutableStateOf(false) }
-    var otherOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(initial.notes.isNotEmpty() || initial.repeat > 0 || initial.isPrivate) }
     var picking by remember { mutableStateOf<String?>(null) }     // "start" | "end"
+
+    fun choose(option: String) {
+        status = option
+        val api = ListStatus.toApi(option)
+        // like AniList: finishing means all of it, and dates fill in
+        if (api == "COMPLETED") {
+            if (total > 0) progress = total
+            if (completed == null) completed = today()
+        }
+        if ((api == "CURRENT" || api == "COMPLETED") && started == null) started = today()
+    }
 
     Column(
         Modifier
             .fillMaxWidth()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("List Editor", color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
-        if (!req.mediaTitle.isNullOrBlank()) {
+        Column(Modifier.padding(horizontal = 4.dp)) {
             Text(
-                req.mediaTitle, modifier = Modifier.padding(top = 2.dp),
-                color = AppColors.TextSecondary, style = MaterialTheme.typography.labelMedium, maxLines = 1
+                if (req.exists) "EDIT ENTRY" else "ADD TO LIST",
+                color = AppColors.Orange, style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Black, letterSpacing = 1.5.sp
+            )
+            Text(
+                req.mediaTitle?.takeIf { it.isNotBlank() } ?: "This title",
+                color = AppColors.TextPrimary, style = MaterialTheme.typography.titleMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.height(14.dp))
 
-        // ------------------------------------------------------------ status
-        OutlinedField(
-            label = "STATUS",
-            borderColor = if (statusOpen) AppColors.Orange else FieldBorder,
-            onClick = { statusOpen = !statusOpen }
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ListIcon()
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    status.uppercase(),
-                    modifier = Modifier.weight(1f),
-                    color = AppColors.TextPrimary,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
-                )
-                Chevron(open = statusOpen, color = AppColors.TextSecondary)
-            }
-        }
-        AnimatedVisibility(
-            visible = statusOpen,
-            enter = expandVertically(tween(180)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(160)) + fadeOut(tween(100))
-        ) {
-            Column(Modifier.padding(top = 6.dp)) {
-                statuses.forEach { option ->
-                    val selected = option == status
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) AppColors.Orange.copy(alpha = 0.12f) else Color.Transparent)
-                            .clickable {
-                                status = option
-                                statusOpen = false
-                                val api = ListStatus.toApi(option)
-                                // like AniList: finishing means all of it, and dates fill in
-                                if (api == "COMPLETED") {
-                                    if (total > 0) progress = total
-                                    if (completed == null) completed = today()
-                                }
-                                if ((api == "CURRENT" || api == "COMPLETED") && started == null) started = today()
-                            }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            option,
-                            modifier = Modifier.weight(1f),
-                            color = if (selected) AppColors.Orange else AppColors.TextPrimary,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                        if (selected) CheckMark(AppColors.Orange)
+        // ------------------------------------------------------------ status pills
+        statuses.chunked(3).let { rows ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rows.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { option ->
+                            Pill(option, option == status, Modifier.weight(1f)) { choose(option) }
+                        }
                     }
                 }
             }
         }
 
-        // ------------------------------------------------------------ progress  [field] [-1] [+1]
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedField(label = "PROGRESS", modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlusCircleIcon()
-                    Spacer(Modifier.width(14.dp))
-                    BasicTextField(
-                        value = progress.toString(),
-                        onValueChange = { text ->
-                            progress = clampProgress(text.filter { it.isDigit() }.take(5).toIntOrNull() ?: 0)
-                        },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = AppColors.TextPrimary, fontWeight = FontWeight.Black
-                        ),
-                        cursorBrush = SolidColor(AppColors.Orange),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "/ ${if (total > 0) total.toString() else "?"}",
-                        color = AppColors.TextSecondary,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+        // ------------------------------------------------------------ progress
+        Section {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Caption(if (anime) "Episodes watched" else "Chapters read")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicTextField(
+                            value = progress.toString(),
+                            onValueChange = { text ->
+                                progress = clampProgress(text.filter { it.isDigit() }.take(5).toIntOrNull() ?: 0)
+                            },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.headlineMedium.copy(color = AppColors.TextPrimary),
+                            cursorBrush = SolidColor(AppColors.Orange),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.width(IntrinsicSize.Min).widthIn(min = 16.dp)
+                        )
+                        Text(
+                            " / ${if (total > 0) total.toString() else "?"}",
+                            color = AppColors.TextSecondary, style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+                RoundStep("\u2212", "Decrease progress", progress > 0) { progress = clampProgress(progress - 1) }
+                Spacer(Modifier.width(10.dp))
+                RoundStep("+", "Increase progress", total == 0 || progress < total) {
+                    progress = clampProgress(progress + 1)
                 }
             }
-            StepPill("\u22121", enabled = progress > 0) {
-                progress = clampProgress(progress - 1)
-            }
-            StepPill("+1", enabled = total == 0 || progress < total) {
-                progress = clampProgress(progress + 1)
+            if (total > 0) {
+                LinearProgressIndicator(
+                    progress = { progress.toFloat() / total },
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(5.dp).clip(CircleShape),
+                    color = AppColors.Orange, trackColor = AppColors.Stroke
+                )
             }
         }
 
         // ------------------------------------------------------------ score (never above 10)
-        Spacer(Modifier.height(10.dp))
-        val scoreFilled = scoreText.isNotEmpty()
-        OutlinedField(
-            label = if (scoreFilled) "SCORE" else null,
-            borderColor = if (scoreCapped) AppColors.Danger else FieldBorder
-        ) {
+        Section {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StarIcon(if (scoreFilled) AppColors.Orange else AppColors.TextSecondary)
-                Spacer(Modifier.width(16.dp))
-                Box(Modifier.weight(1f)) {
-                    if (!scoreFilled) {
-                        Text(
-                            "SCORE",
-                            color = AppColors.TextSecondary,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp
-                        )
-                    }
-                    BasicTextField(
-                        value = scoreText,
-                        onValueChange = { raw ->
-                            val cleaned = cleanScore(raw)
-                            val v = cleaned.toFloatOrNull()
-                            if (v != null && v > 10f) {
-                                scoreText = "10"
-                                scoreCapped = true
-                            } else {
-                                scoreText = cleaned
-                                scoreCapped = false
+                Caption("Your score", Modifier.weight(1f))
+                BasicTextField(
+                    value = scoreText,
+                    onValueChange = { raw ->
+                        val cleaned = cleanScore(raw)
+                        val v = cleaned.toFloatOrNull()
+                        if (v != null && v > 10f) {
+                            scoreText = "10"
+                            scoreCapped = true
+                        } else {
+                            scoreText = cleaned
+                            scoreCapped = false
+                        }
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.titleLarge.copy(
+                        color = AppColors.Orange, textAlign = TextAlign.End
+                    ),
+                    cursorBrush = SolidColor(AppColors.Orange),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.width(48.dp),
+                    decorationBox = { field ->
+                        Box(contentAlignment = Alignment.CenterEnd) {
+                            if (scoreText.isEmpty()) {
+                                Text("\u2014", color = AppColors.TextMuted, style = MaterialTheme.typography.titleLarge)
                             }
-                        },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = AppColors.TextPrimary, fontWeight = FontWeight.Black
-                        ),
-                        cursorBrush = SolidColor(AppColors.Orange),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Text(
-                    if (scoreCapped) "Max 10" else "/ 10",
-                    color = if (scoreCapped) AppColors.Danger else AppColors.TextSecondary,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold
+                            field()
+                        }
+                    }
                 )
+                Text(" / 10", color = AppColors.TextSecondary, style = MaterialTheme.typography.titleMedium)
+            }
+            Slider(
+                value = scoreText.toFloatOrNull()?.coerceIn(0f, 10f) ?: 0f,
+                onValueChange = { value ->
+                    val raw = (value * 2).roundToInt() * 5      // half-point steps; type for finer
+                    scoreText = if (raw == 0) "" else formatScore(raw)
+                    scoreCapped = false
+                },
+                valueRange = 0f..10f,
+                colors = SliderDefaults.colors(
+                    thumbColor = AppColors.Orange,
+                    activeTrackColor = AppColors.Orange,
+                    inactiveTrackColor = AppColors.Stroke
+                )
+            )
+            if (scoreCapped) {
+                Text("Maximum is 10", color = AppColors.Danger, style = MaterialTheme.typography.labelMedium)
             }
         }
 
         // ------------------------------------------------------------ dates
-        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DateField("STARTED AT", started, Modifier.weight(1f)) { picking = "start" }
-            DateField("COMPLETED AT", completed, Modifier.weight(1f)) { picking = "end" }
+            DateTile("Started", started, Modifier.weight(1f)) { picking = "start" }
+            DateTile("Finished", completed, Modifier.weight(1f)) { picking = "end" }
         }
 
-        // ------------------------------------------------------------ other
-        Spacer(Modifier.height(14.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .clickable { otherOpen = !otherOpen }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "Other",
-                modifier = Modifier.weight(1f),
-                color = AppColors.Orange,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Chevron(open = otherOpen, color = AppColors.TextSecondary)
-        }
-        AnimatedVisibility(
-            visible = otherOpen,
-            enter = expandVertically(tween(180)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(160)) + fadeOut(tween(100))
-        ) {
-            Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (anime) "Total rewatches" else "Total rereads",
-                        modifier = Modifier.weight(1f),
-                        color = AppColors.TextPrimary,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    SmallStep("\u2212", repeatCount > 0) { repeatCount = (repeatCount - 1).coerceAtLeast(0) }
-                    Text(
-                        repeatCount.toString(),
-                        modifier = Modifier.width(36.dp),
-                        color = AppColors.TextPrimary,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Black,
-                        textAlign = TextAlign.Center
-                    )
-                    SmallStep("+", repeatCount < 99) { repeatCount += 1 }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Private (hide from others)",
-                        modifier = Modifier.weight(1f),
-                        color = AppColors.TextPrimary,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Toggle(isPrivate) { isPrivate = it }
-                }
-                OutlinedField(label = "NOTES") {
+        // ------------------------------------------------------------ more
+        Section {
+            Row(
+                Modifier.fillMaxWidth().clickable { moreOpen = !moreOpen }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("More options", Modifier.weight(1f), color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(if (moreOpen) "Hide" else "Show", color = AppColors.Orange, fontWeight = FontWeight.Bold)
+            }
+            AnimatedVisibility(
+                visible = moreOpen,
+                enter = expandVertically(tween(180)) + fadeIn(tween(140)),
+                exit = shrinkVertically(tween(160)) + fadeOut(tween(100))
+            ) {
+                Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (anime) "Total rewatches" else "Total rereads",
+                            Modifier.weight(1f), color = AppColors.TextPrimary
+                        )
+                        RoundStep("\u2212", "Fewer repeats", repeatCount > 0) { repeatCount -= 1 }
+                        Text(
+                            repeatCount.toString(), Modifier.width(40.dp), color = AppColors.TextPrimary,
+                            fontWeight = FontWeight.Black, textAlign = TextAlign.Center
+                        )
+                        RoundStep("+", "More repeats", repeatCount < 99) { repeatCount += 1 }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Private (hide from others)", Modifier.weight(1f), color = AppColors.TextPrimary)
+                        Switch(
+                            checked = isPrivate,
+                            onCheckedChange = { isPrivate = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = AppColors.TextPrimary,
+                                checkedTrackColor = AppColors.Orange,
+                                uncheckedThumbColor = AppColors.TextSecondary,
+                                uncheckedTrackColor = AppColors.Surface,
+                                uncheckedBorderColor = AppColors.Stroke
+                            )
+                        )
+                    }
+                    val box = RoundedCornerShape(12.dp)
                     BasicTextField(
                         value = notes,
                         onValueChange = { notes = it.take(2000) },
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = AppColors.TextPrimary),
                         cursorBrush = SolidColor(AppColors.Orange),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp)
+                            .clip(box).background(AppColors.Surface)
+                            .border(1.dp, AppColors.Stroke, box).padding(12.dp),
+                        decorationBox = { field ->
+                            Box {
+                                if (notes.isEmpty()) Text("Add a note\u2026", color = AppColors.TextMuted)
+                                field()
+                            }
+                        }
                     )
                 }
             }
         }
 
         // ------------------------------------------------------------ remove / save
-        Spacer(Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (req.exists) {
-                OutlinedButton(
-                    onClick = {
-                        // ask first; the sheet stays open until the removal is confirmed
-                        Sheets.confirm(
-                            context, "Remove from your list?",
-                            "${req.mediaTitle ?: "This title"} will be removed from your AniList.",
-                            "Remove", true,
-                            Runnable { close { req.onRemove() } }
-                        )
-                    },
-                    modifier = Modifier.weight(1f).height(54.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.5.dp, AppColors.Danger),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Danger)
-                ) { Text("Remove", fontWeight = FontWeight.Black, fontSize = 16.sp) }
+                Box(
+                    Modifier.size(52.dp).clip(CircleShape).background(AppColors.SurfaceAlt)
+                        .border(1.dp, AppColors.Danger, CircleShape)
+                        .clickable {
+                            // ask first; the sheet stays open until the removal is confirmed
+                            Sheets.confirm(
+                                context, "Remove from your list?",
+                                "${req.mediaTitle ?: "This title"} will be removed from your AniList.",
+                                "Remove", true,
+                                Runnable { close { req.onRemove() } }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(painterResource(R.drawable.ic_bin), "Remove from list", tint = AppColors.Danger)
+                }
             }
             Button(
                 onClick = {
@@ -420,9 +395,11 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
                     )
                     close { req.onSave(draft) }
                 },
-                modifier = Modifier.weight(1f).height(54.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange, contentColor = Color.White)
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AppColors.Orange, contentColor = AppColors.TextPrimary
+                )
             ) { Text("Save", fontWeight = FontWeight.Black, fontSize = 16.sp) }
         }
     }
@@ -442,128 +419,70 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
 
 // ============================================================================ pieces
 
-/** An outlined field with the label sitting in the border, like the reference design. */
 @Composable
-private fun OutlinedField(
-    label: String?,
-    modifier: Modifier = Modifier,
-    borderColor: Color = FieldBorder,
-    onClick: (() -> Unit)? = null,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Box(modifier.padding(top = 8.dp)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clip(shape)
-                .border(1.5.dp, borderColor, shape)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            contentAlignment = Alignment.CenterStart,
-            content = content
-        )
-        if (label != null) {
-            Text(
-                label,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = 14.dp, y = (-1).dp)
-                    .background(AppColors.Surface)
-                    .padding(horizontal = 4.dp),
-                color = AppColors.TextSecondary,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
-        }
-    }
+private fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(Radii.card).background(AppColors.SurfaceAlt).padding(14.dp),
+        content = content
+    )
 }
 
 @Composable
-private fun DateField(label: String, value: FuzzyDate?, modifier: Modifier, onClick: () -> Unit) {
-    OutlinedField(
-        label = if (value != null) label else null,
-        modifier = modifier,
-        borderColor = if (value != null) FieldBorder else FieldBorder,
-        onClick = onClick
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CalendarIcon(if (value != null) AppColors.Orange else AppColors.TextSecondary)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                if (value != null) "${value.day} ${Months[(value.month - 1).coerceIn(0, 11)]} ${value.year}" else label,
-                color = if (value != null) AppColors.TextPrimary else AppColors.TextSecondary,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Black,
-                maxLines = 1
-            )
-        }
-    }
+private fun Caption(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, color = AppColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable
-private fun StepPill(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+private fun Pill(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier
-            .padding(top = 8.dp)
-            .size(width = 54.dp, height = 56.dp)
-            .clip(shape)
-            .border(1.5.dp, if (enabled) AppColors.Orange else FieldBorder, shape)
-            .clickable(enabled = enabled, onClick = onClick),
+        modifier.height(40.dp).clip(CircleShape)
+            .background(if (selected) AppColors.Orange else AppColors.SurfaceAlt)
+            .border(1.dp, if (selected) AppColors.Orange else AppColors.Stroke, CircleShape)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text,
-            color = if (enabled) AppColors.Orange else AppColors.TextMuted,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Black
+            text, maxLines = 1, color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold
         )
     }
 }
 
 @Composable
-private fun SmallStep(text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun RoundStep(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .border(1.dp, if (enabled) FieldBorder else AppColors.Stroke, CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(40.dp).clip(CircleShape).background(AppColors.Surface)
+            .border(1.dp, AppColors.Stroke, CircleShape)
+            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text,
-            color = if (enabled) AppColors.TextPrimary else AppColors.TextMuted,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold
+            symbol, color = if (enabled) AppColors.TextPrimary else AppColors.TextMuted,
+            style = MaterialTheme.typography.titleMedium
         )
     }
 }
 
 @Composable
-private fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit) {
-    val track by animateColorAsState(if (checked) AppColors.Orange else Color(0xFF3A3A3A), tween(160), label = "track")
-    val knob by animateFloatAsState(if (checked) 1f else 0f, tween(160), label = "knob")
-    val noRipple = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .size(width = 48.dp, height = 28.dp)
-            .clip(CircleShape)
-            .background(track)
-            .clickable(interactionSource = noRipple, indication = null) { onChange(!checked) }
-            .semantics { contentDescription = if (checked) "Private on" else "Private off" }
-            .padding(3.dp)
+private fun DateTile(label: String, value: FuzzyDate?, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.clip(Radii.card).background(AppColors.SurfaceAlt).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .offset(x = (20.dp * knob))
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(Color.White)
+        Icon(
+            painterResource(R.drawable.ic_calendar), contentDescription = null, modifier = Modifier.size(20.dp),
+            tint = if (value != null) AppColors.Orange else AppColors.TextSecondary
         )
+        Column(Modifier.padding(start = 10.dp)) {
+            Caption(label)
+            Text(
+                if (value != null) "${value.day} ${Months[(value.month - 1).coerceIn(0, 11)]} ${value.year}"
+                else "Not set",
+                color = if (value != null) AppColors.TextPrimary else AppColors.TextMuted,
+                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, maxLines = 1
+            )
+        }
     }
 }
 
@@ -580,10 +499,10 @@ private fun DatePickerCard(initial: FuzzyDate?, onPick: (FuzzyDate?) -> Unit, on
         subheadContentColor = AppColors.TextPrimary,
         navigationContentColor = AppColors.TextPrimary,
         yearContentColor = AppColors.TextPrimary,
-        selectedYearContentColor = Color.White,
+        selectedYearContentColor = AppColors.TextPrimary,
         selectedYearContainerColor = AppColors.Orange,
         dayContentColor = AppColors.TextPrimary,
-        selectedDayContentColor = Color.White,
+        selectedDayContentColor = AppColors.TextPrimary,
         selectedDayContainerColor = AppColors.Orange,
         todayContentColor = AppColors.Orange,
         todayDateBorderColor = AppColors.Orange
@@ -653,89 +572,4 @@ private fun scoreToRaw(text: String): Int {
 private fun formatScore(raw: Int): String {
     val v = raw / 10f
     return if (raw % 10 == 0) (raw / 10).toString() else String.format(java.util.Locale.US, "%.1f", v)
-}
-
-// ============================================================================ icons
-
-@Composable
-private fun ListIcon() {
-    Canvas(Modifier.size(22.dp)) {
-        val w = size.width
-        val sw = 2.dp.toPx()
-        listOf(0.22f, 0.5f, 0.78f).forEach { y ->
-            drawLine(AppColors.TextSecondary, Offset(w * 0.08f, w * y), Offset(w * 0.62f, w * y), sw, StrokeCap.Round)
-        }
-        val p = Path().apply {
-            moveTo(w * 0.72f, w * 0.60f); lineTo(w * 0.94f, w * 0.78f); lineTo(w * 0.72f, w * 0.96f); close()
-        }
-        drawPath(p, AppColors.TextSecondary)
-    }
-}
-
-@Composable
-private fun PlusCircleIcon() {
-    Canvas(Modifier.size(22.dp)) {
-        val w = size.width
-        val sw = 1.8.dp.toPx()
-        drawCircle(AppColors.TextSecondary, radius = w / 2 - sw, style = Stroke(sw))
-        drawLine(AppColors.TextSecondary, Offset(w * 0.5f, w * 0.28f), Offset(w * 0.5f, w * 0.72f), sw, StrokeCap.Round)
-        drawLine(AppColors.TextSecondary, Offset(w * 0.28f, w * 0.5f), Offset(w * 0.72f, w * 0.5f), sw, StrokeCap.Round)
-    }
-}
-
-@Composable
-private fun StarIcon(color: Color) {
-    Canvas(Modifier.size(22.dp)) {
-        val w = size.width
-        val c = Offset(w / 2f, w * 0.54f)
-        val outer = w * 0.48f
-        val inner = outer * 0.42f
-        val path = Path()
-        for (i in 0 until 10) {
-            val r = if (i % 2 == 0) outer else inner
-            val a = Math.toRadians((-90 + i * 36).toDouble())
-            val x = c.x + (r * Math.cos(a)).toFloat()
-            val y = c.y + (r * Math.sin(a)).toFloat()
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        drawPath(path, color)
-    }
-}
-
-@Composable
-private fun CalendarIcon(color: Color) {
-    Canvas(Modifier.size(22.dp)) {
-        val w = size.width
-        val sw = 1.8.dp.toPx()
-        drawRoundRect(
-            color, topLeft = Offset(w * 0.1f, w * 0.18f), size = Size(w * 0.8f, w * 0.72f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.12f), style = Stroke(sw)
-        )
-        drawLine(color, Offset(w * 0.1f, w * 0.42f), Offset(w * 0.9f, w * 0.42f), sw, StrokeCap.Round)
-        drawLine(color, Offset(w * 0.32f, w * 0.06f), Offset(w * 0.32f, w * 0.26f), sw, StrokeCap.Round)
-        drawLine(color, Offset(w * 0.68f, w * 0.06f), Offset(w * 0.68f, w * 0.26f), sw, StrokeCap.Round)
-    }
-}
-
-@Composable
-private fun Chevron(open: Boolean, color: Color) {
-    val angle by animateFloatAsState(if (open) 180f else 0f, tween(180), label = "chevron")
-    Canvas(Modifier.size(20.dp).rotate(angle)) {
-        val w = size.width
-        val p = Path().apply {
-            moveTo(w * 0.2f, w * 0.38f); lineTo(w * 0.5f, w * 0.68f); lineTo(w * 0.8f, w * 0.38f)
-        }
-        drawPath(p, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-}
-
-@Composable
-private fun CheckMark(color: Color) {
-    Canvas(Modifier.size(18.dp)) {
-        val w = size.width
-        val sw = 2.2.dp.toPx()
-        drawLine(color, Offset(w * 0.18f, w * 0.52f), Offset(w * 0.4f, w * 0.74f), sw, StrokeCap.Round)
-        drawLine(color, Offset(w * 0.4f, w * 0.74f), Offset(w * 0.82f, w * 0.28f), sw, StrokeCap.Round)
-    }
 }

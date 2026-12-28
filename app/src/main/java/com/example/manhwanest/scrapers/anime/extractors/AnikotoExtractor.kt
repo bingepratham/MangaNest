@@ -29,7 +29,7 @@ class AnikotoExtractor(override val server: VideoServer) : VideoExtractor() {
     override suspend fun extract(): VideoContainer {
         try {
             val embedUrl = server.embed.url
-            val siteReferer = server.embed.headers["Referer"] ?: "https://anikototv.to/"
+            val siteReferer = server.embed.headers["Referer"] ?: "https://anikototv.bz/"
             val userAgent = USER_AGENT
 
             val document = ParserNetwork.requireInitialized().get(

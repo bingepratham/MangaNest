@@ -38,9 +38,9 @@
                     android:id="@+id/heroTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:textSize="24sp"
-                    android:fontFamily="sans-serif-black"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:fontFamily="@font/display"
                     android:letterSpacing="-0.02"
                     android:maxLines="2"
                     android:ellipsize="end" />
@@ -52,7 +52,7 @@
                     android:layout_marginTop="4dp"
                     android:textColor="@color/orange_light"
                     android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/body"
                     android:maxLines="1"
                     android:ellipsize="end" />
 
@@ -63,7 +63,7 @@
                     android:layout_marginTop="8dp"
                     android:orientation="horizontal" />
 
-                <TextView
+                <TextView android:fontFamily="@font/body"
                     android:id="@+id/heroDesc"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

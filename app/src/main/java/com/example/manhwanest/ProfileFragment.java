@@ -77,12 +77,16 @@ public class ProfileFragment extends Fragment {
 
         addRow(prefs, R.drawable.ic_download, "Downloads", "Manage offline manga chapters and anime episodes",
                 () -> startActivity(new Intent(c, DownloadLibraryActivity.class)));
+        addRow(prefs, R.drawable.ic_dl_retry, "History", "Continue watching and reading",
+                () -> startActivity(new Intent(c, com.example.manhwanest.history.HistoryActivity.class)));
         addRow(prefs, R.drawable.ic_bell, "Notifications", "Updates and alerts",
                 () -> Links.open(c, Links.ANILIST_NOTIFICATIONS));
         addRow(prefs, R.drawable.ic_palette, "Appearance", "Dark theme with orange accent",
                 () -> Feedback.info(c, "MangaNest uses its dark orange theme"));
         sourceSub = addRow(prefs, R.drawable.ic_tune, "Content Preferences",
                 "Default source: " + Settings.getDefaultSource(c), this::showSourceDialog);
+        addRow(prefs, R.drawable.ic_shield, "Private DNS", "Helps when your network blocks a source",
+                this::showDnsDialog);
         languageSub = addRow(prefs, R.drawable.ic_language, "Language",
                 languageLabel(), this::showLanguageDialog);
 
@@ -124,10 +128,13 @@ public class ProfileFragment extends Fragment {
         final Context c = requireContext();
         String[] options = {"English", "Romaji"};
         Sheets.pick(c, "Title language", Sheets.labels(options), Settings.isRomaji(c) ? 1 : 0, which -> {
+            if (Settings.isRomaji(c) == (which == 1)) return;   // nothing changed
             Settings.setRomaji(c, which == 1);
-            Freshness.bump();          // tabs re-read their lists with the new title language
+            Freshness.bump();
             languageSub.setText(languageLabel());
-            Feedback.info(c, "Applies the next time lists load");
+            // Rebuild the tabs so every title is redrawn now. Posted so the sheet closes first.
+            android.app.Activity activity = requireActivity();
+            activity.getWindow().getDecorView().postDelayed(activity::recreate, 250);
         });
     }
 
@@ -268,5 +275,18 @@ public class ProfileFragment extends Fragment {
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(i);
         });
+    }
+
+    private void showDnsDialog() {
+        Context c = requireContext();
+        new android.app.AlertDialog.Builder(c)
+                .setTitle("Private DNS")
+                .setSingleChoiceItems(com.example.manhwanest.scrapers.PrivateDns.OPTIONS,
+                        com.example.manhwanest.scrapers.PrivateDns.selected(c), (dialog, which) -> {
+                            com.example.manhwanest.scrapers.PrivateDns.select(c, which);
+                            dialog.dismiss();
+                            Feedback.info(c, "Restart MangaNest to apply");
+                        })
+                .show();
     }
 }

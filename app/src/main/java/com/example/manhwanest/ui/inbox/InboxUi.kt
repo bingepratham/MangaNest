@@ -74,9 +74,9 @@ internal fun InboxScreen(host: InboxHost) {
                 Canvas(Modifier.size(18.dp)) {
                     val w = size.width
                     val sw = 2.dp.toPx()
-                    drawLine(Color.White, Offset(w * 0.9f, w * 0.5f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
-                    drawLine(Color.White, Offset(w * 0.45f, w * 0.12f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
-                    drawLine(Color.White, Offset(w * 0.45f, w * 0.88f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                    drawLine(AppColors.TextPrimary, Offset(w * 0.9f, w * 0.5f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                    drawLine(AppColors.TextPrimary, Offset(w * 0.45f, w * 0.12f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
+                    drawLine(AppColors.TextPrimary, Offset(w * 0.45f, w * 0.88f), Offset(w * 0.12f, w * 0.5f), sw, StrokeCap.Round)
                 }
             }
             Spacer(Modifier.width(14.dp))
@@ -203,7 +203,7 @@ private fun PermissionBanner(onAllow: () -> Unit) {
         Box(
             Modifier.clip(RoundedCornerShape(14.dp)).background(AppColors.Orange).clickable(onClick = onAllow)
                 .padding(horizontal = 16.dp, vertical = 9.dp)
-        ) { Text("Allow", color = Color.White, fontWeight = FontWeight.Black) }
+        ) { Text("Allow", color = AppColors.TextPrimary, fontWeight = FontWeight.Black) }
     }
 }
 

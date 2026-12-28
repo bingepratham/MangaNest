@@ -31,8 +31,7 @@ class AniZoneExtractor(override val server: VideoServer) : VideoExtractor() {
         val origin = "${pageUri.scheme}://${pageUri.host}"
         val requestHeaders = mapOf(
             "User-Agent" to USER_AGENT,
-            "Referer" to server.embed.url,
-            "Origin" to origin
+            "Referer" to "$origin/"
         )
 
         val videoUrl = data["src"].string()?.takeIf(String::isNotBlank)
@@ -122,6 +121,6 @@ class AniZoneExtractor(override val server: VideoServer) : VideoExtractor() {
 
     private companion object {
         const val USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36"
     }
 }

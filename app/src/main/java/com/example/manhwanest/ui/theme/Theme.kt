@@ -20,7 +20,22 @@ private val MangaNestColors = darkColorScheme(
     onSurfaceVariant = AppColors.TextSecondary,
     outline = AppColors.Stroke,
     outlineVariant = AppColors.Stroke,
-    error = AppColors.Orange
+    error = AppColors.Danger,
+    onError = AppColors.TextPrimary,
+    // Without these, Material falls back to its purple defaults.
+    primaryContainer = AppColors.OrangeContainer,
+    onPrimaryContainer = AppColors.OnOrangeContainer,
+    secondaryContainer = AppColors.OrangeContainer,
+    onSecondaryContainer = AppColors.OnOrangeContainer,
+    tertiary = AppColors.OrangeLight,
+    tertiaryContainer = AppColors.OrangeContainer,
+    onTertiaryContainer = AppColors.OnOrangeContainer,
+    surfaceTint = AppColors.Surface,
+    surfaceContainerLowest = AppColors.Bg,
+    surfaceContainerLow = AppColors.Surface,
+    surfaceContainer = AppColors.Surface,
+    surfaceContainerHigh = AppColors.SurfaceAlt,
+    surfaceContainerHighest = AppColors.SurfaceAlt
 )
 
 private val MangaNestShapes = Shapes(

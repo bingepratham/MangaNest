@@ -12,7 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Filters"
-        android:textSize="20sp" />
+        android:textSize="18sp" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -73,7 +73,7 @@
             android:background="@drawable/btn_secondary"
             android:text="Reset"
             android:textAllCaps="false"
-            android:textColor="@color/white" />
+            android:textColor="@color/text_primary" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/filterApply"
@@ -84,6 +84,6 @@
             android:background="@drawable/btn_primary"
             android:text="Apply"
             android:textAllCaps="false"
-            android:textColor="@color/white" />
+            android:textColor="@color/text_primary" />
     </LinearLayout>
 </LinearLayout>

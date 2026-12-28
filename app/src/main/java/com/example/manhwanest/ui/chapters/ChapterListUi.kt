@@ -296,9 +296,9 @@ private fun LeadingMark(item: ChapterItem, selecting: Boolean, isSelected: Boole
             selecting -> {
                 if (isSelected) {
                     drawCircle(AppColors.Orange)
-                    drawCheck(Color.White, w)
+                    drawCheck(AppColors.TextPrimary, w)
                 } else {
-                    drawCircle(Color(0xFF555555), radius = w / 2 - 1.dp.toPx(), style = Stroke(1.6.dp.toPx()))
+                    drawCircle(AppColors.Stroke, radius = w / 2 - 1.dp.toPx(), style = Stroke(1.6.dp.toPx()))
                 }
             }
             item.isContinue -> {
@@ -307,7 +307,7 @@ private fun LeadingMark(item: ChapterItem, selecting: Boolean, isSelected: Boole
                     moveTo(w * 0.42f, w * 0.30f); lineTo(w * 0.72f, w * 0.50f)
                     lineTo(w * 0.42f, w * 0.70f); close()
                 }
-                drawPath(p, Color.White)
+                drawPath(p, AppColors.TextPrimary)
             }
             item.read -> {
                 drawCircle(AppColors.Orange.copy(alpha = 0.18f), center = c)
@@ -392,7 +392,7 @@ private fun GridCell(
         Text(
             item.number,
             color = when {
-                isSelected -> Color.White
+                isSelected -> AppColors.TextPrimary
                 item.read -> AppColors.Orange
                 else -> AppColors.TextPrimary
             },

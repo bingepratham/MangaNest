@@ -64,7 +64,7 @@ class PlayerPromptView(context: Context) : FrameLayout(context) {
         }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)))
 
         titleText.textSize = 18f
-        titleText.typeface = Typeface.DEFAULT_BOLD
+        titleText.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         titleText.gravity = Gravity.CENTER
         titleText.setTextColor(PlayerTheme.ICE)
         card.addView(titleText, LinearLayout.LayoutParams(
@@ -138,12 +138,12 @@ class PlayerPromptView(context: Context) : FrameLayout(context) {
         }
         button.gravity = Gravity.CENTER
         button.textSize = 14f
-        button.typeface = Typeface.DEFAULT_BOLD
+        button.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         button.maxLines = 1
         button.setTextColor(if (primary) Color.BLACK else PlayerTheme.ICE)
         button.background = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed),
-                fill(if (primary) 0xFFE05F00.toInt() else PlayerTheme.ROW_PRESSED))
+                fill(if (primary) com.example.manhwanest.ui.theme.AppArgb.ORANGE_PRESSED else PlayerTheme.ROW_PRESSED))
             addState(intArrayOf(), fill(if (primary) PlayerTheme.FLAME else PlayerTheme.ROW_FILL))
         }
     }

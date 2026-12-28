@@ -281,7 +281,7 @@ class MangaDownloadService : Service() {
         private const val MAX_PARALLEL = 3
         private const val RETRY_COUNT = 3
         private const val METADATA_FILE = ".manganest_download.json"
-        private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36"
+        private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/156.0.0.0 Mobile Safari/537.36"
         private const val ACTION_PAUSE = "com.example.manhwanest.download.PAUSE"
         private const val ACTION_RESUME = "com.example.manhwanest.download.RESUME"
         private const val ACTION_CANCEL_ONE = "com.example.manhwanest.download.CANCEL_ONE"

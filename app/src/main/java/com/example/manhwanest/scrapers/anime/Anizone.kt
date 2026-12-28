@@ -326,7 +326,7 @@ class Anizone : BaseAnimeParser() {
 
     companion object {
         private const val MAX_EPISODE_PAGES = 100
-        private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+        private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         private val PERCENT_ENCODED = Regex("%[0-9A-Fa-f]{2}")
         private val CURSOR_REGEX = Regex("""nextCursor:\s*'([^']+)'""")

@@ -119,7 +119,7 @@ class PlayerControlsView(context: Context) : FrameLayout(context) {
         addView(spinner, LayoutParams(context.dp(44), context.dp(44), Gravity.CENTER))
 
         seekFeedback.textSize = 15f
-        seekFeedback.typeface = Typeface.DEFAULT_BOLD
+        seekFeedback.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         seekFeedback.setTextColor(PlayerTheme.ICE)
         seekFeedback.gravity = Gravity.CENTER
         seekFeedback.setPadding(context.dp(18), context.dp(10), context.dp(18), context.dp(10))
@@ -284,7 +284,7 @@ class PlayerControlsView(context: Context) : FrameLayout(context) {
         }
         titleText.apply {
             textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             setTextColor(PlayerTheme.ICE)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -332,7 +332,7 @@ class PlayerControlsView(context: Context) : FrameLayout(context) {
         playPause.setPadding(c.dp(22), c.dp(22), c.dp(22), c.dp(22))
         playPause.contentDescription = "Play"
         playPause.imageTintList = ColorStateList.valueOf(PlayerTheme.OBSIDIAN)
-        playPause.background = pressCircle(PlayerTheme.FLAME, 0xFFE05F00.toInt())
+        playPause.background = pressCircle(PlayerTheme.FLAME, com.example.manhwanest.ui.theme.AppArgb.ORANGE_PRESSED)
         playPause.elevation = c.dp(6).toFloat()
         playPause.setOnClickListener { togglePlayback() }
 
@@ -380,7 +380,7 @@ class PlayerControlsView(context: Context) : FrameLayout(context) {
         for (t in listOf(positionText, durationText)) {
             t.textSize = 12f
             t.setTextColor(PlayerTheme.ICE)
-            t.typeface = Typeface.DEFAULT_BOLD
+            t.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             t.gravity = Gravity.CENTER
             t.text = "0:00"
         }

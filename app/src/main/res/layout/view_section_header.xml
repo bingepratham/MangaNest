@@ -23,7 +23,7 @@
         android:text="See All"
         android:textColor="@color/orange"
         android:textSize="13sp"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="@font/body"
         android:drawableEnd="@drawable/ic_chevron_right"
         android:drawableTint="@color/orange"
         android:gravity="center_vertical"

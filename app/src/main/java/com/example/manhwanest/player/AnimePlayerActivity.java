@@ -469,8 +469,8 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         skipButton.setTextSize(14);
         skipButton.setTextColor(new android.content.res.ColorStateList(
                 new int[][] { { android.R.attr.state_pressed }, {} },
-                new int[] { 0xFF0A0A0A, 0xFFF5F5F5 }));
-        skipButton.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                new int[] { com.example.manhwanest.ui.theme.AppArgb.NAV_BG, com.example.manhwanest.ui.theme.AppArgb.TEXT_PRIMARY }));
+        skipButton.setTypeface(com.example.manhwanest.ui.theme.AppFonts.bold);
         skipButton.setMinWidth(0);
         skipButton.setMinHeight(0);
         skipButton.setStateListAnimator(null);
@@ -479,16 +479,16 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         skipButton.setCompoundDrawablePadding(dp(6));
         skipButton.setCompoundDrawableTintList(new android.content.res.ColorStateList(
                 new int[][] { { android.R.attr.state_pressed }, {} },
-                new int[] { 0xFF0A0A0A, 0xFFFF6A00 }));
+                new int[] { com.example.manhwanest.ui.theme.AppArgb.NAV_BG, com.example.manhwanest.ui.theme.AppArgb.ORANGE }));
         // Clear fill with a white outline; fills orange while pressed.
         android.graphics.drawable.GradientDrawable skipIdle = new android.graphics.drawable.GradientDrawable();
         skipIdle.setColor(0x40000000);
         skipIdle.setCornerRadius(dp(10));
-        skipIdle.setStroke(dp(2), 0xFFF5F5F5);
+        skipIdle.setStroke(dp(2), com.example.manhwanest.ui.theme.AppArgb.TEXT_PRIMARY);
         android.graphics.drawable.GradientDrawable skipDown = new android.graphics.drawable.GradientDrawable();
-        skipDown.setColor(0xFFFF6A00);
+        skipDown.setColor(com.example.manhwanest.ui.theme.AppArgb.ORANGE);
         skipDown.setCornerRadius(dp(10));
-        skipDown.setStroke(dp(2), 0xFFFF6A00);
+        skipDown.setStroke(dp(2), com.example.manhwanest.ui.theme.AppArgb.ORANGE);
         android.graphics.drawable.StateListDrawable skipBg = new android.graphics.drawable.StateListDrawable();
         skipBg.addState(new int[] { android.R.attr.state_pressed }, skipDown);
         skipBg.addState(new int[] {}, skipIdle);
@@ -1822,6 +1822,9 @@ public final class AnimePlayerActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
+        com.example.manhwanest.history.HistoryStore.recordAnime(this, progressMediaId, showTitle,
+                showPoster, sourceName, serverName,
+                getIntent().getSerializableExtra(EXTRA_SHOW_RESPONSE), episodeNumberText, totalEpisodes);
         mainHandler.removeCallbacks(pausedInfoRunnable);
         if (pausedInfoOverlay != null) pausedInfoOverlay.hide();
         if (activeSheet != null) {

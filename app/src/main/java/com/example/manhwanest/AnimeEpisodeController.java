@@ -892,7 +892,9 @@ public final class AnimeEpisodeController {
                     currentRangeStart = 0;
                     selectedText.setText("Selected source: " + selectedSource);
                     load();
-                });
+                },
+                new AutoSearchMedia(aniListMediaId, preferredTitle, romajiTitle,
+                        new ArrayList<>(synonymTitles)));
     }
 
     public void confirmDefaultSource() {

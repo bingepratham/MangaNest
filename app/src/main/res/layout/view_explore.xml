@@ -22,7 +22,7 @@
             android:paddingVertical="8dp"
             android:text="Latest"
             android:textSize="13sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/body" />
 
         <TextView
             android:id="@+id/tabPopular"
@@ -34,7 +34,7 @@
             android:paddingVertical="8dp"
             android:text="Popular"
             android:textSize="13sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/body" />
 
         <TextView
             android:id="@+id/tabAz"
@@ -45,7 +45,7 @@
             android:paddingVertical="8dp"
             android:text="A-Z"
             android:textSize="13sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/body" />
 
         <View
             android:layout_width="0dp"
@@ -59,7 +59,7 @@
             android:background="@drawable/bg_chip"
             android:padding="9dp"
             android:src="@drawable/ic_filter"
-            android:tint="@color/white"
+            android:tint="@color/text_primary"
             android:contentDescription="Filter" />
     </LinearLayout>
 

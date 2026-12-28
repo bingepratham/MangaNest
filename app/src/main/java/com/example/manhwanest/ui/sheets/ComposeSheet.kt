@@ -105,7 +105,7 @@ object ComposeSheet {
                         .padding(top = 12.dp, bottom = 8.dp)
                         .size(width = 40.dp, height = 4.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF3A3A3A))
+                        .background(AppColors.Stroke)
                 )
             }
         ) {

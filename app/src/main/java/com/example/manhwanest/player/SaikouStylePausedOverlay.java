@@ -49,7 +49,7 @@ public final class SaikouStylePausedOverlay extends FrameLayout {
         watching.setText("YOU'RE WATCHING");
         watching.setTextColor(0x99FFFFFF);
         watching.setTextSize(12);
-        watching.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        watching.setTypeface(com.example.manhwanest.ui.theme.AppFonts.bold);
         watching.setLetterSpacing(0.16f);
         watching.setMaxLines(1);
         content.addView(watching, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
@@ -68,7 +68,7 @@ public final class SaikouStylePausedOverlay extends FrameLayout {
         title = new TextView(context);
         title.setTextColor(Color.WHITE);
         title.setTextSize(22);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setTypeface(com.example.manhwanest.ui.theme.AppFonts.bold);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         content.addView(title, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));

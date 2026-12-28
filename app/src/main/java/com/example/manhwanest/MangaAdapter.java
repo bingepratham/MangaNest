@@ -76,7 +76,22 @@ public class MangaAdapter extends RecyclerView.Adapter<MangaAdapter.ViewHolder> 
             holder.playBadge.setVisibility(showPlayBadge ? View.VISIBLE : View.GONE);
         }
 
+        if (type == TYPE_HOME) {
+            // Long press always shows the detail page.
+            holder.itemView.setOnLongClickListener(v -> {
+                context.startActivity(new Intent(context, DetailActivity.class)
+                        .putExtra("id", manga.getId()).putExtra("type", manga.getType()));
+                return true;
+            });
+        }
+
         holder.itemView.setOnClickListener(v -> {
+            // A Home card with history goes straight back into the reader or player.
+            if (type == TYPE_HOME && context instanceof android.app.Activity
+                    && com.example.manhwanest.history.Resume.open((android.app.Activity) context,
+                            manga.getId(), manga.getType())) {
+                return;
+            }
             Intent intent = new Intent(context, DetailActivity.class);
             intent.putExtra("id", manga.getId());
             intent.putExtra("type", manga.getType());

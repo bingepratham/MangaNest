@@ -275,7 +275,7 @@ private fun Thumbnail(row: EpisodeRow, selecting: Boolean, isSelected: Boolean) 
             .width(148.dp)
             .height(84.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF252525))
+            .background(AppColors.SurfaceAlt)
     ) {
         GlideImage(row.thumbnailUrl, Modifier.fillMaxSize())
 
@@ -292,7 +292,7 @@ private fun Thumbnail(row: EpisodeRow, selecting: Boolean, isSelected: Boolean) 
         ) {
             Text(
                 row.number,
-                color = Color.White,
+                color = AppColors.TextPrimary,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Black,
                 maxLines = 1
@@ -308,7 +308,7 @@ private fun Thumbnail(row: EpisodeRow, selecting: Boolean, isSelected: Boolean) 
                     moveTo(w * 0.41f, w * 0.30f); lineTo(w * 0.72f, w * 0.50f)
                     lineTo(w * 0.41f, w * 0.70f); close()
                 }
-                drawPath(p, Color.White)
+                drawPath(p, AppColors.TextPrimary)
             }
         }
 
@@ -318,16 +318,16 @@ private fun Thumbnail(row: EpisodeRow, selecting: Boolean, isSelected: Boolean) 
                 val w = size.width
                 if (isSelected) {
                     drawCircle(AppColors.Orange)
-                    drawCheck(Color.White, w)
+                    drawCheck(AppColors.TextPrimary, w)
                 } else {
                     drawCircle(Color.Black.copy(alpha = 0.45f))
-                    drawCircle(Color(0xFFBBBBBB), radius = w / 2 - 1.dp.toPx(), style = Stroke(1.6.dp.toPx()))
+                    drawCircle(AppColors.TextSoft, radius = w / 2 - 1.dp.toPx(), style = Stroke(1.6.dp.toPx()))
                 }
             }
         } else if (row.watched) {
             Canvas(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(20.dp)) {
                 drawCircle(AppColors.Success.copy(alpha = 0.9f))
-                drawCheck(Color.White, size.width)
+                drawCheck(AppColors.TextPrimary, size.width)
             }
         }
 
@@ -388,7 +388,7 @@ private fun MetaLine(row: EpisodeRow) {
 /** Eye button: orange when watched, grey otherwise. */
 @Composable
 private fun WatchToggle(watched: Boolean, onClick: () -> Unit) {
-    val color = if (watched) AppColors.Orange else Color(0xFF8A8A8A)
+    val color = if (watched) AppColors.Orange else AppColors.TextMuted
     Box(
         Modifier
             .size(36.dp)
@@ -449,7 +449,7 @@ private fun DeleteButton(onClick: () -> Unit) {
             androidx.compose.ui.res.painterResource(com.example.manhwanest.R.drawable.ic_bin),
             contentDescription = "Delete download",
             modifier = Modifier.size(22.dp),
-            tint = Color(0xFFE5484D)
+            tint = AppColors.Danger
         )
     }
 }

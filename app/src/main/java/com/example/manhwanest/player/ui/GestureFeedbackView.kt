@@ -57,7 +57,7 @@ class GestureFeedbackView(context: Context) : FrameLayout(context) {
         levelPill.visibility = View.GONE
 
         levelPercent.textSize = 14f
-        levelPercent.typeface = Typeface.DEFAULT_BOLD
+        levelPercent.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         levelPercent.setTextColor(PlayerTheme.ICE)
         levelPercent.gravity = Gravity.CENTER
         levelPercent.setShadowLayer(6f, 0f, 1f, 0xE6000000.toInt())
@@ -99,7 +99,7 @@ class GestureFeedbackView(context: Context) : FrameLayout(context) {
         seekPill.visibility = View.GONE
 
         seekMain.textSize = 24f
-        seekMain.typeface = Typeface.DEFAULT_BOLD
+        seekMain.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         seekMain.setTextColor(PlayerTheme.ICE)
         seekMain.gravity = Gravity.CENTER
         seekSub.textSize = 13f

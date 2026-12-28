@@ -242,7 +242,7 @@ internal fun ListEditorContent(spec: EditorSpec, close: (() -> Unit) -> Unit) {
                 },
                 modifier = Modifier.height(48.dp).width(104.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange, contentColor = AppColors.TextPrimary)
             ) { Text("Save", fontWeight = FontWeight.Bold) }
         }
     }

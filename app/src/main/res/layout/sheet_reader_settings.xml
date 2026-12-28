@@ -14,7 +14,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Reader settings"
-        android:textSize="20sp" />
+        android:textSize="18sp" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -112,7 +112,7 @@
                     android:text="Auto-continue to next chapter"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swAutoContinue"
@@ -134,7 +134,7 @@
                     android:text="Tap zones (tap edges to turn pages)"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swTapZones"
@@ -156,7 +156,7 @@
                     android:text="Volume keys turn pages"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swVolume"
@@ -178,7 +178,7 @@
                     android:text="Keep screen on"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swKeepOn"
@@ -200,7 +200,7 @@
                     android:text="Fullscreen while reading"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swFullscreen"
@@ -222,7 +222,7 @@
                     android:text="Custom brightness"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swBrightness"

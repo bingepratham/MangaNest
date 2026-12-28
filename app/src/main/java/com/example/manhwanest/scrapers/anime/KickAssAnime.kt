@@ -26,7 +26,7 @@ import java.net.URLEncoder
 class KickAssAnime : BaseAnimeParser() {
     override val name = "KickAssAnime"
     override val saveName = "KickAssAnime"
-    override val hostUrl = "https://kaa.lt"
+    override val hostUrl = "https://kaa.al"
     override val isDubAvailableSeparately = false
 
     private val apiUrl: String get() = "$hostUrl/api/show"

@@ -19,9 +19,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="List Editor"
-        android:textColor="@color/white"
+        android:textColor="@color/text_primary"
         android:textSize="22sp"
-        android:fontFamily="sans-serif-black"
+        android:fontFamily="@font/display"
         android:letterSpacing="-0.02" />
 
     <TextView
@@ -42,7 +42,7 @@
         android:drawableEnd="@drawable/ic_dropdown"
         android:drawableTint="@color/text_secondary"
         android:focusable="false"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="@font/body"
         android:hint="Status (e.g., Reading, Completed)"
         android:paddingStart="18dp"
         android:paddingEnd="14dp"
@@ -70,7 +70,7 @@
             android:layout_height="52dp"
             android:layout_weight="1"
             android:background="@drawable/bg_field"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/body"
             android:hint="Chapters Read"
             android:inputType="number"
             android:paddingStart="18dp"
@@ -85,7 +85,7 @@
             android:layout_height="52dp"
             android:layout_marginStart="10dp"
             android:background="@drawable/bg_outline_orange"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/display"
             android:text="+1"
             android:textColor="@color/orange"
             android:textSize="16sp" />
@@ -105,7 +105,7 @@
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:background="@drawable/bg_field"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="@font/body"
         android:hint="Score (1-10)"
         android:inputType="numberDecimal"
         android:paddingStart="18dp"
@@ -134,7 +134,7 @@
             android:layout_height="52dp"
             android:layout_weight="1"
             android:background="@drawable/bg_field"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/body"
             android:text="Start Date"
             android:textAllCaps="false"
             android:textColor="@color/text_primary" />
@@ -146,7 +146,7 @@
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:background="@drawable/bg_field"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/body"
             android:text="End Date"
             android:textAllCaps="false"
             android:textColor="@color/text_secondary" />
@@ -164,7 +164,7 @@
             android:layout_height="52dp"
             android:layout_weight="1"
             android:background="@drawable/bg_signout"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/body"
             android:text="Remove"
             android:textAllCaps="false"
             android:textColor="@color/danger" />
@@ -176,9 +176,9 @@
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:background="@drawable/btn_primary"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/body"
             android:text="Save Changes"
             android:textAllCaps="false"
-            android:textColor="@color/white" />
+            android:textColor="@color/text_primary" />
     </LinearLayout>
 </LinearLayout>

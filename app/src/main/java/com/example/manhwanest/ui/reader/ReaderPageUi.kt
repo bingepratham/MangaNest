@@ -73,7 +73,7 @@ internal fun PageErrorTile(pageNumber: Int, onRetry: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(AppColors.Bg)
             .clickable(onClick = onRetry)
             .semantics { contentDescription = "Page $pageNumber failed to load. Double tap to retry." },
         contentAlignment = Alignment.Center

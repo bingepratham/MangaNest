@@ -277,7 +277,7 @@ private fun BarIcon(action: BarAction, icon: Int) {
             .border(
                 1.dp,
                 when {
-                    action.danger -> Color(0xFFE5484D)
+                    action.danger -> AppColors.Danger
                     action.filled -> AppColors.Orange
                     else -> AppColors.Stroke
                 },
@@ -292,7 +292,7 @@ private fun BarIcon(action: BarAction, icon: Int) {
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = when {
-                action.danger -> Color(0xFFE5484D)
+                action.danger -> AppColors.Danger
                 action.filled -> AppColors.TextPrimary
                 else -> AppColors.TextSecondary
             }

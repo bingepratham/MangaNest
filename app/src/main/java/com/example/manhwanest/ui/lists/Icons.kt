@@ -41,7 +41,7 @@ internal fun CircleIconButton(description: String, onClick: () -> Unit, icon: @C
 }
 
 @Composable
-internal fun SortIcon(color: Color = Color.White) {
+internal fun SortIcon(color: Color = AppColors.TextPrimary) {
     Canvas(Modifier.size(20.dp)) {
         val w = size.width
         val sw = 2.dp.toPx()
@@ -52,7 +52,7 @@ internal fun SortIcon(color: Color = Color.White) {
 }
 
 @Composable
-internal fun GridViewIcon(color: Color = Color.White) {
+internal fun GridViewIcon(color: Color = AppColors.TextPrimary) {
     Canvas(Modifier.size(20.dp)) {
         val w = size.width
         val s = w * 0.32f
@@ -65,7 +65,7 @@ internal fun GridViewIcon(color: Color = Color.White) {
 }
 
 @Composable
-internal fun ListViewIcon(color: Color = Color.White) {
+internal fun ListViewIcon(color: Color = AppColors.TextPrimary) {
     Canvas(Modifier.size(20.dp)) {
         val w = size.width
         val sw = 2.2.dp.toPx()
@@ -98,7 +98,7 @@ internal fun DotsIcon() {
 
 /** Two sliders: the "Filters" icon. */
 @Composable
-internal fun FiltersIcon(color: Color = Color.White) {
+internal fun FiltersIcon(color: Color = AppColors.TextPrimary) {
     Canvas(Modifier.size(18.dp)) {
         val w = size.width
         val sw = 2.dp.toPx()
@@ -113,7 +113,7 @@ internal fun FiltersIcon(color: Color = Color.White) {
 @Composable
 internal fun AppSwitch(checked: Boolean, description: String, onChange: (Boolean) -> Unit) {
     val track by androidx.compose.animation.animateColorAsState(
-        if (checked) AppColors.Orange else Color(0xFF3A3A3A),
+        if (checked) AppColors.Orange else AppColors.Stroke,
         androidx.compose.animation.core.tween(160), label = "switchTrack"
     )
     val knob by androidx.compose.animation.core.animateFloatAsState(
@@ -134,7 +134,7 @@ internal fun AppSwitch(checked: Boolean, description: String, onChange: (Boolean
                 .offset(x = 18.dp * knob)
                 .size(20.dp)
                 .clip(CircleShape)
-                .background(Color.White)
+                .background(AppColors.TextPrimary)
         )
     }
 }

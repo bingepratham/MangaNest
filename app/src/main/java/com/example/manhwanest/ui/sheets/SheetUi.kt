@@ -572,7 +572,7 @@ private fun NestEggLoader() {
         val nestW = 74.dp.toPx()
         val nestH = 30.dp.toPx()
         drawArc(
-            Color(0xFF3A3A3A), 0f, 180f, false,
+            AppColors.Stroke, 0f, 180f, false,
             topLeft = Offset(cx - nestW / 2f, groundY - nestH / 2f - 2 * dp),
             size = Size(nestW, nestH),
             style = Stroke(5 * dp, cap = StrokeCap.Round)
@@ -593,7 +593,7 @@ private fun NestEggLoader() {
             size = Size(eggW, eggH)
         )
         drawOval(
-            Color.White.copy(alpha = 0.28f),
+            AppColors.TextPrimary.copy(alpha = 0.28f),
             topLeft = Offset(cx - eggW * 0.28f, bottom - eggH * 0.82f),
             size = Size(eggW * 0.22f, eggH * 0.26f)
         )

@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#000000"
+    android:background="@color/bg"
     android:gravity="center"
     android:minHeight="280dp"
     android:orientation="vertical"
@@ -13,9 +13,9 @@
         android:id="@+id/transFinished"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/white"
+        android:textColor="@color/text_primary"
         android:textSize="22sp"
-        android:fontFamily="sans-serif-black"
+        android:fontFamily="@font/display"
         android:gravity="center" />
 
     <TextView
@@ -30,7 +30,7 @@
         android:paddingVertical="14dp"
         android:textColor="@color/orange"
         android:textSize="16sp"
-        android:fontFamily="sans-serif-black" />
+        android:fontFamily="@font/display" />
 
     <TextView
         android:id="@+id/transEnd"

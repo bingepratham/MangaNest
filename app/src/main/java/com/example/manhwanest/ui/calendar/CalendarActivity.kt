@@ -44,7 +44,7 @@ class CalendarActivity : AppCompatActivity() {
         )
         super.onCreate(savedInstanceState)
         AiringCalendar.clear()   // fresh lists each time the page is opened
-        setContentView(ComposeView(this).apply { setContent { CalendarScreen() } })
+        setContentView(ComposeView(this).apply { setContent { com.example.manhwanest.ui.theme.MangaNestTheme { CalendarScreen() } } })
     }
 
     private fun open(mediaId: Int) {
@@ -96,14 +96,14 @@ class CalendarActivity : AppCompatActivity() {
         val title = if (monthly) format("MMMM yyyy", anchor)
         else "${format("d MMM", days.first())} \u2013 ${format("d MMM", days.last())}"
 
-        Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.Bg).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(AppColors.Surface)
                     .clickable { finish() }, contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_dl_back), "Back", tint = AppColors.TextPrimary)
                 }
                 Text("Calendar", Modifier.weight(1f).padding(start = 12.dp), color = AppColors.TextPrimary,
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Pill("Today", false) {
                     anchor = startOfDay(System.currentTimeMillis())
                     selected = anchor

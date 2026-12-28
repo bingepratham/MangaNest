@@ -85,7 +85,7 @@ class StreamCard(private val activity: Activity, private val onCancel: Runnable)
         if (view == null) {
             visible = MutableTransitionState(false)
             val compose = ComposeView(activity)
-            compose.setContent { Overlay() }
+            compose.setContent { com.example.manhwanest.ui.theme.MangaNestTheme { Overlay() } }
             activity.findViewById<ViewGroup>(android.R.id.content).addView(
                 compose,
                 ViewGroup.LayoutParams(

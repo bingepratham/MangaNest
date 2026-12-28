@@ -25,9 +25,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="My Library"
-                android:textColor="@color/white"
-                android:textSize="26sp"
-                android:fontFamily="sans-serif-black"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:fontFamily="@font/display"
                 android:letterSpacing="-0.02" />
 
             <TextView
@@ -44,7 +44,7 @@
             android:layout_height="40dp"
             android:padding="9dp"
             android:src="@drawable/ic_search"
-            android:tint="@color/white"
+            android:tint="@color/text_primary"
             android:contentDescription="Search"
             android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -54,7 +54,7 @@
             android:layout_height="40dp"
             android:padding="9dp"
             android:src="@drawable/ic_sort"
-            android:tint="@color/white"
+            android:tint="@color/text_primary"
             android:contentDescription="Sort"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
@@ -91,7 +91,7 @@
                     android:paddingVertical="9dp"
                     android:text="All"
                     android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <TextView
                     android:id="@+id/libTabManga"
@@ -104,7 +104,7 @@
                     android:paddingVertical="9dp"
                     android:text="Manga"
                     android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <TextView
                     android:id="@+id/libTabAnime"
@@ -116,7 +116,7 @@
                     android:paddingVertical="9dp"
                     android:text="Anime"
                     android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
             </LinearLayout>
 
             <LinearLayout
@@ -148,9 +148,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="--"
-                        android:textColor="@color/white"
+                        android:textColor="@color/text_primary"
                         android:textSize="28sp"
-                        android:fontFamily="sans-serif-black" />
+                        android:fontFamily="@font/display" />
 
                     <TextView
                         style="@style/Text.Caption"
@@ -181,9 +181,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="--"
-                        android:textColor="@color/white"
+                        android:textColor="@color/text_primary"
                         android:textSize="28sp"
-                        android:fontFamily="sans-serif-black" />
+                        android:fontFamily="@font/display" />
 
                     <TextView
                         style="@style/Text.Caption"

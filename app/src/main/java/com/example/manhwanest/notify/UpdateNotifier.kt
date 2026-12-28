@@ -57,7 +57,7 @@ object UpdateNotifier {
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setGroup(CHANNEL)
-            .setColor(0xFFFF6A00.toInt())
+            .setColor(com.example.manhwanest.ui.theme.AppArgb.ORANGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
         cover(context, item.cover)?.let { builder.setLargeIcon(it) }
 

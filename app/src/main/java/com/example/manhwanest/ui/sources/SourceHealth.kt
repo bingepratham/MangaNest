@@ -1,5 +1,6 @@
 package com.example.manhwanest.ui.sources
 
+import com.example.manhwanest.scrapers.AutoSearchMedia
 import android.app.Activity
 import android.content.Context
 import android.os.Handler
@@ -35,7 +36,7 @@ object SourceHealth {
     private class Stamped(val result: Result, val time: Long)
 
     private const val CACHE_MS = 10 * 60 * 1000L
-    private const val TIMEOUT_MS = 12_000L
+    private const val TIMEOUT_MS = 20_000L   // matching may try several titles
     private val cache = HashMap<String, Stamped>()         // main thread only
     private val main = Handler(Looper.getMainLooper())
 
@@ -43,9 +44,10 @@ object SourceHealth {
      * @param query the title the sources are searched with (blank = plain picker, no checks)
      */
     @JvmStatic
+    @JvmOverloads
     fun pick(
         activity: Activity, title: String, names: Array<String>, selected: String?,
-        anime: Boolean, query: String?, onPick: SheetPick
+        anime: Boolean, query: String?, onPick: SheetPick, media: AutoSearchMedia? = null
     ) {
         val q = query?.trim().orEmpty()
         val selectedIndex = names.indexOf(selected)
@@ -57,7 +59,7 @@ object SourceHealth {
         val live = Sheets.pickLive(activity, title, options, selectedIndex, onPick)
         names.forEachIndexed { i, name ->
             if (cached(anime, name, q) != null) return@forEachIndexed
-            check(activity, anime, name, q) { result -> live.set(i, optionFor(name, result)) }
+            check(activity, anime, name, q, media) { result -> live.set(i, optionFor(name, result)) }
         }
     }
 
@@ -83,7 +85,10 @@ object SourceHealth {
 
     // ---------------------------------------------------------------- the checks
 
-    private fun check(context: Context, anime: Boolean, name: String, query: String, done: (Result) -> Unit) {
+    private fun check(
+        context: Context, anime: Boolean, name: String, query: String,
+        media: AutoSearchMedia?, done: (Result) -> Unit
+    ) {
         var finished = false
         val finish: (Result) -> Unit = { r ->
             if (!finished) {
@@ -112,6 +117,25 @@ object SourceHealth {
                     }
                     if (parser == null) {
                         finish(Result(State.ERROR, "Unavailable"))
+                    } else if (anime && media != null) {
+                        // Ask exactly what loading the source would ask.
+                        ScraperBridge.findMatch(context, parser, media, object : ScraperCallback<ShowResponse?> {
+                            override fun onSuccess(value: ShowResponse?) {
+                                val problem = parser.showUserText
+                                finish(
+                                    when {
+                                        value != null -> Result(State.OK, "Found \u00B7 ${value.name.take(34)}")
+                                        // Parsers report a blocked or broken site as text, not an exception.
+                                        problem.contains("failed", ignoreCase = true) -> failure(problem)
+                                        else -> Result(State.NONE, "No match")
+                                    }
+                                )
+                            }
+
+                            override fun onError(error: Throwable) {
+                                finish(failure(error.message))
+                            }
+                        })
                     } else {
                         ScraperBridge.search(parser, query, object : ScraperCallback<List<ShowResponse>> {
                             override fun onSuccess(value: List<ShowResponse>) {

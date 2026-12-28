@@ -35,14 +35,14 @@ class BellBadge private constructor(private val badge: TextView) {
             val badge = TextView(context)
             badge.setTextColor(Color.WHITE)
             badge.textSize = 9f
-            badge.typeface = Typeface.DEFAULT_BOLD
+            badge.typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             badge.gravity = Gravity.CENTER
             badge.minWidth = (16 * density).toInt()
             badge.setPadding((4 * density).toInt(), 0, (4 * density).toInt(), 0)
             badge.background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 8 * density
-                setColor(0xFFFF6A00.toInt())
+                setColor(com.example.manhwanest.ui.theme.AppArgb.ORANGE)
                 setStroke((1.5f * density).toInt(), Color.BLACK)
             }
             badge.visibility = View.GONE

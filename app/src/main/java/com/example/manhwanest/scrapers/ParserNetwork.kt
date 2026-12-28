@@ -21,7 +21,7 @@ import kotlin.reflect.KClass
 /** Shared HTTP client used by migrated Kotlin source parsers. */
 object ParserNetwork {
     private val defaultHeaders = mapOf(
-        "User-Agent" to "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language" to "en-US,en;q=0.9"
     )
@@ -69,6 +69,8 @@ object ParserNetwork {
             .followRedirects(true)
             .followSslRedirects(true)
             .cache(cache)
+            .dns(PrivateDns.resolver(context.applicationContext))
+            .addInterceptor(CloudflareInterceptor(context, sessionCookieJar))
             .build()
         client = Requests(
             okHttpClient,

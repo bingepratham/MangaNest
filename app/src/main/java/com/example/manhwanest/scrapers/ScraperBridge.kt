@@ -31,6 +31,18 @@ object ScraperBridge {
         execute(callback) { parser.search(query) }
     }
 
+    /** What opening this source would pick: the saved match, else a fresh search. */
+    fun findMatch(
+        context: Context,
+        parser: BaseParser,
+        media: AutoSearchMedia,
+        callback: ScraperCallback<ShowResponse?>
+    ): Job = scope.launch {
+        execute(callback) {
+            parser.loadSavedShowResponse(context.applicationContext, media.id) ?: parser.findMatch(media)
+        }
+    }
+
     /** Saikou-style: saved match -> autoSearch -> loadEpisodes, in one cancellable job. */
     @JvmStatic
     fun loadEpisodesFromMedia(

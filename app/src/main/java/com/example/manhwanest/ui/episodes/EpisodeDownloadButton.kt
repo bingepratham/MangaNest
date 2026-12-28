@@ -92,7 +92,7 @@ internal fun EpisodeDownloadButton(mediaId: Int, episode: String, onDownload: ()
                 painterResource(R.drawable.ic_download),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
-                tint = if (state == null) Color(0xFF8A8A8A) else AppColors.Orange
+                tint = if (state == null) AppColors.TextMuted else AppColors.Orange
             )
         }
     }

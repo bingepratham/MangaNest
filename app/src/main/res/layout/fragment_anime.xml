@@ -26,9 +26,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Anime"
-                android:textColor="@color/white"
-                android:textSize="26sp"
-                android:fontFamily="sans-serif-black"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:fontFamily="@font/display"
                 android:letterSpacing="-0.02" />
 
             <TextView
@@ -45,7 +45,7 @@
             android:layout_height="40dp"
             android:padding="9dp"
             android:src="@drawable/ic_search"
-            android:tint="@color/white"
+            android:tint="@color/text_primary"
             android:contentDescription="Search"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>

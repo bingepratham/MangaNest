@@ -52,6 +52,20 @@ abstract class BaseParser {
             return response
         }
 
+        response = findMatch(mediaObj)
+
+        if (response != null) {
+            setUserText("Selected : ${response.name}")
+            saveShowResponse(context, mediaObj.id, response)
+        } else {
+            setUserText("No results found")
+        }
+
+        return response
+    }
+
+    /** The search behind [autoSearch], without saving anything. The source picker uses it too. */
+    suspend fun findMatch(mediaObj: AutoSearchMedia): ShowResponse? {
         val rawTitles = listOfNotNull(
             mediaObj.userPreferredName,
             mediaObj.nameRomaji
@@ -75,18 +89,10 @@ abstract class BaseParser {
         }
 
         if (searchResults.isNotEmpty()) {
-            response = findBestMatch(target = targetTitles, candidates = searchResults)
+            return findBestMatch(target = targetTitles, candidates = searchResults)
                 ?: searchResults.firstOrNull()
         }
-
-        if (response != null) {
-            setUserText("Selected : ${response.name}")
-            saveShowResponse(context, mediaObj.id, response)
-        } else {
-            setUserText("No results found")
-        }
-
-        return response
+        return null
     }
 
     /**

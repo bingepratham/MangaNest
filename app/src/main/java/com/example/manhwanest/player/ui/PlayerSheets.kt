@@ -329,7 +329,7 @@ object PlayerSheets {
             text = row.number
             gravity = Gravity.CENTER
             textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             maxLines = 1
             setTextColor(if (row.current) PlayerTheme.FLAME else PlayerTheme.ICE)
             background = GradientDrawable().apply {
@@ -342,7 +342,7 @@ object PlayerSheets {
         column.addView(TextView(activity).apply {
             text = row.title?.takeIf { it.isNotBlank() } ?: "Episode ${row.number}"
             textSize = 15f
-            typeface = if (row.current) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            typeface = if (row.current) com.example.manhwanest.ui.theme.AppFonts.bold else com.example.manhwanest.ui.theme.AppFonts.regular
             setTextColor(if (row.watched && !row.current) PlayerTheme.ICE_DIM else PlayerTheme.ICE)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -380,7 +380,7 @@ object PlayerSheets {
             container.addView(TextView(activity).apply {
                 text = trailing
                 textSize = 14f
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = com.example.manhwanest.ui.theme.AppFonts.bold
                 setTextColor(if (row.current) PlayerTheme.FLAME else PlayerTheme.ICE_DIM)
                 setPadding(activity.dp(10), 0, 0, 0)
             })

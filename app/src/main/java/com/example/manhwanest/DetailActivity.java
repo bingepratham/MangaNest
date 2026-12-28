@@ -451,6 +451,8 @@ public class DetailActivity extends AppCompatActivity {
         if (cover != null) {
             downloadCoverUrl = cover.optString("large");
             Glide.with(this).load(cover.optString("large")).into(coverImage);
+            com.example.manhwanest.history.HistoryStore.rememberCover(this,
+                    getIntent().getIntExtra("id", -1), cover.optString("large"));
         }
         String wide = null;
         if (!media.isNull("bannerImage")) {

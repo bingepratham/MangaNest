@@ -29,10 +29,10 @@ import androidx.core.view.WindowInsetsCompat
 
 /** MangaNest brand colours used by player UI. */
 object PlayerTheme {
-    val FLAME = 0xFFFF6A00.toInt()
-    val OBSIDIAN = 0xFF0A0A0A.toInt()
-    val CARBON = 0xFF1A1A1A.toInt()
-    val ICE = 0xFFF5F5F5.toInt()
+    val FLAME = com.example.manhwanest.ui.theme.AppArgb.ORANGE
+    val OBSIDIAN = com.example.manhwanest.ui.theme.AppArgb.NAV_BG
+    val CARBON = com.example.manhwanest.ui.theme.AppArgb.SURFACE_ALT
+    val ICE = com.example.manhwanest.ui.theme.AppArgb.TEXT_PRIMARY
     val ICE_DIM = 0xB3F5F5F5.toInt()
     val ICE_FAINT = 0x66F5F5F5
     val SURFACE = 0xF21A1A1A.toInt()
@@ -90,7 +90,7 @@ class PlayerSheet(private val activity: Activity, titleText: String) {
             text = titleText
             setTextColor(PlayerTheme.ICE)
             textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             maxLines = 1
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(activity).apply {
@@ -199,14 +199,14 @@ class PlayerSheet(private val activity: Activity, titleText: String) {
             text = if (selected) "✓" else ""
             gravity = Gravity.CENTER
             textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             setTextColor(PlayerTheme.FLAME)
         }, LinearLayout.LayoutParams(activity.dp(32), ViewGroup.LayoutParams.WRAP_CONTENT))
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         column.addView(TextView(activity).apply {
             text = title
             textSize = 15f
-            typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            typeface = if (selected) com.example.manhwanest.ui.theme.AppFonts.bold else com.example.manhwanest.ui.theme.AppFonts.regular
             setTextColor(PlayerTheme.ICE)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -225,7 +225,7 @@ class PlayerSheet(private val activity: Activity, titleText: String) {
             row.addView(TextView(activity).apply {
                 text = trailing
                 textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = com.example.manhwanest.ui.theme.AppFonts.bold
                 setTextColor(PlayerTheme.ICE_DIM)
                 setPadding(activity.dp(10), 0, 0, 0)
             })
@@ -245,7 +245,7 @@ class PlayerSheet(private val activity: Activity, titleText: String) {
         text = label.uppercase()
         textSize = 11f
         letterSpacing = 0.08f
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = com.example.manhwanest.ui.theme.AppFonts.bold
         setTextColor(PlayerTheme.ICE_FAINT)
         setPadding(0, activity.dp(18), 0, activity.dp(6))
     })
@@ -273,7 +273,7 @@ class PlayerSheet(private val activity: Activity, titleText: String) {
             contentDescription = label
             thumbTintList = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(PlayerTheme.FLAME, 0xFFB0B0B0.toInt()))
+                intArrayOf(PlayerTheme.FLAME, com.example.manhwanest.ui.theme.AppArgb.TEXT_SECONDARY))
             trackTintList = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                 intArrayOf(0x66FF6A00, 0x44FFFFFF))
@@ -358,7 +358,7 @@ class PlayerSheet(private val activity: Activity, titleText: String) {
 
     private fun styleChip(chip: TextView, option: String, selected: Boolean) {
         chip.text = if (selected) "✓  $option" else option
-        chip.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        chip.typeface = if (selected) com.example.manhwanest.ui.theme.AppFonts.bold else com.example.manhwanest.ui.theme.AppFonts.regular
         chip.setTextColor(if (selected) PlayerTheme.FLAME else PlayerTheme.ICE_DIM)
         chip.background = GradientDrawable().apply {
             cornerRadius = activity.dp(20).toFloat()
@@ -399,7 +399,7 @@ class PlayerSheet(private val activity: Activity, titleText: String) {
             val swatch = TextView(activity).apply {
                 gravity = Gravity.CENTER
                 textSize = 14f
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = com.example.manhwanest.ui.theme.AppFonts.bold
                 contentDescription = "$label option ${index + 1}"
                 setOnClickListener {
                     restyle(color)

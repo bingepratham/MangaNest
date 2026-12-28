@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private val Danger = Color(0xFFE5484D)
+private val Danger = AppColors.Danger
 
 private class PageEntry(
     val ref: String, val number: String, val name: String, val bytes: Long,
@@ -135,7 +135,7 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
         selected = if (id in selected) selected - id else selected + id
     }
 
-    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(AppColors.Bg).safeDrawingPadding()) {
         // Header
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
@@ -151,7 +151,7 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                 if (selected.isNotEmpty()) "${selected.size} selected" else card?.title ?: "Downloads",
                 Modifier.weight(1f),
                 color = AppColors.TextPrimary,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )

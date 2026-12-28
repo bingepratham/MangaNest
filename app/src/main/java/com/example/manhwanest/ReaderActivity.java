@@ -212,7 +212,7 @@ public class ReaderActivity extends AppCompatActivity {
         thinTrack = new android.widget.FrameLayout(this);
         thinTrack.setBackgroundColor(0x33FFFFFF);
         thinFill = new View(this);
-        thinFill.setBackgroundColor(0xFFFF6A00);
+        thinFill.setBackgroundColor(com.example.manhwanest.ui.theme.AppArgb.ORANGE);
         thinFill.setPivotX(0f);
         thinFill.setScaleX(0f);
         thinTrack.addView(thinFill, new android.widget.FrameLayout.LayoutParams(
@@ -976,5 +976,12 @@ public class ReaderActivity extends AppCompatActivity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        com.example.manhwanest.history.HistoryStore.recordManga(this, mediaId, mediaTitle, sourceName,
+                chapterList, currentChapter, totalChapters, knownProgress);
     }
 }

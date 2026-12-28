@@ -49,7 +49,7 @@ class PlayerErrorView(context: Context) : FrameLayout(context) {
             text = "!"
             gravity = Gravity.CENTER
             textSize = 22f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             setTextColor(PlayerTheme.FLAME)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             background = GradientDrawable().apply {
@@ -62,7 +62,7 @@ class PlayerErrorView(context: Context) : FrameLayout(context) {
         card.addView(TextView(context).apply {
             text = "Playback interrupted"
             textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             gravity = Gravity.CENTER
             setTextColor(PlayerTheme.ICE)
         }, LinearLayout.LayoutParams(
@@ -125,12 +125,12 @@ class PlayerErrorView(context: Context) : FrameLayout(context) {
             text = label
             gravity = Gravity.CENTER
             textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             maxLines = 1
             setTextColor(if (primary) Color.BLACK else PlayerTheme.ICE)
             background = StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_pressed),
-                    fill(if (primary) 0xFFE05F00.toInt() else PlayerTheme.ROW_PRESSED))
+                    fill(if (primary) com.example.manhwanest.ui.theme.AppArgb.ORANGE_PRESSED else PlayerTheme.ROW_PRESSED))
                 addState(intArrayOf(), fill(if (primary) PlayerTheme.FLAME else PlayerTheme.ROW_FILL))
             }
             contentDescription = label

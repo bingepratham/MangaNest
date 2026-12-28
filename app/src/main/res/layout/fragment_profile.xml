@@ -20,9 +20,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Profile"
-            android:textColor="@color/white"
-            android:textSize="26sp"
-            android:fontFamily="sans-serif-black"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
+            android:fontFamily="@font/display"
             android:letterSpacing="-0.02" />
 
         <ImageView
@@ -31,7 +31,7 @@
             android:layout_height="40dp"
             android:padding="9dp"
             android:src="@drawable/ic_settings"
-            android:tint="@color/white"
+            android:tint="@color/text_primary"
             android:contentDescription="AniList settings"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
@@ -81,7 +81,7 @@
                         android:background="@drawable/bg_badge_orange"
                         android:padding="7dp"
                         android:src="@drawable/ic_edit"
-                        android:tint="@color/white"
+                        android:tint="@color/text_primary"
                         android:contentDescription="Edit on AniList" />
                 </FrameLayout>
 
@@ -90,9 +90,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="20sp"
-                    android:fontFamily="sans-serif-black" />
+                    android:fontFamily="@font/display" />
 
                 <TextView
                     style="@style/Text.Caption"
@@ -126,9 +126,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="--"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary"
                             android:textSize="20sp"
-                            android:fontFamily="sans-serif-black" />
+                            android:fontFamily="@font/display" />
 
                         <TextView
                             style="@style/Text.Caption"
@@ -149,9 +149,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="--"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary"
                             android:textSize="20sp"
-                            android:fontFamily="sans-serif-black" />
+                            android:fontFamily="@font/display" />
 
                         <TextView
                             style="@style/Text.Caption"
@@ -172,9 +172,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="--"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary"
                             android:textSize="20sp"
-                            android:fontFamily="sans-serif-black" />
+                            android:fontFamily="@font/display" />
 
                         <TextView
                             style="@style/Text.Caption"
@@ -242,7 +242,7 @@
                 android:gravity="center"
                 android:textColor="@color/danger"
                 android:textSize="15sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/body" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

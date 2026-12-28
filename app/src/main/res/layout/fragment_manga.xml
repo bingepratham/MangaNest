@@ -25,9 +25,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Manga"
-                android:textColor="@color/white"
-                android:textSize="26sp"
-                android:fontFamily="sans-serif-black"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:fontFamily="@font/display"
                 android:letterSpacing="-0.02" />
 
             <TextView
@@ -44,7 +44,7 @@
             android:layout_height="40dp"
             android:padding="9dp"
             android:src="@drawable/ic_search"
-            android:tint="@color/white"
+            android:tint="@color/text_primary"
             android:contentDescription="Search"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
@@ -81,7 +81,7 @@
                     android:paddingVertical="9dp"
                     android:text="All"
                     android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <TextView
                     android:id="@+id/typeManhwa"
@@ -94,7 +94,7 @@
                     android:paddingVertical="9dp"
                     android:text="Manhwa"
                     android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <TextView
                     android:id="@+id/typeManga"
@@ -107,7 +107,7 @@
                     android:paddingVertical="9dp"
                     android:text="Manga"
                     android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
 
                 <TextView
                     android:id="@+id/typeManhua"
@@ -119,7 +119,7 @@
                     android:paddingVertical="9dp"
                     android:text="Manhua"
                     android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/body" />
             </LinearLayout>
 
             <androidx.viewpager2.widget.ViewPager2
