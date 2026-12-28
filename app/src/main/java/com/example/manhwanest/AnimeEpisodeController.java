@@ -268,6 +268,63 @@ public final class AnimeEpisodeController {
         host.clear();
     }
 
+    private final java.util.Set<String> triedSources = new java.util.HashSet<>();
+    private String fallbackFrom;
+
+    private boolean tryNextSource(String failed) {
+        triedSources.add(failed);
+        for (int i = 0; i < entries.size(); i++) {
+            String name = entries.get(i).getDisplayName();
+            if (triedSources.contains(name)) continue;
+            if (fallbackFrom == null) fallbackFrom = failed;
+            switchTo(name);
+            return true;
+        }
+        return false;
+    }
+
+    /** Nothing worked: go back to the chosen source and offer a retry. */
+    private void restoreOriginalSource() {
+        String original = fallbackFrom;
+        fallbackFrom = null;
+        triedSources.clear();
+        cancelEpisodeJob();
+        selectedSource = original;
+        sourceName.setText(original);
+        parser = null;
+        loaded = true;
+        showMessage(activity.getString(R.string.no_episodes_anywhere), () -> {
+            loaded = false;
+            load();
+        });
+    }
+
+    private void switchTo(String name) {
+        cancelEpisodeJob();
+        selectedSource = name;
+        sourceName.setText(name);
+        parser = null;
+        selectedShow = null;
+        episodes.clear();
+        loaded = false;
+        host.clear();
+        currentRangeStart = 0;
+        load();
+    }
+
+    private boolean exactTitle(String found) {
+        String wanted = plain(found);
+        if (wanted.isEmpty()) return false;
+        if (wanted.equals(plain(preferredTitle)) || wanted.equals(plain(romajiTitle))) return true;
+        for (String synonym : synonymTitles) if (wanted.equals(plain(synonym))) return true;
+        return false;
+    }
+
+    private static String plain(String value) {
+        return value == null ? "" : value.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+    }
+
     public void load() {
         if (disposed || loading) return;
         if (DOWNLOADS.equals(selectedSource)) {
@@ -313,12 +370,30 @@ public final class AnimeEpisodeController {
                 new ScraperCallback<EpisodeLoadResult>() {
                     @Override public void onSuccess(EpisodeLoadResult result) {
                         if (disposed || !source.equals(selectedSource)) return;
+                        boolean usable = result.getShow() != null && !result.getEpisodes().isEmpty()
+                                && (fallbackFrom == null || exactTitle(result.getShow().getName()));
+                        if (!usable && tryNextSource(source)) return;
+                        if (usable && fallbackFrom != null) {
+                            Feedback.info(activity, activity.getString(
+                                    R.string.switched_source, fallbackFrom, source));
+                        } else if (!usable && fallbackFrom != null) {
+                            restoreOriginalSource();
+                            return;
+                        }
+                        fallbackFrom = null;
+                        triedSources.clear();
                         episodeCache.put(source, result);
                         applyLoadResult(result);
                     }
 
                     @Override public void onError(Throwable error) {
                         if (disposed || !source.equals(selectedSource)) return;
+                        if (tryNextSource(source)) return;
+                        if (fallbackFrom != null) {
+                            restoreOriginalSource();
+                            return;
+                        }
+                        triedSources.clear();
                         loading = false;
                         showLoading(false);
                         loaded = true;
@@ -881,6 +956,8 @@ public final class AnimeEpisodeController {
         names[entries.size()] = DOWNLOADS;
         SourceHealth.pick(activity, activity.getString(R.string.select_anime_source), names, selectedSource, true, searchTitle,
                 which -> {
+                    fallbackFrom = null;
+                    triedSources.clear();
                     cancelEpisodeJob();
                     selectedSource = names[which];
                     sourceName.setText(selectedSource);

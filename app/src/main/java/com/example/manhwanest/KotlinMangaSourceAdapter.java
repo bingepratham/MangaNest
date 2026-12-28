@@ -24,6 +24,13 @@ public final class KotlinMangaSourceAdapter implements Source {
     private final Context context;
     private final String sourceName;
     private final BaseMangaParser parser;
+    private boolean exactOnly;
+
+    /** For automatic fallback: accept a result only when its title matches exactly. */
+    public KotlinMangaSourceAdapter requireExactTitle() {
+        exactOnly = true;
+        return this;
+    }
 
     public KotlinMangaSourceAdapter(Context context, String sourceName) {
         this.context = context.getApplicationContext();
@@ -49,6 +56,11 @@ public final class KotlinMangaSourceAdapter implements Source {
                     return;
                 }
                 ShowResponse match = bestMatch(results, title);
+                if (exactOnly && (normalize(title).isEmpty()
+                        || !normalize(match.getName()).equals(normalize(title)))) {
+                    callback.onError("No exact match on " + sourceName + ".");
+                    return;
+                }
                 ScraperBridge.loadChapters(parser, match.getLink(), match.getExtra(),
                         new ScraperCallback<List<MangaChapter>>() {
                             @Override public void onSuccess(List<MangaChapter> migrated) {

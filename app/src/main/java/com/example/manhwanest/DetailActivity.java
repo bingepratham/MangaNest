@@ -727,6 +727,10 @@ public class DetailActivity extends AppCompatActivity {
         source.getChapters(searchTitle, new Source.ChapterCallback() {
             @Override
             public void onSuccess(List<Chapter> chapters) {
+                if (chapters.isEmpty()) {
+                    tryFallbackSource(selectedSource, 0, getString(R.string.no_chapters_anywhere));
+                    return;
+                }
                 cachedChapters = chapters;
                 positionRangeOnProgress(chapters);
                 updateTrackingUI(); // Continue label can now name the real next chapter
@@ -736,11 +740,46 @@ public class DetailActivity extends AppCompatActivity {
 
             @Override
             public void onError(String error) {
-                hideLoader();
-                Feedback.error(DetailActivity.this, ErrorMessages.friendlyOrSelf(error),
-                        getString(R.string.retry), DetailActivity.this::loadChaptersFromSource);
+                tryFallbackSource(selectedSource, 0, ErrorMessages.friendlyOrSelf(error));
             }
         });
+    }
+
+    /** Sources safe to try unprompted; they all report the matched title. */
+    private static final String[] FALLBACKS = {"WeebCentral", "MangaRead", "MangaK"};
+
+    private void tryFallbackSource(String failed, int index, String firstError) {
+        // the person switched source or left while we were waiting
+        if (isFinishing() || isDestroyed() || !failed.equals(selectedSource)) return;
+        while (index < FALLBACKS.length && FALLBACKS[index].equals(failed)) index++;
+        if (index >= FALLBACKS.length) {
+            hideLoader();
+            Feedback.error(this, firstError, getString(R.string.retry), this::loadChaptersFromSource);
+            return;
+        }
+        final String candidate = FALLBACKS[index];
+        final int next = index + 1;
+        new KotlinMangaSourceAdapter(this, candidate).requireExactTitle()
+                .getChapters(searchTitle, new Source.ChapterCallback() {
+                    @Override
+                    public void onSuccess(List<Chapter> chapters) {
+                        if (isFinishing() || isDestroyed() || !failed.equals(selectedSource)) return;
+                        selectedSource = candidate;   // this visit only; the default is unchanged
+                        sourceName.setText(candidate);
+                        cachedChapters = chapters;
+                        positionRangeOnProgress(chapters);
+                        updateTrackingUI();
+                        hideLoader();
+                        renderChapters(chapters);
+                        Feedback.info(DetailActivity.this,
+                                getString(R.string.switched_source, failed, candidate));
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        tryFallbackSource(failed, next, firstError);
+                    }
+                });
     }
 
     /** Open on the 50-chapter range that contains where the user is up to. */

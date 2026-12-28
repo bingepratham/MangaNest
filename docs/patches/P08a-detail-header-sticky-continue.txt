@@ -1,1 +1,0 @@
-P08a - Detail: collapsing header (parallax banner + title bar) and sticky Continue pill (requires P00-P07)

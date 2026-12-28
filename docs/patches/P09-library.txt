@@ -1,9 +1,0 @@
-P09 - Library depth + skeletons (requires P00-P08c)
-New:  data/LibraryModels.kt           LibraryEntry + parser (all statuses in one request per type)
-      ui/library/LibraryHost.kt, LibraryUi.kt   the Library tab in Compose
-      ScrollsToTop.java               tabs that scroll themselves on re-tap
-Edit: LibraryFragment.java            now a thin host (replaces the old view-based fragment)
-      AniListApi.java                 fetchFullLibrary (+ nextAiringEpisode for anime)
-      ui/nav/PullToRefresh.kt         overload for Compose pages
-      MainActivity.java               re-tap uses ScrollsToTop when available
-The old fragment_library.xml, LibraryCardAdapter and item_library_* layouts are no longer used.

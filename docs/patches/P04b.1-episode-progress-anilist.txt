@@ -1,1 +1,0 @@
-P04b.1 - progress bar on every episode; Mark watched/unwatched now syncs to AniList with Undo (requires P04b)

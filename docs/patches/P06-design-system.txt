@@ -1,5 +1,0 @@
-P06 - Design system migration (requires P00-P05)
-- Downloads screen rebuilt in Compose (grouped by title, selection, delete with confirm card)
-- colors.xml / Color.kt: text_muted lifted (#6E6E6E -> #8C8C8C) for small-text contrast;
-  new tokens text_soft, divider, danger; hardcoded hex values in layouts/drawables now use tokens
-- ProfileFragment divider uses the surface_alt token

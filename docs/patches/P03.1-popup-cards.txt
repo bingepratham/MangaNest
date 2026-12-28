@@ -1,2 +1,0 @@
-P03.1 - Pickers/confirms/inputs are centered popup cards instead of bottom sheets (requires P03)
-Replaces ui/sheets/SheetUi.kt only. Java call sites (Sheets.pick/confirm/alert/input) are unchanged.

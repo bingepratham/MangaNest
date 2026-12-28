@@ -1,1 +1,0 @@
-P03.4 - own loading card (nest + bouncing egg) replaces 'Building the order' dialog; popup cards lift above the keyboard instead of stretching (requires P03, P03.1)

@@ -1,6 +1,0 @@
-P04b - Anime episode list (requires P00-P04.1)
-New:  ui/episodes/EpisodeListHost.kt, EpisodeListUi.kt   Compose episode list (cards with thumbnail, progress, synopsis)
-      ui/lists/ListParts.kt                              pieces shared with the manga chapter list
-      ui/components/GlideImage.kt                        Glide image for Compose
-Edit: ui/chapters/ChapterListUi.kt                        now uses the shared pieces (no visual change)
-      AnimeEpisodeController.java                         drives the Compose list; DetailActivity is untouched

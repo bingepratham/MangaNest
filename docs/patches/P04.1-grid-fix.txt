@@ -1,1 +1,0 @@
-P04.1 - chapter grid always 4 equal columns (requires P04)

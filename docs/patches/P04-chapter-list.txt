@@ -1,6 +1,0 @@
-P04 - Chapter list upgrade (requires P00-P03)
-New:  ui/chapters/ChapterListHost.kt, ChapterListUi.kt   Compose chapter section (toolbar, ranges, list/grid)
-      download/DownloadTracker.kt                         live queued/progress state for the rings
-Edit: DetailActivity.java (manga Read tab uses the Compose list; bulk download; mark-read with Undo)
-      download/MangaDownloadService.kt (reports queued/progress to DownloadTracker)
-Anime episode list is untouched (still the old views).

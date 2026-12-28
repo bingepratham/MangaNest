@@ -1,6 +1,0 @@
-P00 - Compose foundation
-- Adds Compose (BOM 2025.06.00, Material3, animation) next to the existing View UI.
-- Adds MangaNestTheme (same palette as colors.xml), spacing/radius tokens, type scale.
-- Adds ShimmerProvider / Modifier.shimmer / ShimmerBox used by skeletons (P01).
-Nothing visible changes yet. If the Compose BOM version cannot be resolved,
-bump composeBom in gradle/libs.versions.toml to the newest one available.

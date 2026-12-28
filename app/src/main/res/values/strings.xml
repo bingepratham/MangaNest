@@ -382,4 +382,7 @@
     <string name="p6_your_reading_and_watching_lists_come_fro">Your reading and watching lists come from your AniList account.</string>
     <string name="p6_log_in_with_anilist">Log in with AniList</string>
     <string name="a11y_play_trailer">Play trailer</string>
+    <string name="switched_source">%1$s didn\'t work, showing %2$s</string>
+    <string name="no_chapters_anywhere">No chapters found on the sources tried.</string>
+    <string name="no_episodes_anywhere">No episodes found on the sources tried.</string>
 </resources>

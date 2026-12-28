@@ -610,7 +610,7 @@ public class ReaderActivity extends AppCompatActivity {
         if (token == null) return; // not logged in: nothing to sync
 
         int n = parseNumber(chapterList.get(chapterIdx).getNumber(), chapterIdx + 1);
-        if (totalChapters > 0 && n >= totalChapters) n = totalChapters - 1;
+        if (totalChapters > 0 && n > totalChapters) n = totalChapters;
         final int number = n;
 
         // already at or past this chapter (e.g. re-reading): nothing to update, never go backwards
@@ -629,7 +629,9 @@ public class ReaderActivity extends AppCompatActivity {
         PENDING_PROGRESS.put(mediaId, number);
 
         final Context app = getApplicationContext();
-        AniListApi.saveToList(app, token, mediaId, number, "CURRENT", new AniListApi.ApiCallback() {
+        // AniList only has a total for finished series, so reaching it completes the title
+        final String status = totalChapters > 0 && number >= totalChapters ? "COMPLETED" : "CURRENT";
+        AniListApi.saveToList(app, token, mediaId, number, status, new AniListApi.ApiCallback() {
             @Override
             public void onSuccess(JSONObject response) {
                 savingChapters.remove(chapterIdx);

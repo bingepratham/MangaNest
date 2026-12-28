@@ -1,9 +1,0 @@
-P07 - Navigation and state (requires P00-P06)
-New:  data/AniListCache.kt   memory + disk cache for public AniList queries (15 min fresh, 7 days max)
-      data/Freshness.kt      "lists may have changed" counter, so tabs reload only when needed
-      ui/nav/PullToRefresh.kt, ui/nav/NavScroll.kt
-Edit: AniListApi.java (cache policies), MainActivity.java (re-tap = scroll to top),
-      Home/Manga/Anime/Library/Profile fragments (pull-to-refresh, no reload on every resume),
-      DetailActivity / ReaderActivity / AnimePlayerActivity (tell the tabs something may have changed),
-      app/build.gradle.kts (+ swiperefreshlayout)
-Note: ViewModels were not added; the cache gives the same benefit (instant tabs, survives rotation).

@@ -1,7 +1,0 @@
-P02 - Snackbar/feedback system (requires P00, P01)
-New:  ui/feedback/Feedback.kt, FeedbackLayer.kt, FeedbackModels.kt
-Edit: ui/theme/Color.kt (Success, Danger), ui/state/ErrorMessages.kt (friendlyOrSelf)
-      DetailActivity, ReaderActivity, LibraryFragment, EntityActivity, AnimeEpisodeController,
-      HomeFragment, ProfileFragment, Links, LoginActivity  (Toast -> Feedback)
-Left as Toast on purpose: DownloadLibraryActivity (plain Activity, migrated in P06),
-      AnimePlayerActivity, "Invalid ID" / "No chapters to read" (screen closes right after).
