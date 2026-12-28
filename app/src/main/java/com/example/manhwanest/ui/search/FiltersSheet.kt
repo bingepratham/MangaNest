@@ -2,6 +2,8 @@
 
 package com.example.manhwanest.ui.search
 
+import com.example.manhwanest.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -59,33 +61,33 @@ internal fun FiltersContent(host: SearchHost, close: (() -> Unit) -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Filters", modifier = Modifier.weight(1f),
+                stringResource(R.string.filter_title), modifier = Modifier.weight(1f),
                 color = AppColors.TextPrimary, style = MaterialTheme.typography.titleMedium
             )
             TextButton(onClick = { format = null; status = null; period = null; genre = null }) {
-                Text("Reset", color = AppColors.Orange, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.filter_reset), color = AppColors.Orange, fontWeight = FontWeight.Bold)
             }
         }
 
         if (type != null) {
-            Section("Format")
+            Section(stringResource(R.string.filter_format))
             Choices(formats, format) { format = it }
         } else {
             Text(
-                "Pick Manga or Anime to filter by format.",
+                stringResource(R.string.filter_pick_type),
                 modifier = Modifier.padding(top = 6.dp),
                 color = AppColors.TextMuted,
                 style = MaterialTheme.typography.labelMedium
             )
         }
 
-        Section("Status")
+        Section(stringResource(R.string.filter_status))
         Choices(Statuses, status) { status = it }
 
-        Section("Year")
+        Section(stringResource(R.string.filter_year))
         Choices(periodChoices(), period) { period = it }
 
-        Section("Genre")
+        Section(stringResource(R.string.filter_genre))
         if (genres.isEmpty()) {
             Text("Loading genres\u2026", color = AppColors.TextMuted, style = MaterialTheme.typography.labelMedium)
         } else {
@@ -104,7 +106,7 @@ internal fun FiltersContent(host: SearchHost, close: (() -> Unit) -> Unit) {
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange, contentColor = AppColors.TextPrimary)
-        ) { Text("Show results", fontWeight = FontWeight.Black, fontSize = 16.sp) }
+        ) { Text(stringResource(R.string.filter_show), fontWeight = FontWeight.Black, fontSize = 16.sp) }
     }
 }
 

@@ -34,7 +34,7 @@ object Subscription {
     private val notifying = Mutex()
 
     suspend fun perform(app: Context, force: Boolean) = performing.withLock {
-        val token = app.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null)
+        val token = com.example.manhwanest.TokenStore.get(app)
         if (token.isNullOrBlank()) return@withLock
         UpdateNotifier.ensureChannel(app)
         // Before refreshing, so an episode that just aired is not overwritten by the next one.

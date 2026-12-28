@@ -259,7 +259,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
                             : "Episode " + episode + " marked complete");
                 }
                 @Override public void onSignInNeeded() {
-                    showStatusPill(StatusPillView.KIND_WARNING, "Sign in to AniList to sync progress");
+                    showStatusPill(StatusPillView.KIND_WARNING, getString(R.string.p5_sign_in_to_anilist_to_sync_progress));
                 }
             });
         }
@@ -290,7 +290,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         }
 
         if (video == null || video.getFile() == null || video.getFile().getUrl() == null) {
-            Toast.makeText(this, "Invalid video URL.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.p5_invalid_video_url), Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -357,14 +357,14 @@ public final class AnimePlayerActivity extends AppCompatActivity {
                 R.drawable.ic_pl_settings, R.drawable.ic_pl_pip
         };
         String[] actionDescriptions = {
-                "Source", "Server", "Subtitles", "Audio", "Quality", "Playback speed",
+                "Source", "Server", "Subtitles", "Audio", "Quality", getString(R.string.p5_playback_speed),
                 "Settings", "Picture in picture"
         };
         View.OnClickListener[] actionListeners = {
                 v -> showSourcePicker(),
                 v -> showServerPicker(),
                 v -> showTrackPicker(C.TRACK_TYPE_TEXT, "Subtitles", true),
-                v -> showTrackPicker(C.TRACK_TYPE_AUDIO, "Audio tracks", false),
+                v -> showTrackPicker(C.TRACK_TYPE_AUDIO, getString(R.string.p5_audio_tracks), false),
                 v -> showQualityPicker(),
                 v -> showSpeedSheet(),
                 v -> showSettingsSheet(),
@@ -388,7 +388,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         playbackActionsLayout = playbackActions;
         playbackActions.setOrientation(LinearLayout.HORIZONTAL);
         playbackActions.setGravity(Gravity.END);
-        muteButton = makeIconButton(R.drawable.ic_pl_volume_up, "Mute");
+        muteButton = makeIconButton(R.drawable.ic_pl_volume_up, getString(R.string.p5_mute));
         muteButton.setOnClickListener(v -> toggleMute());
         muteButton.setOnLongClickListener(v -> { showVolumeDialog(); return true; });
         playbackActions.addView(muteButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
@@ -428,7 +428,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         autoSkipParams.leftMargin = dp(4);
         // Auto-skip now lives in the Settings sheet.
 
-        lockButton = makeIconButton(R.drawable.ic_pl_lock, "Lock controls");
+        lockButton = makeIconButton(R.drawable.ic_pl_lock, getString(R.string.p5_lock_controls));
         lockButton.setOnClickListener(v -> lockPlayerControls());
         LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(dp(44), dp(44));
         lockParams.leftMargin = dp(4);
@@ -455,7 +455,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
                 Gravity.CENTER);
         root.addView(gestureOverlay, gestureOverlayParams);
 
-        unlockButton = makeIconButton(R.drawable.ic_pl_unlock, "Unlock controls");
+        unlockButton = makeIconButton(R.drawable.ic_pl_unlock, getString(R.string.p5_unlock_controls));
         unlockButton.setBackground(circleBackground(0x99000000, 0xCC000000));
         unlockButton.setVisibility(View.GONE);
         unlockButton.setOnClickListener(v -> unlockPlayerControls());
@@ -464,7 +464,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         root.addView(unlockButton, unlockParams);
 
         skipButton = new Button(this);
-        skipButton.setText("Skip");
+        skipButton.setText(getString(R.string.p5_skip));
         skipButton.setAllCaps(false);
         skipButton.setTextSize(14);
         skipButton.setTextColor(new android.content.res.ColorStateList(
@@ -543,7 +543,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         });
         root.addView(pausedInfoOverlay, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        playerView.setContentDescription("Video player");
+        playerView.setContentDescription(getString(R.string.p5_video_player));
 
         GestureDetector gestures = new GestureDetector(this,
                 new GestureDetector.SimpleOnGestureListener() {
@@ -765,7 +765,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         ring.setMax(1000);
         card.addView(ring);
         android.widget.TextView label = new android.widget.TextView(this);
-        label.setText("Next episode\nTap to cancel");
+        label.setText(getString(R.string.p5_next_episode_tap_to_cancel));
         label.setTextColor(android.graphics.Color.WHITE);
         label.setPadding(dp(12), 0, 0, 0);
         card.addView(label);
@@ -805,7 +805,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         nextEpisodeLoading = true;
         if (autoNextButton != null) {
             autoNextButton.setEnabled(false);
-            autoNextButton.setText("Loading next…");
+            autoNextButton.setText(getString(R.string.p5_loading_next));
         }
         sourceManager.loadNextEpisode(new ScraperCallback<PlayerSourceResolution>() {
             @Override public void onSuccess(PlayerSourceResolution result) {
@@ -834,7 +834,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         if (muteButton == null) return;
         boolean muted = volume <= 0.001f;
         muteButton.setImageResource(muted ? R.drawable.ic_pl_volume_off : R.drawable.ic_pl_volume_up);
-        muteButton.setContentDescription(muted ? "Unmute" : "Mute");
+        muteButton.setContentDescription(muted ? getString(R.string.p5_unmute) : getString(R.string.p5_mute));
     }
 
     private void toggleMute() {
@@ -869,9 +869,9 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         slider.setProgress(Math.round(playerEngine.volume() * 100f));
         content.addView(slider);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Player volume")
+                .setTitle(getString(R.string.p5_player_volume))
                 .setView(content)
-                .setPositiveButton("Done", null)
+                .setPositiveButton(getString(R.string.p5_done), null)
                 .create();
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -1023,7 +1023,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         List<PlayerSheets.Choice> choices = new ArrayList<>();
         if (!options.isEmpty()) {
             boolean manual = playerEngine.hasTrackOverride(C.TRACK_TYPE_VIDEO);
-            choices.add(new PlayerSheets.Choice("Auto", "Adaptive quality", !manual, () -> {
+            choices.add(new PlayerSheets.Choice("Auto", getString(R.string.p5_adaptive_quality), !manual, () -> {
                 if (playerEngine != null) playerEngine.clearTrackOverride(C.TRACK_TYPE_VIDEO);
             }));
             for (PlayerTrackOption option : options) {
@@ -1042,7 +1042,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         }
         beginSheet();
         activeSheet = PlayerSheets.showChoices(this, "Quality", choices,
-                "This stream does not expose selectable quality levels.", null, null);
+                getString(R.string.p5_this_stream_does_not_expose_selectable_q), null, null);
     }
 
     private void showSpeedSheet() {
@@ -1059,7 +1059,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
             }));
         }
         beginSheet();
-        activeSheet = PlayerSheets.showChoices(this, "Playback speed", choices, null, null, null);
+        activeSheet = PlayerSheets.showChoices(this, getString(R.string.p5_playback_speed), choices, null, null, null);
     }
 
     private String formatBitrate(int bitsPerSecond) {
@@ -1215,7 +1215,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
 
     private void updateAutoSkipButton() {
         if (autoSkipButton != null) {
-            autoSkipButton.setText(autoSkipEnabled ? "Auto-skip: ON" : "Auto-skip: OFF");
+            autoSkipButton.setText(autoSkipEnabled ? getString(R.string.p5_auto_skip_on) : getString(R.string.p5_auto_skip_off));
         }
     }
 
@@ -1264,11 +1264,11 @@ public final class AnimePlayerActivity extends AppCompatActivity {
             String type = match.getType() == null ? "" : match.getType().trim().toLowerCase(java.util.Locale.ROOT);
             String label;
             if (type.contains("opening") || type.equals("op") || type.contains("mixed opening")) {
-                label = "Skip Intro";
+                label = getString(R.string.p5_skip_intro);
             } else if (type.contains("ending") || type.equals("ed") || type.contains("mixed ending")) {
-                label = "Skip Outro";
+                label = getString(R.string.p5_skip_outro);
             } else if (type.contains("recap")) {
-                label = "Skip Recap";
+                label = getString(R.string.p5_skip_recap);
             } else {
                 label = "Skip " + match.getType();
             }
@@ -1433,7 +1433,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
             @Override public void openSubtitleAppearance() { showSubtitleAppearance(); }
             @Override public boolean trackingAvailable() { return aniListTracker != null; }
             @Override public boolean signedIn() {
-                String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+                String token = com.example.manhwanest.TokenStore.get(AnimePlayerActivity.this);
                 return token != null && !token.trim().isEmpty();
             }
             @Override public boolean tracking() { return aniListTracker != null && aniListTracker.isTrackingEnabled(); }
@@ -1532,7 +1532,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         awaitingStartDecision = true;
         if (controls != null) controls.hideImmediately();
         boolean continuing = prompt == AniListPlaybackTracker.PROMPT_CONTINUE;
-        String title = continuing ? "Continue watching?" : "Start watching?";
+        String title = continuing ? getString(R.string.p5_continue_watching) : getString(R.string.p5_start_watching);
         String message = continuing
                 ? showTitle + " is " + aniListTracker.entryStatusLabel()
                         + " on your AniList. Set it back to Watching and keep your progress?"
@@ -1665,7 +1665,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
 
     private void showSourceSheet() {
         if (sourceManager == null) {
-            showInfoSheet("Source", "Source switching isn't available for this stream.");
+            showInfoSheet("Source", getString(R.string.p5_source_switching_isn_t_available_for_thi));
             return;
         }
         beginSheet();
@@ -1674,7 +1674,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
 
     private void showServerSheet() {
         if (sourceManager == null) {
-            showInfoSheet("Server", "Server switching isn't available for this stream.");
+            showInfoSheet("Server", getString(R.string.p5_server_switching_isn_t_available_for_thi));
             return;
         }
         beginSheet();
@@ -1738,7 +1738,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
 
     private void showEpisodePanel() {
         if (sourceManager == null) {
-            showInfoSheet("Episodes", "The episode list isn't available for this stream.");
+            showInfoSheet("Episodes", getString(R.string.p5_the_episode_list_isn_t_available_for_thi));
             return;
         }
         sourceManager.loadEpisodeList(new ScraperCallback<EpisodeList>() {
@@ -1746,7 +1746,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 List<Episode> episodes = list.getEpisodes();
                 if (episodes.isEmpty()) {
-                    showInfoSheet("Episodes", "No episodes were found for this show.");
+                    showInfoSheet("Episodes", getString(R.string.p5_no_episodes_were_found_for_this_show));
                     return;
                 }
                 List<PlayerSheets.EpisodeRow> rows = new ArrayList<>();
@@ -1770,7 +1770,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
     private void chooseEpisode(Episode episode, PlayerSheets.Done done) {
         if (nextEpisodeLoading || player == null || sourceManager == null
                 || isFinishing() || isDestroyed()) {
-            done.finished("Please wait for the current episode change to finish.");
+            done.finished(getString(R.string.p5_please_wait_for_the_current_episode_chan));
             return;
         }
         nextEpisodeLoading = true;

@@ -18,12 +18,12 @@
 
         <ImageView
             android:id="@+id/btnEntityBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:padding="10dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:src="@drawable/ic_arrow_back"
             android:tint="@color/text_primary"
-            android:contentDescription="Back"
+            android:contentDescription="@string/back"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
@@ -50,6 +50,7 @@
                 app:cardBackgroundColor="@color/surface">
 
                 <ImageView
+android:importantForAccessibility="no"
                     android:id="@+id/entityImage"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -127,7 +128,7 @@
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="6dp"
                     android:paddingVertical="4dp"
-                    android:text="Read more"
+                    android:text="@string/read_more"
                     android:textColor="@color/orange"
                     android:textSize="13sp"
                     android:fontFamily="@font/body"

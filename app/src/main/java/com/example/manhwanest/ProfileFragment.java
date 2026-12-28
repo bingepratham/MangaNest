@@ -70,30 +70,30 @@ public class ProfileFragment extends Fragment {
         ViewGroup prefs = v.findViewById(R.id.cardPrefs);
         ViewGroup about = v.findViewById(R.id.cardAbout);
 
-        addRow(account, R.drawable.ic_profile, "Personal Information", "Name, email, and profile details",
+        addRow(account, R.drawable.ic_profile, getString(R.string.p5_personal_information), getString(R.string.p5_name_email_and_profile_details),
                 () -> Links.open(c, userName != null ? Links.anilistProfile(userName) : Links.ANILIST_SETTINGS));
-        addRow(account, R.drawable.ic_shield, "Account & Security", "Password, linked accounts, security",
+        addRow(account, R.drawable.ic_shield, getString(R.string.p5_account_security), getString(R.string.p5_password_linked_accounts_security),
                 () -> Links.open(c, Links.ANILIST_ACCOUNT));
 
-        addRow(prefs, R.drawable.ic_download, "Downloads", "Manage offline manga chapters and anime episodes",
+        addRow(prefs, R.drawable.ic_download, "Downloads", getString(R.string.p5_manage_offline_manga_chapters_and_anime_),
                 () -> startActivity(new Intent(c, DownloadLibraryActivity.class)));
-        addRow(prefs, R.drawable.ic_dl_retry, "History", "Continue watching and reading",
+        addRow(prefs, R.drawable.ic_dl_retry, "History", getString(R.string.p5_continue_watching_and_reading),
                 () -> startActivity(new Intent(c, com.example.manhwanest.history.HistoryActivity.class)));
-        addRow(prefs, R.drawable.ic_bell, "Notifications", "Updates and alerts",
+        addRow(prefs, R.drawable.ic_bell, "Notifications", getString(R.string.p5_updates_and_alerts),
                 () -> Links.open(c, Links.ANILIST_NOTIFICATIONS));
-        addRow(prefs, R.drawable.ic_palette, "Appearance", "Dark theme with orange accent",
+        addRow(prefs, R.drawable.ic_palette, getString(R.string.p5_appearance), getString(R.string.p5_dark_theme_with_orange_accent),
                 () -> Feedback.info(c, "MangaNest uses its dark orange theme"));
-        sourceSub = addRow(prefs, R.drawable.ic_tune, "Content Preferences",
+        sourceSub = addRow(prefs, R.drawable.ic_tune, getString(R.string.p5_content_preferences),
                 "Default source: " + Settings.getDefaultSource(c), this::showSourceDialog);
-        addRow(prefs, R.drawable.ic_shield, "Private DNS", "Helps when your network blocks a source",
+        addRow(prefs, R.drawable.ic_shield, getString(R.string.p5_private_dns), getString(R.string.p5_helps_when_your_network_blocks_a_source),
                 this::showDnsDialog);
         languageSub = addRow(prefs, R.drawable.ic_language, "Language",
                 languageLabel(), this::showLanguageDialog);
 
-        addRow(about, R.drawable.ic_info, "About MangaNest", "Version " + appVersion(), this::showAbout);
-        addRow(about, R.drawable.ic_lock, "Privacy Policy", null, () -> Links.open(c, Links.PRIVACY_URL));
-        addRow(about, R.drawable.ic_doc, "Terms of Service", null, () -> Links.open(c, Links.TERMS_URL));
-        addRow(about, R.drawable.ic_chat, "Feedback & Support", null, () -> Links.email(c, Links.SUPPORT_EMAIL));
+        addRow(about, R.drawable.ic_info, getString(R.string.p5_about_manganest), "Version " + appVersion(), this::showAbout);
+        addRow(about, R.drawable.ic_lock, getString(R.string.p5_privacy_policy), null, () -> Links.open(c, Links.PRIVACY_URL));
+        addRow(about, R.drawable.ic_doc, getString(R.string.p5_terms_of_service), null, () -> Links.open(c, Links.TERMS_URL));
+        addRow(about, R.drawable.ic_chat, getString(R.string.p5_feedback_support), null, () -> Links.email(c, Links.SUPPORT_EMAIL));
     }
 
     /** Adds a row (with a divider above it if it isn't the first). Returns the subtitle view. */
@@ -127,7 +127,7 @@ public class ProfileFragment extends Fragment {
     private void showLanguageDialog() {
         final Context c = requireContext();
         String[] options = {"English", "Romaji"};
-        Sheets.pick(c, "Title language", Sheets.labels(options), Settings.isRomaji(c) ? 1 : 0, which -> {
+        Sheets.pick(c, getString(R.string.p5_title_language), Sheets.labels(options), Settings.isRomaji(c) ? 1 : 0, which -> {
             if (Settings.isRomaji(c) == (which == 1)) return;   // nothing changed
             Settings.setRomaji(c, which == 1);
             Freshness.bump();
@@ -145,7 +145,7 @@ public class ProfileFragment extends Fragment {
         for (int i = 0; i < Settings.SOURCES.length; i++) {
             if (Settings.SOURCES[i].equals(current)) checked = i;
         }
-        Sheets.pick(c, "Default reading source", Sheets.labels(Settings.SOURCES), checked, which -> {
+        Sheets.pick(c, getString(R.string.p5_default_reading_source), Sheets.labels(Settings.SOURCES), checked, which -> {
             Settings.setDefaultSource(c, Settings.SOURCES[which]);
             sourceSub.setText("Default source: " + Settings.SOURCES[which]);
         });
@@ -194,19 +194,19 @@ public class ProfileFragment extends Fragment {
         lastRefreshAt = System.currentTimeMillis();
         seenVersion = Freshness.version();
         Context ctx = requireContext().getApplicationContext();
-        boolean loggedIn = ctx.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null) != null;
+        boolean loggedIn = com.example.manhwanest.TokenStore.get(ctx) != null;
 
         if (!loggedIn) {
             userName = null;
-            nameText.setText("Guest");
+            nameText.setText(getString(R.string.p5_guest));
             avatar.setImageResource(R.drawable.ic_profile_filled);
             statManga.setText("--");
             statAnime.setText("--");
             statTotal.setText("--");
-            signOut.setText("Log in with AniList");
+            signOut.setText(getString(R.string.p5_log_in_with_anilist));
             return;
         }
-        signOut.setText("Sign Out");
+        signOut.setText(getString(R.string.p5_sign_out));
 
         AniListApi.fetchViewer(ctx, new AniListApi.ApiCallback() {
             @Override
@@ -263,13 +263,13 @@ public class ProfileFragment extends Fragment {
 
     private void onSignOutClicked() {
         Context c = requireContext();
-        boolean loggedIn = c.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null) != null;
+        boolean loggedIn = com.example.manhwanest.TokenStore.get(c) != null;
 
         if (!loggedIn) {
             startActivity(new Intent(c, LoginActivity.class));
             return;
         }
-        Sheets.confirm(c, "Sign out?", "You'll need to log in with AniList again.", "Sign Out", true, () -> {
+        Sheets.confirm(c, getString(R.string.p5_sign_out), getString(R.string.p5_you_ll_need_to_log_in_with_anilist_again), getString(R.string.p5_sign_out), true, () -> {
             c.getSharedPreferences("user", Context.MODE_PRIVATE).edit().clear().apply();
             Intent i = new Intent(c, LoginActivity.class);
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -280,12 +280,12 @@ public class ProfileFragment extends Fragment {
     private void showDnsDialog() {
         Context c = requireContext();
         new android.app.AlertDialog.Builder(c)
-                .setTitle("Private DNS")
+                .setTitle(getString(R.string.p5_private_dns))
                 .setSingleChoiceItems(com.example.manhwanest.scrapers.PrivateDns.OPTIONS,
                         com.example.manhwanest.scrapers.PrivateDns.selected(c), (dialog, which) -> {
                             com.example.manhwanest.scrapers.PrivateDns.select(c, which);
                             dialog.dismiss();
-                            Feedback.info(c, "Restart MangaNest to apply");
+                            Feedback.info(c, getString(R.string.p5_restart_manganest_to_apply));
                         })
                 .show();
     }

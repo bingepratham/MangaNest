@@ -240,7 +240,7 @@ public class HomeFragment extends Fragment {
         Context ctx = requireContext().getApplicationContext();
         lastContinueAt = System.currentTimeMillis();
         seenVersion = Freshness.version();
-        String token = ctx.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(ctx);
 
         if (token == null) {
             showRow(sectionWatching, watchingAdapter, new ArrayList<>());

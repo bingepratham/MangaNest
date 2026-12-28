@@ -1,5 +1,6 @@
 package com.example.manhwanest.history
 
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.appcompat.app.AppCompatActivity
@@ -43,17 +44,17 @@ class HistoryActivity : AppCompatActivity() {
         Column(Modifier.fillMaxSize().background(AppColors.Bg).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ finish() }) {
-                    Icon(painterResource(R.drawable.ic_dl_back), "Back", tint = AppColors.TextPrimary)
+                    Icon(painterResource(R.drawable.ic_dl_back), stringResource(R.string.p6_back), tint = AppColors.TextPrimary)
                 }
-                Text("History", Modifier.weight(1f), color = AppColors.TextPrimary,
+                Text(stringResource(R.string.p6_history), Modifier.weight(1f), color = AppColors.TextPrimary,
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 if (entries.value.isNotEmpty()) TextButton({
                     HistoryStore.clear(this@HistoryActivity)
                     entries.value = emptyList()
-                }) { Text("Clear all", color = AppColors.Orange) }
+                }) { Text(stringResource(R.string.p6_clear_all), color = AppColors.Orange) }
             }
             if (entries.value.isEmpty()) {
-                Text("Nothing watched or read yet.", Modifier.padding(24.dp), color = AppColors.TextSecondary)
+                Text(stringResource(R.string.p6_nothing_watched_or_read_yet), Modifier.padding(24.dp), color = AppColors.TextSecondary)
             }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(entries.value, key = { it.key }) { entry ->
@@ -75,7 +76,7 @@ class HistoryActivity : AppCompatActivity() {
                             HistoryStore.remove(this@HistoryActivity, entry.key)
                             entries.value = entries.value - entry
                         }) {
-                            Icon(painterResource(R.drawable.ic_bin), "Remove", tint = AppColors.Danger)
+                            Icon(painterResource(R.drawable.ic_bin), stringResource(R.string.p6_remove), tint = AppColors.Danger)
                         }
                     }
                 }

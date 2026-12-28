@@ -67,7 +67,7 @@ public final class AniListPlaybackTracker {
     }
 
     private String token() {
-        return activity.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null);
+        return com.example.manhwanest.TokenStore.get(activity);
     }
 
     public boolean isSignedIn() {

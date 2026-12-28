@@ -38,7 +38,7 @@
             android:padding="10dp"
             android:src="@drawable/ic_arrow_back"
             android:tint="@color/text_primary"
-            android:contentDescription="Back"
+            android:contentDescription="@string/back"
             android:background="?attr/selectableItemBackgroundBorderless" />
 
         <TextView
@@ -48,7 +48,7 @@
             android:layout_weight="1"
             android:paddingHorizontal="8dp"
             android:paddingVertical="8dp"
-            android:text="Chapter"
+            android:text="@string/chapter"
             android:textColor="@color/text_primary"
             android:textSize="17sp"
             android:fontFamily="@font/display"
@@ -62,7 +62,7 @@
             android:padding="10dp"
             android:src="@drawable/ic_view_list"
             android:tint="@color/text_primary"
-            android:contentDescription="Chapter list"
+            android:contentDescription="@string/chapter_list"
             android:background="?attr/selectableItemBackgroundBorderless" />
 
         <ImageView
@@ -72,7 +72,7 @@
             android:padding="10dp"
             android:src="@drawable/ic_settings"
             android:tint="@color/text_primary"
-            android:contentDescription="Reader settings"
+            android:contentDescription="@string/reader_settings"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
@@ -116,7 +116,7 @@
                 android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical|start"
                 android:paddingHorizontal="8dp"
-                android:text="‹  Prev"
+                android:text="@string/prev"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:fontFamily="@font/body" />
@@ -127,7 +127,7 @@
                 android:layout_height="46dp"
                 android:gravity="center"
                 android:paddingHorizontal="20dp"
-                android:text="1 / 1"
+                android:text="@string/text_1_1"
                 android:textColor="@color/orange"
                 android:textSize="14sp"
                 android:fontFamily="@font/display"
@@ -141,7 +141,7 @@
                 android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical|end"
                 android:paddingHorizontal="8dp"
-                android:text="Next  ›"
+                android:text="@string/next"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:fontFamily="@font/body" />

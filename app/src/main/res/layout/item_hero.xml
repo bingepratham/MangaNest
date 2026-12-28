@@ -17,6 +17,7 @@
             android:layout_height="match_parent">
 
             <ImageView
+android:importantForAccessibility="no"
                 android:id="@+id/heroImage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -80,7 +81,7 @@
                     android:layout_height="38dp"
                     android:layout_marginTop="12dp"
                     android:paddingHorizontal="22dp"
-                    android:text="View Details" />
+                    android:text="@string/view_details" />
             </LinearLayout>
         </FrameLayout>
     </androidx.cardview.widget.CardView>

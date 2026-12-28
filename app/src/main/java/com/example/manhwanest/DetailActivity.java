@@ -176,7 +176,7 @@ public class DetailActivity extends AppCompatActivity {
             );
             animeEpisodeController.setProgressSync(new AnimeEpisodeController.ProgressSync() {
                 @Override public boolean canSync() {
-                    String t = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+                    String t = com.example.manhwanest.TokenStore.get(DetailActivity.this);
                     return t != null && !t.trim().isEmpty() && mediaId > 0;
                 }
 
@@ -187,7 +187,7 @@ public class DetailActivity extends AppCompatActivity {
                 @Override public int totalEpisodes() { return totalChapters; }
 
                 @Override public void write(int progress, String apiStatus, AnimeEpisodeController.SyncDone done) {
-                    String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+                    String token = com.example.manhwanest.TokenStore.get(DetailActivity.this);
                     if (token == null) {
                         done.onDone(false);
                         return;
@@ -217,7 +217,7 @@ public class DetailActivity extends AppCompatActivity {
         if (mediaId != -1) {
             fetchDetails(mediaId);
         } else {
-            Toast.makeText(this, "Invalid ID", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.invalid_id), Toast.LENGTH_SHORT).show();
         }
 
         switchTab(true);
@@ -548,7 +548,7 @@ public class DetailActivity extends AppCompatActivity {
         if (detailChrome != null) detailChrome.refresh();
 
         searchTitle = currentTitle;
-        selectedText.setText("Selected : " + searchTitle);
+        selectedText.setText(getString(R.string.selected_title, searchTitle));
         if (animeEpisodeController != null) {
             animeEpisodeController.setTitle(searchTitle);
             if (anime) {
@@ -619,8 +619,8 @@ public class DetailActivity extends AppCompatActivity {
     /** Details couldn't be loaded: offer a retry instead of leaving a blank page. */
     private void showLoadError() {
         if (isFinishing() || isDestroyed()) return;
-        Sheets.alert(this, "Couldn't load details", "Check your connection and try again.",
-                "Retry", () -> fetchDetails(mediaId), "Back", this::finish, false);
+        Sheets.alert(this, getString(R.string.couldnt_load_details), getString(R.string.check_connection),
+                getString(R.string.retry), () -> fetchDetails(mediaId), getString(R.string.back), this::finish, false);
     }
 
     // ================= TRACKING =================
@@ -655,9 +655,9 @@ public class DetailActivity extends AppCompatActivity {
         boolean hasEntry = !savedStatus.isEmpty();
         String total = totalChapters == 0 ? "?" : String.valueOf(totalChapters);
 
-        listEditorButton.setText(hasEntry ? savedStatus : "Add to List");
+        listEditorButton.setText(hasEntry ? savedStatus : getString(R.string.add_to_list));
         progressText.setVisibility(hasEntry ? View.VISIBLE : View.GONE);
-        progressText.setText((anime ? "Watched " : "Read ") + savedProgress + " / " + total);
+        progressText.setText(getString(anime ? R.string.watched_progress : R.string.read_progress, savedProgress, total));
 
         if (hasEntry && totalChapters > 0) {
             detailProgress.setMax(totalChapters);
@@ -687,7 +687,7 @@ public class DetailActivity extends AppCompatActivity {
             return;
         }
         if (TextUtils.isEmpty(searchTitle)) {
-            Feedback.info(this, "Title not loaded yet");
+            Feedback.info(this, getString(R.string.title_not_loaded));
             return;
         }
 
@@ -696,7 +696,7 @@ public class DetailActivity extends AppCompatActivity {
             currentStart = 1;
             hideLoader();
             renderChapters(cachedChapters);
-            if (cachedChapters.isEmpty()) Feedback.info(this, "No downloaded chapters for this title");
+            if (cachedChapters.isEmpty()) Feedback.info(this, getString(R.string.no_downloaded_chapters));
             return;
         }
 
@@ -719,7 +719,7 @@ public class DetailActivity extends AppCompatActivity {
         }
 
         if (source == null) {
-            Feedback.info(this, "Source not implemented yet");
+            Feedback.info(this, getString(R.string.source_not_implemented));
             hideLoader();
             return;
         }
@@ -738,7 +738,7 @@ public class DetailActivity extends AppCompatActivity {
             public void onError(String error) {
                 hideLoader();
                 Feedback.error(DetailActivity.this, ErrorMessages.friendlyOrSelf(error),
-                        "Retry", DetailActivity.this::loadChaptersFromSource);
+                        getString(R.string.retry), DetailActivity.this::loadChaptersFromSource);
             }
         });
     }
@@ -756,7 +756,7 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private void renderChapters(List<Chapter> chapters) {
-        chaptersHeaderText.setText("Chapters (" + chapters.size() + ")");
+        chaptersHeaderText.setText(getString(R.string.chapters_count, chapters.size()));
         showFilteredChapters(chapters);
     }
 
@@ -831,9 +831,9 @@ public class DetailActivity extends AppCompatActivity {
     // ---- mark chapters read (multi-select) ----
 
     private void markReadUpTo(int number) {
-        String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(DetailActivity.this);
         if (token == null) {
-            Feedback.info(this, "Log in with AniList to track your progress");
+            Feedback.info(this, getString(R.string.log_in_to_track));
             return;
         }
         final int before = savedProgress;
@@ -843,7 +843,7 @@ public class DetailActivity extends AppCompatActivity {
         // same rule as the reader: a manual read never auto-completes a series
         if (isCurrentStatus(status) && totalChapters > 0 && target >= totalChapters) target = totalChapters - 1;
         if (target <= before) {
-            Feedback.info(this, "Already marked as read up to chapter " + before);
+            Feedback.info(this, getString(R.string.already_read_up_to, before));
             return;
         }
 
@@ -857,7 +857,7 @@ public class DetailActivity extends AppCompatActivity {
         AniListApi.saveToList(this, token, mediaId, target, mapStatusToApi(status), new AniListApi.ApiCallback() {
             @Override
             public void onSuccess(JSONObject response) {
-                Feedback.success(DetailActivity.this, "Marked read up to chapter " + shown, "Undo",
+                Feedback.success(DetailActivity.this, getString(R.string.marked_read_up_to, shown), getString(R.string.undo),
                         () -> undoMarkRead(before, beforeStatus));
             }
 
@@ -867,7 +867,7 @@ public class DetailActivity extends AppCompatActivity {
                 savedStatus = beforeStatus;
                 updateTrackingUI();
                 if (cachedChapters != null) showFilteredChapters(cachedChapters);
-                Feedback.error(DetailActivity.this, "Couldn't save your progress", "Retry",
+                Feedback.error(DetailActivity.this, getString(R.string.couldnt_save_progress), getString(R.string.retry),
                         () -> markReadUpTo(number));
             }
         });
@@ -931,13 +931,13 @@ public class DetailActivity extends AppCompatActivity {
 
     private void finishBulkDownload(int queued, int total) {
         if (queued == 0) {
-            Feedback.info(this, "Nothing new to download");
+            Feedback.info(this, getString(R.string.nothing_new_to_download));
             return;
         }
-        String noun = queued == 1 ? " chapter" : " chapters";
-        String msg = queued == total ? "Queued " + queued + noun
-                : "Queued " + queued + " of " + total + " chapters";
-        Feedback.success(this, msg, "View",
+        
+        String msg = queued == total ? getString(queued == 1 ? R.string.queued_one : R.string.queued_many, queued)
+                : getString(R.string.queued_of, queued, total);
+        Feedback.success(this, msg, getString(R.string.view),
                 () -> startActivity(new Intent(this, DownloadLibraryActivity.class)));
     }
 
@@ -958,12 +958,12 @@ public class DetailActivity extends AppCompatActivity {
         }
         if (DownloadStorage.chaptersForTitle(this, searchTitle).stream()
                 .anyMatch(saved -> saved.getNumber().equals(chapter.getNumber()))) {
-            if (!quiet) Feedback.info(this, "Chapter already downloaded");
+            if (!quiet) Feedback.info(this, getString(R.string.already_downloaded));
             if (done != null) done.accept(false);
             return;
         }
         if (DownloadTracker.isActive(searchTitle, chapter.getNumber())) {
-            if (!quiet) Feedback.info(this, "Chapter is already in the download queue");
+            if (!quiet) Feedback.info(this, getString(R.string.already_queued));
             if (done != null) done.accept(false);
             return;
         }
@@ -992,10 +992,10 @@ public class DetailActivity extends AppCompatActivity {
                                 chapter.getNumber(), selectedSource, pages);
                         if (button != null) {
                             button.setText("\u2026");
-                            button.setContentDescription("Download queued; waiting for completion");
+                            button.setContentDescription(getString(R.string.queued_waiting));
                         }
                         if (!quiet) {
-                            Feedback.success(DetailActivity.this, "Chapter added to download queue", "View",
+                            Feedback.success(DetailActivity.this, getString(R.string.added_to_queue), getString(R.string.view),
                                     () -> startActivity(new android.content.Intent(
                                             DetailActivity.this, DownloadLibraryActivity.class)));
                         }
@@ -1004,8 +1004,8 @@ public class DetailActivity extends AppCompatActivity {
                         DownloadTracker.clear(searchTitle, chapter.getNumber());
                         if (button != null) { button.setText("\u2193"); button.setEnabled(true); }
                         if (!quiet) {
-                            Feedback.error(DetailActivity.this, "Download failed: " + error.getMessage(),
-                                    "Retry", () -> beginDownloadChapter(chapter, button));
+                            Feedback.error(DetailActivity.this, getString(R.string.download_failed, error.getMessage()),
+                                    getString(R.string.retry), () -> beginDownloadChapter(chapter, button));
                         }
                         if (done != null) done.accept(false);
                     }
@@ -1018,7 +1018,7 @@ public class DetailActivity extends AppCompatActivity {
                     if (button != null) { button.setText("\u2193"); button.setEnabled(true); }
                     if (!quiet) {
                         Feedback.error(DetailActivity.this, ErrorMessages.friendlyOrSelf(error),
-                                "Retry", () -> beginDownloadChapter(chapter, button));
+                                getString(R.string.retry), () -> beginDownloadChapter(chapter, button));
                     }
                     if (done != null) done.accept(false);
                 });
@@ -1039,7 +1039,7 @@ public class DetailActivity extends AppCompatActivity {
         if (chapter == null && bulk == null) return;
 
         if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-            Feedback.info(this, "Notifications are disabled. The download can continue, but Android may hide its notification.");
+            Feedback.info(this, getString(R.string.notifications_disabled));
         }
         // Do not block the actual download if the user declines notification permission.
         if (bulk != null) runBulkDownload(bulk);
@@ -1086,7 +1086,7 @@ public class DetailActivity extends AppCompatActivity {
             return;
         }
         if (cachedChapters == null || cachedChapters.isEmpty()) {
-            Feedback.info(this, "Load chapters first");
+            Feedback.info(this, getString(R.string.load_chapters_first));
             return;
         }
 
@@ -1122,7 +1122,7 @@ public class DetailActivity extends AppCompatActivity {
 
     private float chapterNumber(Chapter chapter, int fallback) {
         try {
-            String cleaned = chapter.getNumber().replaceAll("[^0-9.]", "");
+            String cleaned = com.example.manhwanest.ChapterNumber.clean(chapter.getNumber());
             if (cleaned.isEmpty()) return fallback;
             return Float.parseFloat(cleaned);
         } catch (Exception e) {
@@ -1131,14 +1131,14 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private String continueLabel() {
-        if (savedProgress <= 0) return "Start Reading";
+        if (savedProgress <= 0) return getString(R.string.start_reading);
         int idx = nextChapterIndex();
         if (idx >= 0) {
             Chapter next = cachedChapters.get(idx);
-            if (chapterNumber(next, idx + 1) <= savedProgress) return "Read again : Chapter " + next.getNumber();
-            return "Continue : Chapter " + next.getNumber();
+            if (chapterNumber(next, idx + 1) <= savedProgress) return getString(R.string.read_again_chapter, next.getNumber());
+            return getString(R.string.continue_chapter, next.getNumber());
         }
-        return "Continue : Chapter " + (savedProgress + 1);
+        return getString(R.string.continue_chapter, (savedProgress + 1));
     }
 
     private int pendingFromReader() {
@@ -1168,15 +1168,15 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private void saveListProgressToApi() {
-        String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(DetailActivity.this);
         if (token == null || mediaId == -1) return;
 
         AniListApi.saveToList(DetailActivity.this, token, mediaId, savedProgress, mapStatusToApi(savedStatus), new AniListApi.ApiCallback() {
             @Override public void onSuccess(JSONObject response) {
-                Feedback.success(DetailActivity.this, "Saved");
+                Feedback.success(DetailActivity.this, getString(R.string.saved));
             }
             @Override public void onError(String error) {
-                Feedback.error(DetailActivity.this, "Couldn't save your changes", "Retry", DetailActivity.this::saveListProgressToApi);
+                Feedback.error(DetailActivity.this, getString(R.string.couldnt_save_changes), getString(R.string.retry), DetailActivity.this::saveListProgressToApi);
             }
         });
     }
@@ -1190,7 +1190,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         String[] options = java.util.Arrays.copyOf(Settings.SOURCES, Settings.SOURCES.length + 1);
         options[options.length - 1] = "Downloads";
-        SourceHealth.pick(this, "Select source", options, selectedSource, false, searchTitle, which -> {
+        SourceHealth.pick(this, getString(R.string.select_source), options, selectedSource, false, searchTitle, which -> {
             selectedSource = options[which];
             sourceName.setText(selectedSource);
             cachedChapters = null;
@@ -1202,17 +1202,17 @@ public class DetailActivity extends AppCompatActivity {
     /** The gear: make the current source the app-wide default. */
     private void confirmDefaultSource() {
         if ("Downloads".equals(selectedSource)) {
-            Feedback.info(this, "Downloads is a library view, not a scraper source");
+            Feedback.info(this, getString(R.string.downloads_is_library));
             return;
         }
         if (anime) {
             if (animeEpisodeController != null) animeEpisodeController.confirmDefaultSource();
             return;
         }
-        Sheets.confirm(this, "Default source",
-                "Use " + selectedSource + " as your default reading source?", "Set as default", () -> {
+        Sheets.confirm(this, getString(R.string.default_source),
+                getString(R.string.use_as_default, selectedSource), getString(R.string.set_as_default), () -> {
                     Settings.setDefaultSource(this, selectedSource);
-                    Feedback.success(this, selectedSource + " is now your default");
+                    Feedback.success(this, getString(R.string.now_default, selectedSource));
                 });
     }
 
@@ -1222,8 +1222,8 @@ public class DetailActivity extends AppCompatActivity {
             if (animeEpisodeController != null) animeEpisodeController.showSearchTitleDialog(currentTitle);
             return;
         }
-        Sheets.input(this, "Search the source by title", searchTitle, "Title", "Search",
-                "Reset", () -> applySearchTitle(currentTitle), text -> {
+        Sheets.input(this, getString(R.string.search_source_by_title), searchTitle, getString(R.string.title_hint), getString(R.string.search),
+                getString(R.string.reset), () -> applySearchTitle(currentTitle), text -> {
                     String t = text.trim();
                     if (!t.isEmpty()) applySearchTitle(t);
                 });
@@ -1231,7 +1231,7 @@ public class DetailActivity extends AppCompatActivity {
 
     private void applySearchTitle(String title) {
         searchTitle = title;
-        selectedText.setText("Selected : " + searchTitle);
+        selectedText.setText(getString(R.string.selected_title, searchTitle));
         cachedChapters = null;
         currentStart = 1;
         loadChaptersFromSource();
@@ -1266,13 +1266,13 @@ public class DetailActivity extends AppCompatActivity {
     /** Anime: the Watch tab has no episode source yet, so hide the chapter tools. */
     private void applyMediaTypeLabels() {
         if (!anime) return;
-        readLabel.setText("WATCH");
+        readLabel.setText(getString(R.string.watch_caps));
         readIcon.setImageResource(R.drawable.ic_anime);
 
         // Reuse the Manga Read section's source selector, Continue card and list rows.
         chapterTools.setVisibility(View.VISIBLE);
         noSourceText.setVisibility(View.GONE);
-        chaptersHeaderText.setText("Episodes");
+        chaptersHeaderText.setText(getString(R.string.episodes));
         rangeContainer.setVisibility(View.GONE);
         chaptersGrid.setVisibility(View.GONE);
         btnViewGrid.setVisibility(View.GONE);
@@ -1288,7 +1288,7 @@ public class DetailActivity extends AppCompatActivity {
     private int safeParseInt(String val, int defaultVal) {
         try {
             if (TextUtils.isEmpty(val)) return defaultVal;
-            String cleaned = val.replaceAll("[^0-9.]", "");
+            String cleaned = com.example.manhwanest.ChapterNumber.clean(val);
             if (cleaned.isEmpty()) return defaultVal;
             return (int) Float.parseFloat(cleaned);
         } catch (Exception e) {

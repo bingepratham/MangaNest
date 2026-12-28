@@ -1,5 +1,6 @@
 package com.example.manhwanest.player.ui
 
+import com.example.manhwanest.R
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -60,7 +61,7 @@ class PlayerErrorView(context: Context) : FrameLayout(context) {
         }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)))
 
         card.addView(TextView(context).apply {
-            text = "Playback interrupted"
+            text = context.getString(R.string.p5_playback_interrupted)
             textSize = 18f
             typeface = com.example.manhwanest.ui.theme.AppFonts.bold
             gravity = Gravity.CENTER
@@ -84,11 +85,11 @@ class PlayerErrorView(context: Context) : FrameLayout(context) {
         ).apply { topMargin = context.dp(4) })
 
         val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(button(context, "Retry", primary = true) { host?.onRetry() },
+        buttons.addView(button(context, context.getString(R.string.p5_retry), primary = true) { host?.onRetry() },
             LinearLayout.LayoutParams(0, context.dp(48), 1f).apply { marginEnd = context.dp(8) })
-        buttons.addView(button(context, "Switch server", primary = false) { host?.onSwitchServer() },
+        buttons.addView(button(context, context.getString(R.string.p5_switch_server), primary = false) { host?.onSwitchServer() },
             LinearLayout.LayoutParams(0, context.dp(48), 1f).apply { marginEnd = context.dp(8) })
-        buttons.addView(button(context, "Back", primary = false) { host?.onBack() },
+        buttons.addView(button(context, context.getString(R.string.p5_back), primary = false) { host?.onBack() },
             LinearLayout.LayoutParams(0, context.dp(48), 1f))
         card.addView(buttons, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT

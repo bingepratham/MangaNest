@@ -1,5 +1,6 @@
 package com.example.manhwanest.ui.episodes
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -44,10 +45,10 @@ internal fun EpisodeDownloadButton(mediaId: Int, episode: String, onDownload: ()
     val state = item?.state
 
     val label = when (state) {
-        null -> "Download episode"
-        Download.STATE_COMPLETED -> "Play downloaded episode"
-        Download.STATE_FAILED -> "Retry download"
-        else -> "Open downloads"
+        null -> stringResource(R.string.download_episode)
+        Download.STATE_COMPLETED -> stringResource(R.string.play_downloaded_episode)
+        Download.STATE_FAILED -> stringResource(R.string.retry_download)
+        else -> stringResource(R.string.open_downloads)
     }
 
     Box(
@@ -112,9 +113,9 @@ internal fun BatchBanner() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text("Adding episodes to downloads\u2026", color = AppColors.TextSecondary)
+        Text(stringResource(R.string.adding_episodes_to_downloads), color = AppColors.TextSecondary)
         TextButton(onClick = { AnimeBatchDownloader.stop() }) {
-            Text("Stop", color = AppColors.Orange)
+            Text(stringResource(R.string.stop), color = AppColors.Orange)
         }
     }
 }

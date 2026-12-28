@@ -2,6 +2,8 @@
 
 package com.example.manhwanest.ui.downloads
 
+import androidx.compose.ui.res.stringResource
+import com.example.manhwanest.R
 import android.app.Activity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +57,7 @@ internal fun ColumnScope.AnimeDownloadsSection(activity: Activity) {
 
     if (entries.isEmpty()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("No downloaded episodes yet.", color = AppColors.TextSecondary)
+            Text(stringResource(R.string.p6_no_downloaded_episodes_yet), color = AppColors.TextSecondary)
         }
         return
     }
@@ -147,7 +149,7 @@ private fun Action(label: String, onClick: () -> Unit) {
 
 private fun confirm(activity: Activity, what: String, onYes: () -> Unit) {
     Sheets.confirm(
-        activity, "Delete download?", "$what will be removed from this device.",
-        "Delete", true, Runnable { onYes() }
+        activity, activity.getString(R.string.p6_delete_download), "$what will be removed from this device.",
+        activity.getString(R.string.p6_delete), true, Runnable { onYes() }
     )
 }

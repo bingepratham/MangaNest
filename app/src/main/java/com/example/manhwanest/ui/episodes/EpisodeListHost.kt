@@ -1,5 +1,7 @@
 package com.example.manhwanest.ui.episodes
 
+import androidx.compose.ui.res.stringResource
+import com.example.manhwanest.R
 import android.app.Activity
 import android.content.Context
 import android.view.ViewGroup
@@ -170,7 +172,7 @@ class EpisodeListHost(
 
     internal fun requestJump() {
         Sheets.input(
-            activity, "Jump to episode", "", "Episode number", "Go", null, null,
+            activity, activity.getString(R.string.jump_to_episode), "", activity.getString(R.string.episode_number), activity.getString(R.string.go), null, null,
             SheetText { jumpTo(it) }
         )
     }
@@ -189,7 +191,7 @@ class EpisodeListHost(
             }
         }
         if (idx < 0) {
-            Feedback.info(activity, "Episode $q not found")
+            Feedback.info(activity, activity.getString(R.string.episode_not_found, q))
             return
         }
         val start = (idx / rangeSize.value) * rangeSize.value

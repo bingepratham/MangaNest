@@ -24,7 +24,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Manga"
+                android:text="@string/manga"
                 android:textColor="@color/text_primary"
                 android:textSize="24sp"
                 android:fontFamily="@font/display"
@@ -34,18 +34,18 @@
                 style="@style/Text.Caption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Discover your next favorite story."
+                android:text="@string/discover_your_next_favorite_story"
                 android:textSize="12sp" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/btnMangaSearch"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="13dp"
             android:src="@drawable/ic_search"
             android:tint="@color/text_primary"
-            android:contentDescription="Search"
+            android:contentDescription="@string/search"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
@@ -79,7 +79,7 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:paddingVertical="9dp"
-                    android:text="All"
+                    android:text="@string/all"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />
 
@@ -92,7 +92,7 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:paddingVertical="9dp"
-                    android:text="Manhwa"
+                    android:text="@string/manhwa"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />
 
@@ -105,7 +105,7 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:paddingVertical="9dp"
-                    android:text="Manga"
+                    android:text="@string/manga"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />
 
@@ -117,7 +117,7 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:paddingVertical="9dp"
-                    android:text="Manhua"
+                    android:text="@string/manhua"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />
             </LinearLayout>

@@ -18,7 +18,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Manga"
+            android:text="@string/manga"
             android:textColor="@color/text_primary"
             android:textSize="24sp"
             android:fontFamily="@font/display"
@@ -27,7 +27,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nest"
+            android:text="@string/nest"
             android:textColor="@color/orange"
             android:textSize="24sp"
             android:fontFamily="@font/display"
@@ -40,32 +40,32 @@
 
         <ImageView
             android:id="@+id/btnCalendar"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="13dp"
             android:src="@drawable/ic_calendar"
             android:tint="@color/text_primary"
-            android:contentDescription="Airing calendar"
+            android:contentDescription="@string/airing_calendar"
             android:background="?attr/selectableItemBackgroundBorderless" />
 
         <ImageView
             android:id="@+id/btnBell"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="13dp"
             android:src="@drawable/ic_bell"
             android:tint="@color/text_primary"
-            android:contentDescription="Notifications"
+            android:contentDescription="@string/notifications"
             android:background="?attr/selectableItemBackgroundBorderless" />
 
         <ImageView
             android:id="@+id/btnSearch"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="13dp"
             android:src="@drawable/ic_search"
             android:tint="@color/text_primary"
-            android:contentDescription="Search"
+            android:contentDescription="@string/search"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
@@ -91,7 +91,7 @@
                 android:background="@drawable/bg_stat_card"
                 android:gravity="center"
                 android:padding="16dp"
-                android:text="Couldn't reach AniList. Tap to retry."
+                android:text="@string/couldn_t_reach_anilist_tap_to_retry"
                 android:textColor="@color/orange"
                 android:textSize="14sp"
                 android:fontFamily="@font/body"

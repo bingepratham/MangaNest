@@ -24,7 +24,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="My Library"
+                android:text="@string/my_library"
                 android:textColor="@color/text_primary"
                 android:textSize="24sp"
                 android:fontFamily="@font/display"
@@ -34,28 +34,28 @@
                 style="@style/Text.Caption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Your collection, all in one place."
+                android:text="@string/your_collection_all_in_one_place"
                 android:textSize="12sp" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/btnLibSearch"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="13dp"
             android:src="@drawable/ic_search"
             android:tint="@color/text_primary"
-            android:contentDescription="Search"
+            android:contentDescription="@string/search"
             android:background="?attr/selectableItemBackgroundBorderless" />
 
         <ImageView
             android:id="@+id/btnLibSort"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="13dp"
             android:src="@drawable/ic_sort"
             android:tint="@color/text_primary"
-            android:contentDescription="Sort"
+            android:contentDescription="@string/sort"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
@@ -89,7 +89,7 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:paddingVertical="9dp"
-                    android:text="All"
+                    android:text="@string/all"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />
 
@@ -102,7 +102,7 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:paddingVertical="9dp"
-                    android:text="Manga"
+                    android:text="@string/manga"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />
 
@@ -114,7 +114,7 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:paddingVertical="9dp"
-                    android:text="Anime"
+                    android:text="@string/anime"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />
             </LinearLayout>
@@ -137,6 +137,7 @@
                     android:padding="16dp">
 
                     <ImageView
+android:importantForAccessibility="no"
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:src="@drawable/ic_manga"
@@ -147,7 +148,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="--"
+                        android:text="@string/symbol"
                         android:textColor="@color/text_primary"
                         android:textSize="28sp"
                         android:fontFamily="@font/display" />
@@ -156,7 +157,7 @@
                         style="@style/Text.Caption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Manga Saved"
+                        android:text="@string/manga_saved"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -170,6 +171,7 @@
                     android:padding="16dp">
 
                     <ImageView
+android:importantForAccessibility="no"
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:src="@drawable/ic_anime"
@@ -180,7 +182,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="--"
+                        android:text="@string/symbol"
                         android:textColor="@color/text_primary"
                         android:textSize="28sp"
                         android:fontFamily="@font/display" />
@@ -189,7 +191,7 @@
                         style="@style/Text.Caption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Anime Saved"
+                        android:text="@string/anime_saved"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -207,7 +209,7 @@
                     style="@style/Text.SectionTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Your library is waiting" />
+                    android:text="@string/your_library_is_waiting" />
 
                 <TextView
                     style="@style/Text.Caption"
@@ -215,7 +217,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="Log in with AniList to see your lists and progress."
+                    android:text="@string/log_in_with_anilist_to_see_your_lists_an"
                     android:textSize="13sp" />
 
                 <androidx.appcompat.widget.AppCompatButton
@@ -225,7 +227,7 @@
                     android:layout_height="46dp"
                     android:layout_marginTop="16dp"
                     android:paddingHorizontal="28dp"
-                    android:text="Log in with AniList" />
+                    android:text="@string/log_in_with_anilist" />
             </LinearLayout>
 
             <LinearLayout
@@ -303,7 +305,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:padding="32dp"
-                android:text="Nothing here yet. Add titles from their detail pages."
+                android:text="@string/nothing_here_yet_add_titles_from_their_d"
                 android:textSize="14sp"
                 android:visibility="gone" />
         </LinearLayout>

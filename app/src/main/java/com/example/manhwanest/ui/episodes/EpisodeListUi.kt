@@ -2,6 +2,8 @@
 
 package com.example.manhwanest.ui.episodes
 
+import androidx.compose.ui.res.stringResource
+import com.example.manhwanest.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -133,11 +135,11 @@ private fun Loaded(
                 count = selected.size,
                 actions = listOfNotNull(
                     if (host.downloadsMode.value) null else
-                    BarAction("Download", false, com.example.manhwanest.R.drawable.ic_download) { host.downloadSelected() },
-                    BarAction("Mark watched", false, com.example.manhwanest.R.drawable.ic_eye) { host.setSelectedWatched(true) },
-                    BarAction("Mark unwatched", false, com.example.manhwanest.R.drawable.ic_eye_off) { host.setSelectedWatched(false) },
+                    BarAction(stringResource(R.string.download), false, com.example.manhwanest.R.drawable.ic_download) { host.downloadSelected() },
+                    BarAction(stringResource(R.string.mark_watched), false, com.example.manhwanest.R.drawable.ic_eye) { host.setSelectedWatched(true) },
+                    BarAction(stringResource(R.string.mark_unwatched), false, com.example.manhwanest.R.drawable.ic_eye_off) { host.setSelectedWatched(false) },
                     if (!host.downloadsMode.value) null else
-                    BarAction("Delete downloads", false, com.example.manhwanest.R.drawable.ic_bin, true) { host.deleteSelected() }
+                    BarAction(stringResource(R.string.delete_downloads), false, com.example.manhwanest.R.drawable.ic_bin, true) { host.deleteSelected() }
                 ),
                 onClose = { host.clearSelection() }
             )
@@ -147,10 +149,10 @@ private fun Loaded(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ToolChip(if (desc) "Newest first" else "Oldest first", onClick = { host.toggleSort() }) {
+                ToolChip(if (desc) stringResource(R.string.newest_first) else stringResource(R.string.oldest_first), onClick = { host.toggleSort() }) {
                     SortArrow(desc, AppColors.Orange)
                 }
-                ToolChip("Jump to\u2026", onClick = { host.requestJump() })
+                ToolChip(stringResource(R.string.jump_to), onClick = { host.requestJump() })
                 Spacer(Modifier.weight(1f))
                 SelectButton { host.selectRange() }
             }
@@ -195,8 +197,9 @@ private fun EpisodeCard(
     val haptic = LocalHapticFeedback.current
     val flash by animateFloatAsState(if (flashing) 0.30f else 0f, tween(500), label = "flash")
     var expanded by remember(row.index) { mutableStateOf(false) }
+    val synopsisLabel = stringResource(R.string.episode_synopsis_tap_to_expand_or_collap)
     val shape = RoundedCornerShape(16.dp)
-    val title = row.title.trim().ifEmpty { "Episode ${row.number}" }
+    val title = row.title.trim().ifEmpty { stringResource(R.string.episode, row.number) }
     val description = row.description?.trim()?.takeIf { it.isNotEmpty() }
 
     Column(
@@ -259,7 +262,7 @@ private fun EpisodeCard(
                     .padding(top = 9.dp)
                     .animateContentSize()
                     .clickable { expanded = !expanded }
-                    .semantics { contentDescription = "Episode synopsis. Tap to expand or collapse." },
+                    .semantics { contentDescription = synopsisLabel },
                 color = AppColors.TextSecondary,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = if (expanded) 14 else 3,
@@ -358,16 +361,16 @@ private fun MetaLine(row: EpisodeRow) {
         val pct = (row.fraction * 100).toInt()
         when {
             row.isContinue -> Text(
-                if (row.fraction > 0.01f) "Continue \u00B7 $pct%" else "Continue here",
+                if (row.fraction > 0.01f) stringResource(R.string.continue_percent, pct) else stringResource(R.string.continue_here),
                 color = AppColors.Orange,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold
             )
             row.watched -> Text(
-                "Watched", color = AppColors.TextMuted, style = MaterialTheme.typography.labelMedium
+                stringResource(R.string.watched), color = AppColors.TextMuted, style = MaterialTheme.typography.labelMedium
             )
             row.fraction > 0.01f -> Text(
-                "$pct% watched", color = AppColors.Orange, style = MaterialTheme.typography.labelMedium
+                stringResource(R.string.watched_2, pct), color = AppColors.Orange, style = MaterialTheme.typography.labelMedium
             )
         }
         if (row.filler) {
@@ -378,7 +381,7 @@ private fun MetaLine(row: EpisodeRow) {
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
-                    "FILLER", color = AppColors.OrangeLight,
+                    stringResource(R.string.filler), color = AppColors.OrangeLight,
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold
                 )
             }
@@ -390,13 +393,14 @@ private fun MetaLine(row: EpisodeRow) {
 @Composable
 private fun WatchToggle(watched: Boolean, onClick: () -> Unit) {
     val color = if (watched) AppColors.Orange else AppColors.TextMuted
+    val toggleLabel = if (watched) stringResource(R.string.mark_episode_unwatched) else stringResource(R.string.mark_episode_watched)
     Box(
         Modifier
             .size(36.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick)
             .semantics {
-                contentDescription = if (watched) "Mark episode unwatched" else "Mark episode watched"
+                contentDescription = toggleLabel
             },
         contentAlignment = Alignment.Center
     ) {
@@ -448,7 +452,7 @@ private fun DeleteButton(onClick: () -> Unit) {
     androidx.compose.material3.IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
         androidx.compose.material3.Icon(
             androidx.compose.ui.res.painterResource(com.example.manhwanest.R.drawable.ic_bin),
-            contentDescription = "Delete download",
+            contentDescription = stringResource(R.string.delete_download_2),
             modifier = Modifier.size(22.dp),
             tint = AppColors.Danger
         )
@@ -465,12 +469,12 @@ private fun SelectButton(onClick: () -> Unit) {
             .clip(circle)
             .background(AppColors.Surface)
             .border(1.dp, AppColors.Stroke, circle)
-            .clickable(onClickLabel = "Select episodes", onClick = onClick),
+            .clickable(onClickLabel = stringResource(R.string.select_episodes), onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         androidx.compose.material3.Icon(
             androidx.compose.ui.res.painterResource(com.example.manhwanest.R.drawable.ic_select),
-            contentDescription = "Select episodes",
+            contentDescription = stringResource(R.string.select_episodes),
             modifier = Modifier.size(20.dp),
             tint = AppColors.TextSecondary
         )

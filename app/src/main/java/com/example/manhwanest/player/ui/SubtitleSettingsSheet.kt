@@ -1,5 +1,6 @@
 package com.example.manhwanest.player.ui
 
+import com.example.manhwanest.R
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -33,7 +34,7 @@ object SubtitleSettingsSheet {
     /** @param referenceHeightPx height of the real player view, so the preview text scales like it. */
     @JvmStatic
     fun show(activity: Activity, controller: SubtitleController, referenceHeightPx: Int): PlayerSheet {
-        val sheet = PlayerSheet(activity, "Subtitle appearance")
+        val sheet = PlayerSheet(activity, activity.getString(R.string.p5_subtitle_appearance))
         val previewHeight = activity.dp(104)
         val reference = if (referenceHeightPx > 0) referenceHeightPx
         else activity.resources.displayMetrics.heightPixels
@@ -67,7 +68,7 @@ object SubtitleSettingsSheet {
             preview = sv
             box.addView(sv, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            box.contentDescription = "Subtitle preview"
+            box.contentDescription = activity.getString(R.string.p5_subtitle_preview)
             sheet.content.addView(box, android.widget.LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, previewHeight
             ).apply { topMargin = activity.dp(8) })
@@ -86,7 +87,7 @@ object SubtitleSettingsSheet {
                 { p -> "${((SIZE_MIN_SCALE + p * SIZE_STEP) * 100).roundToInt()}%" }) { p ->
                 change { it.copy(sizeFraction = SubtitleStyle.DEFAULT_SIZE * (SIZE_MIN_SCALE + p * SIZE_STEP)) }
             }
-            sheet.colorRow("Text colour", TEXT_COLORS, s.textColor) { c ->
+            sheet.colorRow(activity.getString(R.string.p5_text_colour), TEXT_COLORS, s.textColor) { c ->
                 change { it.copy(textColor = c) }
             }
 
@@ -105,7 +106,7 @@ object SubtitleSettingsSheet {
                 change { it.copy(edge = i) }
                 edgeColorRow?.visibility = if (i == SubtitleStyle.EDGE_NONE) View.GONE else View.VISIBLE
             }
-            val edgeRow = sheet.colorRow("Edge colour", EDGE_COLORS, s.outlineColor) { c ->
+            val edgeRow = sheet.colorRow(activity.getString(R.string.p5_edge_colour), EDGE_COLORS, s.outlineColor) { c ->
                 change { it.copy(outlineColor = c) }
             }
             edgeRow.visibility = if (s.edge == SubtitleStyle.EDGE_NONE) View.GONE else View.VISIBLE
@@ -120,7 +121,7 @@ object SubtitleSettingsSheet {
             sheet.chipRow("Alignment", listOf("Centre", "Left", "Right"), s.alignment) { i ->
                 change { it.copy(alignment = i) }
             }
-            val distanceRow = sheet.sliderRow("Distance from bottom", OFFSET_STEPS,
+            val distanceRow = sheet.sliderRow(activity.getString(R.string.p5_distance_from_bottom), OFFSET_STEPS,
                 (s.bottomPaddingFraction * 100).roundToInt().coerceIn(0, OFFSET_STEPS),
                 { p -> "$p%" }) { p ->
                 change { it.copy(bottomPaddingFraction = p / 100f) }
@@ -128,7 +129,7 @@ object SubtitleSettingsSheet {
             distanceRow.visibility = if (s.position == SubtitleStyle.POS_BOTTOM) View.VISIBLE else View.GONE
             offsetRow = distanceRow
 
-            sheet.actionRow("Reset to defaults") {
+            sheet.actionRow(activity.getString(R.string.p5_reset_to_defaults)) {
                 controller.update(SubtitleStyle())
                 buildContent()
             }

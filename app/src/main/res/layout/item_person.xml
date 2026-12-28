@@ -14,6 +14,7 @@
         app:cardBackgroundColor="@color/surface_alt">
 
         <ImageView
+android:importantForAccessibility="no"
             android:id="@+id/personImage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

@@ -31,6 +31,7 @@
                 android:layout_height="340dp">
 
                 <ImageView
+android:importantForAccessibility="no"
                     android:id="@+id/bannerImage"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -58,6 +59,7 @@
                         app:cardBackgroundColor="@color/surface">
 
                         <ImageView
+android:importantForAccessibility="no"
                             android:id="@+id/coverImage"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
@@ -202,7 +204,7 @@
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="6dp"
                     android:paddingVertical="4dp"
-                    android:text="Read more"
+                    android:text="@string/read_more"
                     android:textColor="@color/orange"
                     android:textSize="13sp"
                     android:fontFamily="@font/body"
@@ -267,7 +269,7 @@
                             android:gravity="center"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="12dp"
-                            android:text="Watch Order"
+                            android:text="@string/watch_order"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp"
                             android:fontFamily="@font/body" />
@@ -297,6 +299,7 @@
                             android:layout_height="match_parent">
 
                             <ImageView
+android:contentDescription="@string/a11y_play_trailer"
                                 android:id="@+id/trailerThumb"
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
@@ -308,6 +311,7 @@
                                 android:background="#55000000" />
 
                             <ImageView
+android:importantForAccessibility="no"
                                 android:layout_width="56dp"
                                 android:layout_height="56dp"
                                 android:layout_gravity="center"
@@ -452,6 +456,7 @@
                             android:paddingVertical="10dp">
 
                             <ImageView
+android:importantForAccessibility="no"
                                 android:layout_width="22dp"
                                 android:layout_height="22dp"
                                 android:src="@drawable/ic_folder"
@@ -468,7 +473,7 @@
                                     style="@style/Text.Caption"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Source"
+                                    android:text="@string/source"
                                     android:textSize="11sp" />
 
                                 <TextView
@@ -483,6 +488,7 @@
                             </LinearLayout>
 
                             <ImageView
+android:importantForAccessibility="no"
                                 android:layout_width="24dp"
                                 android:layout_height="24dp"
                                 android:src="@drawable/ic_dropdown"
@@ -491,13 +497,13 @@
 
                         <ImageView
                             android:id="@+id/btnSourceSettings"
-                            android:layout_width="46dp"
-                            android:layout_height="46dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:layout_marginStart="8dp"
-                            android:padding="11dp"
+                            android:padding="12dp"
                             android:src="@drawable/ic_settings"
                             android:tint="@color/text_primary"
-                            android:contentDescription="Source settings"
+                            android:contentDescription="@string/source_settings"
                             android:background="?attr/selectableItemBackgroundBorderless" />
                     </LinearLayout>
 
@@ -508,7 +514,7 @@
                         android:layout_gravity="end"
                         android:layout_marginTop="10dp"
                         android:paddingVertical="4dp"
-                        android:text="Wrong Title?"
+                        android:text="@string/wrong_title"
                         android:textColor="@color/orange"
                         android:textSize="14sp"
                         android:fontFamily="@font/body" />
@@ -526,24 +532,24 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chapters" />
+                            android:text="@string/chapters" />
 
                         <ImageView
                             android:id="@+id/btnViewGrid"
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
-                            android:padding="8dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:padding="13dp"
                             android:src="@drawable/ic_view_grid"
-                            android:contentDescription="Grid view"
+                            android:contentDescription="@string/grid_view"
                             android:background="?attr/selectableItemBackgroundBorderless" />
 
                         <ImageView
                             android:id="@+id/btnViewList"
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
-                            android:padding="8dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:padding="13dp"
                             android:src="@drawable/ic_view_list"
-                            android:contentDescription="List view"
+                            android:contentDescription="@string/list_view"
                             android:background="?attr/selectableItemBackgroundBorderless" />
                     </LinearLayout>
 
@@ -562,6 +568,7 @@
                             android:layout_height="match_parent">
 
                             <ImageView
+android:importantForAccessibility="no"
                                 android:id="@+id/continueImage"
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
@@ -584,6 +591,7 @@
                                 android:fontFamily="@font/display" />
 
                             <ImageView
+android:importantForAccessibility="no"
                                 android:layout_width="38dp"
                                 android:layout_height="38dp"
                                 android:layout_gravity="end|center_vertical"
@@ -640,15 +648,15 @@
 
         <ImageView
             android:id="@+id/btnDetailBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="top|start"
             android:layout_margin="16dp"
             android:background="@drawable/bg_play_badge"
-            android:padding="10dp"
+            android:padding="14dp"
             android:src="@drawable/ic_arrow_back"
             android:tint="@color/text_primary"
-            android:contentDescription="Back" />
+            android:contentDescription="@string/back" />
 
         <FrameLayout
             android:id="@+id/loaderOverlay"
@@ -708,6 +716,7 @@
                 android:layout_weight="1">
 
                 <ImageView
+android:importantForAccessibility="no"
                     android:id="@+id/infoIcon"
                     android:layout_width="24dp"
                     android:layout_height="24dp"
@@ -720,7 +729,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:text="INFO"
+                    android:text="@string/info"
                     android:textColor="@color/orange"
                     android:textSize="14sp"
                     android:fontFamily="@font/display"
@@ -749,6 +758,7 @@
                 android:layout_weight="1">
 
                 <ImageView
+android:importantForAccessibility="no"
                     android:id="@+id/readIcon"
                     android:layout_width="24dp"
                     android:layout_height="24dp"
@@ -761,7 +771,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:text="READ"
+                    android:text="@string/read"
                     android:textColor="@color/orange"
                     android:textSize="14sp"
                     android:fontFamily="@font/display"

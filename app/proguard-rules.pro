@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Keep the app's own classes and names: history uses Java serialization.
+# R8 then only shrinks unused library code.
+-dontobfuscate
+-keep class com.example.manhwanest.** { *; }

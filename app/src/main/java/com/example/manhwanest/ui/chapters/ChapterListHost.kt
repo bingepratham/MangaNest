@@ -171,7 +171,7 @@ class ChapterListHost(
             val wanted = q.toFloatOrNull()
             if (wanted != null) {
                 idx = m.items.indexOfFirst {
-                    it.number.replace(Regex("[^0-9.]"), "").toFloatOrNull() == wanted
+                    com.example.manhwanest.ChapterNumber.clean(it.number).toFloatOrNull() == wanted
                 }
             }
         }
@@ -212,7 +212,7 @@ class ChapterListHost(
 
         /** Same rule as DetailActivity.safeParseInt: "10.5" -> 10, unparseable -> fallback. */
         internal fun chapterInt(number: String, fallback: Int): Int {
-            val cleaned = number.replace(Regex("[^0-9.]"), "")
+            val cleaned = com.example.manhwanest.ChapterNumber.clean(number)
             if (cleaned.isEmpty()) return fallback
             return cleaned.toFloatOrNull()?.toInt() ?: fallback
         }

@@ -20,7 +20,7 @@
             android:background="@drawable/bg_chip"
             android:paddingHorizontal="18dp"
             android:paddingVertical="8dp"
-            android:text="Latest"
+            android:text="@string/latest"
             android:textSize="13sp"
             android:fontFamily="@font/body" />
 
@@ -32,7 +32,7 @@
             android:background="@drawable/bg_chip"
             android:paddingHorizontal="18dp"
             android:paddingVertical="8dp"
-            android:text="Popular"
+            android:text="@string/popular"
             android:textSize="13sp"
             android:fontFamily="@font/body" />
 
@@ -43,7 +43,7 @@
             android:background="@drawable/bg_chip"
             android:paddingHorizontal="18dp"
             android:paddingVertical="8dp"
-            android:text="A-Z"
+            android:text="@string/a_z"
             android:textSize="13sp"
             android:fontFamily="@font/body" />
 
@@ -54,13 +54,13 @@
 
         <ImageView
             android:id="@+id/btnFilter"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_chip"
-            android:padding="9dp"
+            android:padding="14dp"
             android:src="@drawable/ic_filter"
             android:tint="@color/text_primary"
-            android:contentDescription="Filter" />
+            android:contentDescription="@string/filter" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

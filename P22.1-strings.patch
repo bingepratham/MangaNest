@@ -1,0 +1,1390 @@
+diff --git a/app/src/main/res/layout/activity_browse.xml b/app/src/main/res/layout/activity_browse.xml
+index 860fda5..81c519c 100644
+--- a/app/src/main/res/layout/activity_browse.xml
++++ b/app/src/main/res/layout/activity_browse.xml
+@@ -22,7 +22,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_arrow_back"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Back"
++            android:contentDescription="@string/back"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <TextView
+diff --git a/app/src/main/res/layout/activity_detail.xml b/app/src/main/res/layout/activity_detail.xml
+index 3529320..b123f3f 100644
+--- a/app/src/main/res/layout/activity_detail.xml
++++ b/app/src/main/res/layout/activity_detail.xml
+@@ -202,7 +202,7 @@
+                     android:layout_marginStart="20dp"
+                     android:layout_marginTop="6dp"
+                     android:paddingVertical="4dp"
+-                    android:text="Read more"
++                    android:text="@string/read_more"
+                     android:textColor="@color/orange"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body"
+@@ -267,7 +267,7 @@
+                             android:gravity="center"
+                             android:paddingHorizontal="12dp"
+                             android:paddingVertical="12dp"
+-                            android:text="Watch Order"
++                            android:text="@string/watch_order"
+                             android:textColor="@color/text_primary"
+                             android:textSize="13sp"
+                             android:fontFamily="@font/body" />
+@@ -468,7 +468,7 @@
+                                     style="@style/Text.Caption"
+                                     android:layout_width="wrap_content"
+                                     android:layout_height="wrap_content"
+-                                    android:text="Source"
++                                    android:text="@string/source"
+                                     android:textSize="11sp" />
+ 
+                                 <TextView
+@@ -497,7 +497,7 @@
+                             android:padding="11dp"
+                             android:src="@drawable/ic_settings"
+                             android:tint="@color/text_primary"
+-                            android:contentDescription="Source settings"
++                            android:contentDescription="@string/source_settings"
+                             android:background="?attr/selectableItemBackgroundBorderless" />
+                     </LinearLayout>
+ 
+@@ -508,7 +508,7 @@
+                         android:layout_gravity="end"
+                         android:layout_marginTop="10dp"
+                         android:paddingVertical="4dp"
+-                        android:text="Wrong Title?"
++                        android:text="@string/wrong_title"
+                         android:textColor="@color/orange"
+                         android:textSize="14sp"
+                         android:fontFamily="@font/body" />
+@@ -526,7 +526,7 @@
+                             android:layout_width="0dp"
+                             android:layout_height="wrap_content"
+                             android:layout_weight="1"
+-                            android:text="Chapters" />
++                            android:text="@string/chapters" />
+ 
+                         <ImageView
+                             android:id="@+id/btnViewGrid"
+@@ -534,7 +534,7 @@
+                             android:layout_height="38dp"
+                             android:padding="8dp"
+                             android:src="@drawable/ic_view_grid"
+-                            android:contentDescription="Grid view"
++                            android:contentDescription="@string/grid_view"
+                             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+                         <ImageView
+@@ -543,7 +543,7 @@
+                             android:layout_height="38dp"
+                             android:padding="8dp"
+                             android:src="@drawable/ic_view_list"
+-                            android:contentDescription="List view"
++                            android:contentDescription="@string/list_view"
+                             android:background="?attr/selectableItemBackgroundBorderless" />
+                     </LinearLayout>
+ 
+@@ -648,7 +648,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_arrow_back"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Back" />
++            android:contentDescription="@string/back" />
+ 
+         <FrameLayout
+             android:id="@+id/loaderOverlay"
+@@ -720,7 +720,7 @@
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+                     android:layout_gravity="center"
+-                    android:text="INFO"
++                    android:text="@string/info"
+                     android:textColor="@color/orange"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/display"
+@@ -761,7 +761,7 @@
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+                     android:layout_gravity="center"
+-                    android:text="READ"
++                    android:text="@string/read"
+                     android:textColor="@color/orange"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/display"
+diff --git a/app/src/main/res/layout/activity_entity.xml b/app/src/main/res/layout/activity_entity.xml
+index 8c48c59..bb9419f 100644
+--- a/app/src/main/res/layout/activity_entity.xml
++++ b/app/src/main/res/layout/activity_entity.xml
+@@ -23,7 +23,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_arrow_back"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Back"
++            android:contentDescription="@string/back"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+@@ -127,7 +127,7 @@
+                     android:layout_marginStart="20dp"
+                     android:layout_marginTop="6dp"
+                     android:paddingVertical="4dp"
+-                    android:text="Read more"
++                    android:text="@string/read_more"
+                     android:textColor="@color/orange"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body"
+diff --git a/app/src/main/res/layout/activity_login.xml b/app/src/main/res/layout/activity_login.xml
+index 0d9059d..7cccab2 100644
+--- a/app/src/main/res/layout/activity_login.xml
++++ b/app/src/main/res/layout/activity_login.xml
+@@ -31,7 +31,7 @@
+                 android:layout_width="128dp"
+                 android:layout_height="128dp"
+                 android:src="@drawable/ic_logo_vector"
+-                android:contentDescription="MangaNest" />
++                android:contentDescription="@string/manganest" />
+ 
+             <LinearLayout
+                 android:layout_width="wrap_content"
+@@ -41,7 +41,7 @@
+                 <TextView
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+-                    android:text="Manga"
++                    android:text="@string/manga"
+                     android:textColor="@color/text_primary"
+                     android:textSize="34sp"
+                     android:fontFamily="@font/display"
+@@ -50,7 +50,7 @@
+                 <TextView
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+-                    android:text="Nest"
++                    android:text="@string/nest"
+                     android:textColor="@color/orange"
+                     android:textSize="34sp"
+                     android:fontFamily="@font/display"
+@@ -63,7 +63,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="8dp"
+                 android:gravity="center"
+-                android:text="Your manga and anime, all in one nest."
++                android:text="@string/your_manga_and_anime_all_in_one_nest"
+                 android:textSize="15sp" />
+ 
+             <LinearLayout
+@@ -91,7 +91,7 @@
+                         android:layout_height="wrap_content"
+                         android:layout_weight="1"
+                         android:layout_marginStart="14dp"
+-                        android:text="Read manga, manhwa and manhua with a webtoon-ready reader"
++                        android:text="@string/read_manga_manhwa_and_manhua_with_a_webt"
+                         android:textColor="@color/text_primary"
+                         android:textSize="14sp" />
+                 </LinearLayout>
+@@ -116,7 +116,7 @@
+                         android:layout_height="wrap_content"
+                         android:layout_weight="1"
+                         android:layout_marginStart="14dp"
+-                        android:text="Browse anime with release countdowns, characters and staff"
++                        android:text="@string/browse_anime_with_release_countdowns_cha"
+                         android:textColor="@color/text_primary"
+                         android:textSize="14sp" />
+                 </LinearLayout>
+@@ -141,7 +141,7 @@
+                         android:layout_height="wrap_content"
+                         android:layout_weight="1"
+                         android:layout_marginStart="14dp"
+-                        android:text="Your AniList lists and progress stay in sync automatically"
++                        android:text="@string/your_anilist_lists_and_progress_stay_in_"
+                         android:textColor="@color/text_primary"
+                         android:textSize="14sp" />
+                 </LinearLayout>
+@@ -158,7 +158,7 @@
+                 android:layout_width="match_parent"
+                 android:layout_height="54dp"
+                 android:layout_marginTop="36dp"
+-                android:text="Log in with AniList"
++                android:text="@string/log_in_with_anilist"
+                 android:textSize="16sp" />
+ 
+             <androidx.appcompat.widget.AppCompatButton
+@@ -167,7 +167,7 @@
+                 android:layout_height="50dp"
+                 android:layout_marginTop="12dp"
+                 android:background="@drawable/bg_chip"
+-                android:text="Continue as guest"
++                android:text="@string/continue_as_guest"
+                 android:textAllCaps="false"
+                 android:textColor="@color/text_primary"
+                 android:textSize="15sp"
+@@ -179,14 +179,14 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="14dp"
+                 android:gravity="center"
+-                android:text="Logging in only lets MangaNest read and update your AniList lists."
++                android:text="@string/logging_in_only_lets_manganest_read_and_"
+                 android:textSize="12sp" />
+ 
+             <TextView android:fontFamily="@font/body"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="18dp"
+-                android:text="developed by pratham with love"
++                android:text="@string/developed_by_pratham_with_love"
+                 android:textColor="@color/text_muted"
+                 android:textSize="12sp" />
+         </LinearLayout>
+@@ -218,7 +218,7 @@
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="16dp"
+-                android:text="Signing you in..."
++                android:text="@string/signing_you_in"
+                 android:textSize="15sp" />
+         </LinearLayout>
+     </FrameLayout>
+diff --git a/app/src/main/res/layout/activity_reader.xml b/app/src/main/res/layout/activity_reader.xml
+index 7abe029..e42fff3 100644
+--- a/app/src/main/res/layout/activity_reader.xml
++++ b/app/src/main/res/layout/activity_reader.xml
+@@ -38,7 +38,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_arrow_back"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Back"
++            android:contentDescription="@string/back"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <TextView
+@@ -48,7 +48,7 @@
+             android:layout_weight="1"
+             android:paddingHorizontal="8dp"
+             android:paddingVertical="8dp"
+-            android:text="Chapter"
++            android:text="@string/chapter"
+             android:textColor="@color/text_primary"
+             android:textSize="17sp"
+             android:fontFamily="@font/display"
+@@ -62,7 +62,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_view_list"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Chapter list"
++            android:contentDescription="@string/chapter_list"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <ImageView
+@@ -72,7 +72,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_settings"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Reader settings"
++            android:contentDescription="@string/reader_settings"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+@@ -116,7 +116,7 @@
+                 android:background="?attr/selectableItemBackground"
+                 android:gravity="center_vertical|start"
+                 android:paddingHorizontal="8dp"
+-                android:text="‹  Prev"
++                android:text="@string/prev"
+                 android:textColor="@color/text_primary"
+                 android:textSize="15sp"
+                 android:fontFamily="@font/body" />
+@@ -127,7 +127,7 @@
+                 android:layout_height="46dp"
+                 android:gravity="center"
+                 android:paddingHorizontal="20dp"
+-                android:text="1 / 1"
++                android:text="@string/text_1_1"
+                 android:textColor="@color/orange"
+                 android:textSize="14sp"
+                 android:fontFamily="@font/display"
+@@ -141,7 +141,7 @@
+                 android:background="?attr/selectableItemBackground"
+                 android:gravity="center_vertical|end"
+                 android:paddingHorizontal="8dp"
+-                android:text="Next  ›"
++                android:text="@string/next"
+                 android:textColor="@color/text_primary"
+                 android:textSize="15sp"
+                 android:fontFamily="@font/body" />
+diff --git a/app/src/main/res/layout/activity_search.xml b/app/src/main/res/layout/activity_search.xml
+index 65f98a1..191a9d8 100644
+--- a/app/src/main/res/layout/activity_search.xml
++++ b/app/src/main/res/layout/activity_search.xml
+@@ -23,7 +23,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_arrow_back"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Back"
++            android:contentDescription="@string/back"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <LinearLayout
+@@ -50,7 +50,7 @@
+                 android:layout_weight="1"
+                 android:layout_marginStart="10dp"
+                 android:background="@null"
+-                android:hint="Search manga, anime..."
++                android:hint="@string/search_manga_anime"
+                 android:imeOptions="actionSearch"
+                 android:inputType="text"
+                 android:maxLines="1"
+@@ -66,7 +66,7 @@
+                 android:padding="9dp"
+                 android:src="@drawable/ic_close"
+                 android:tint="@color/text_secondary"
+-                android:contentDescription="Clear"
++                android:contentDescription="@string/clear"
+                 android:background="?attr/selectableItemBackgroundBorderless"
+                 android:visibility="gone" />
+         </LinearLayout>
+@@ -88,7 +88,7 @@
+             android:background="@drawable/bg_chip"
+             android:gravity="center"
+             android:paddingVertical="9dp"
+-            android:text="All"
++            android:text="@string/all"
+             android:textSize="13sp"
+             android:fontFamily="@font/body" />
+ 
+@@ -101,7 +101,7 @@
+             android:background="@drawable/bg_chip"
+             android:gravity="center"
+             android:paddingVertical="9dp"
+-            android:text="Manga"
++            android:text="@string/manga"
+             android:textSize="13sp"
+             android:fontFamily="@font/body" />
+ 
+@@ -113,7 +113,7 @@
+             android:background="@drawable/bg_chip"
+             android:gravity="center"
+             android:paddingVertical="9dp"
+-            android:text="Anime"
++            android:text="@string/anime"
+             android:textSize="13sp"
+             android:fontFamily="@font/body" />
+     </LinearLayout>
+@@ -132,7 +132,7 @@
+             android:id="@+id/adultSearchToggle"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:text="18+ only"
++            android:text="@string/text_18_only"
+             android:textColor="@color/text_primary"
+             android:buttonTint="@color/orange"
+             android:visibility="gone" />
+@@ -182,7 +182,7 @@
+                     android:layout_width="0dp"
+                     android:layout_height="wrap_content"
+                     android:layout_weight="1"
+-                    android:text="Recent searches"
++                    android:text="@string/recent_searches"
+                     android:textSize="16sp" />
+ 
+                 <TextView
+@@ -190,7 +190,7 @@
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+                     android:paddingVertical="6dp"
+-                    android:text="Clear"
++                    android:text="@string/clear"
+                     android:textColor="@color/orange"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+diff --git a/app/src/main/res/layout/activity_splash.xml b/app/src/main/res/layout/activity_splash.xml
+index 292c1d7..8ff8607 100644
+--- a/app/src/main/res/layout/activity_splash.xml
++++ b/app/src/main/res/layout/activity_splash.xml
+@@ -59,7 +59,7 @@
+             <TextView
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="Manga"
++                android:text="@string/manga"
+                 android:textColor="@color/text_primary"
+                 android:textSize="36sp"
+                 android:fontFamily="@font/display"
+@@ -68,7 +68,7 @@
+             <TextView
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="Nest"
++                android:text="@string/nest"
+                 android:textColor="@color/orange"
+                 android:textSize="36sp"
+                 android:fontFamily="@font/display"
+@@ -90,7 +90,7 @@
+             android:layout_height="wrap_content"
+             android:layout_marginTop="14dp"
+             android:alpha="0"
+-            android:text="Read. Watch. Track."
++            android:text="@string/read_watch_track"
+             android:textSize="14sp"
+             android:letterSpacing="0.12" />
+     </LinearLayout>
+diff --git a/app/src/main/res/layout/activity_user_list.xml b/app/src/main/res/layout/activity_user_list.xml
+index 334dd21..978b47d 100644
+--- a/app/src/main/res/layout/activity_user_list.xml
++++ b/app/src/main/res/layout/activity_user_list.xml
+@@ -22,7 +22,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_arrow_back"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Back"
++            android:contentDescription="@string/back"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <TextView
+@@ -43,7 +43,7 @@
+             android:padding="10dp"
+             android:src="@drawable/ic_sort"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Sort"
++            android:contentDescription="@string/sort"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+diff --git a/app/src/main/res/layout/bottom_sheet_list_editor.xml b/app/src/main/res/layout/bottom_sheet_list_editor.xml
+index d2bf1dc..bbfb7e6 100644
+--- a/app/src/main/res/layout/bottom_sheet_list_editor.xml
++++ b/app/src/main/res/layout/bottom_sheet_list_editor.xml
+@@ -18,7 +18,7 @@
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:layout_marginTop="16dp"
+-        android:text="List Editor"
++        android:text="@string/list_editor"
+         android:textColor="@color/text_primary"
+         android:textSize="22sp"
+         android:fontFamily="@font/display"
+@@ -30,7 +30,7 @@
+         android:layout_height="wrap_content"
+         android:layout_marginTop="18dp"
+         android:layout_marginBottom="6dp"
+-        android:text="STATUS"
++        android:text="@string/status"
+         android:letterSpacing="0.08" />
+ 
+     <AutoCompleteTextView
+@@ -43,7 +43,7 @@
+         android:drawableTint="@color/text_secondary"
+         android:focusable="false"
+         android:fontFamily="@font/body"
+-        android:hint="Status (e.g., Reading, Completed)"
++        android:hint="@string/status_e_g_reading_completed"
+         android:paddingStart="18dp"
+         android:paddingEnd="14dp"
+         android:textColor="@color/text_primary"
+@@ -56,7 +56,7 @@
+         android:layout_height="wrap_content"
+         android:layout_marginTop="14dp"
+         android:layout_marginBottom="6dp"
+-        android:text="PROGRESS"
++        android:text="@string/progress"
+         android:letterSpacing="0.08" />
+ 
+     <LinearLayout
+@@ -71,7 +71,7 @@
+             android:layout_weight="1"
+             android:background="@drawable/bg_field"
+             android:fontFamily="@font/body"
+-            android:hint="Chapters Read"
++            android:hint="@string/chapters_read"
+             android:inputType="number"
+             android:paddingStart="18dp"
+             android:paddingEnd="18dp"
+@@ -86,7 +86,7 @@
+             android:layout_marginStart="10dp"
+             android:background="@drawable/bg_outline_orange"
+             android:fontFamily="@font/display"
+-            android:text="+1"
++            android:text="@string/text_1"
+             android:textColor="@color/orange"
+             android:textSize="16sp" />
+     </LinearLayout>
+@@ -97,7 +97,7 @@
+         android:layout_height="wrap_content"
+         android:layout_marginTop="14dp"
+         android:layout_marginBottom="6dp"
+-        android:text="SCORE"
++        android:text="@string/score"
+         android:letterSpacing="0.08" />
+ 
+     <EditText
+@@ -106,7 +106,7 @@
+         android:layout_height="52dp"
+         android:background="@drawable/bg_field"
+         android:fontFamily="@font/body"
+-        android:hint="Score (1-10)"
++        android:hint="@string/score_1_10"
+         android:inputType="numberDecimal"
+         android:paddingStart="18dp"
+         android:paddingEnd="18dp"
+@@ -120,7 +120,7 @@
+         android:layout_height="wrap_content"
+         android:layout_marginTop="14dp"
+         android:layout_marginBottom="6dp"
+-        android:text="DATES"
++        android:text="@string/dates"
+         android:letterSpacing="0.08" />
+ 
+     <LinearLayout
+@@ -135,7 +135,7 @@
+             android:layout_weight="1"
+             android:background="@drawable/bg_field"
+             android:fontFamily="@font/body"
+-            android:text="Start Date"
++            android:text="@string/start_date"
+             android:textAllCaps="false"
+             android:textColor="@color/text_primary" />
+ 
+@@ -147,7 +147,7 @@
+             android:layout_weight="1"
+             android:background="@drawable/bg_field"
+             android:fontFamily="@font/body"
+-            android:text="End Date"
++            android:text="@string/end_date"
+             android:textAllCaps="false"
+             android:textColor="@color/text_secondary" />
+     </LinearLayout>
+@@ -165,7 +165,7 @@
+             android:layout_weight="1"
+             android:background="@drawable/bg_signout"
+             android:fontFamily="@font/body"
+-            android:text="Remove"
++            android:text="@string/remove"
+             android:textAllCaps="false"
+             android:textColor="@color/danger" />
+ 
+@@ -177,7 +177,7 @@
+             android:layout_weight="1"
+             android:background="@drawable/btn_primary"
+             android:fontFamily="@font/body"
+-            android:text="Save Changes"
++            android:text="@string/save_changes"
+             android:textAllCaps="false"
+             android:textColor="@color/text_primary" />
+     </LinearLayout>
+diff --git a/app/src/main/res/layout/fragment_anime.xml b/app/src/main/res/layout/fragment_anime.xml
+index 670bee3..29bea3b 100644
+--- a/app/src/main/res/layout/fragment_anime.xml
++++ b/app/src/main/res/layout/fragment_anime.xml
+@@ -25,7 +25,7 @@
+             <TextView
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="Anime"
++                android:text="@string/anime"
+                 android:textColor="@color/text_primary"
+                 android:textSize="24sp"
+                 android:fontFamily="@font/display"
+@@ -35,7 +35,7 @@
+                 style="@style/Text.Caption"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="Your next binge starts here."
++                android:text="@string/your_next_binge_starts_here"
+                 android:textSize="12sp" />
+         </LinearLayout>
+ 
+@@ -46,7 +46,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_search"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Search"
++            android:contentDescription="@string/search"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+diff --git a/app/src/main/res/layout/fragment_home.xml b/app/src/main/res/layout/fragment_home.xml
+index 733e13a..b72a100 100644
+--- a/app/src/main/res/layout/fragment_home.xml
++++ b/app/src/main/res/layout/fragment_home.xml
+@@ -18,7 +18,7 @@
+         <TextView
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:text="Manga"
++            android:text="@string/manga"
+             android:textColor="@color/text_primary"
+             android:textSize="24sp"
+             android:fontFamily="@font/display"
+@@ -27,7 +27,7 @@
+         <TextView
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:text="Nest"
++            android:text="@string/nest"
+             android:textColor="@color/orange"
+             android:textSize="24sp"
+             android:fontFamily="@font/display"
+@@ -45,7 +45,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_calendar"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Airing calendar"
++            android:contentDescription="@string/airing_calendar"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <ImageView
+@@ -55,7 +55,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_bell"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Notifications"
++            android:contentDescription="@string/notifications"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <ImageView
+@@ -65,7 +65,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_search"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Search"
++            android:contentDescription="@string/search"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+@@ -91,7 +91,7 @@
+                 android:background="@drawable/bg_stat_card"
+                 android:gravity="center"
+                 android:padding="16dp"
+-                android:text="Couldn't reach AniList. Tap to retry."
++                android:text="@string/couldn_t_reach_anilist_tap_to_retry"
+                 android:textColor="@color/orange"
+                 android:textSize="14sp"
+                 android:fontFamily="@font/body"
+diff --git a/app/src/main/res/layout/fragment_library.xml b/app/src/main/res/layout/fragment_library.xml
+index 39958ca..0f3fc16 100644
+--- a/app/src/main/res/layout/fragment_library.xml
++++ b/app/src/main/res/layout/fragment_library.xml
+@@ -24,7 +24,7 @@
+             <TextView
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="My Library"
++                android:text="@string/my_library"
+                 android:textColor="@color/text_primary"
+                 android:textSize="24sp"
+                 android:fontFamily="@font/display"
+@@ -34,7 +34,7 @@
+                 style="@style/Text.Caption"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="Your collection, all in one place."
++                android:text="@string/your_collection_all_in_one_place"
+                 android:textSize="12sp" />
+         </LinearLayout>
+ 
+@@ -45,7 +45,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_search"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Search"
++            android:contentDescription="@string/search"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+         <ImageView
+@@ -55,7 +55,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_sort"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Sort"
++            android:contentDescription="@string/sort"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+@@ -89,7 +89,7 @@
+                     android:background="@drawable/bg_chip"
+                     android:gravity="center"
+                     android:paddingVertical="9dp"
+-                    android:text="All"
++                    android:text="@string/all"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+ 
+@@ -102,7 +102,7 @@
+                     android:background="@drawable/bg_chip"
+                     android:gravity="center"
+                     android:paddingVertical="9dp"
+-                    android:text="Manga"
++                    android:text="@string/manga"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+ 
+@@ -114,7 +114,7 @@
+                     android:background="@drawable/bg_chip"
+                     android:gravity="center"
+                     android:paddingVertical="9dp"
+-                    android:text="Anime"
++                    android:text="@string/anime"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+             </LinearLayout>
+@@ -147,7 +147,7 @@
+                         android:layout_width="wrap_content"
+                         android:layout_height="wrap_content"
+                         android:layout_marginTop="8dp"
+-                        android:text="--"
++                        android:text="@string/symbol"
+                         android:textColor="@color/text_primary"
+                         android:textSize="28sp"
+                         android:fontFamily="@font/display" />
+@@ -156,7 +156,7 @@
+                         style="@style/Text.Caption"
+                         android:layout_width="wrap_content"
+                         android:layout_height="wrap_content"
+-                        android:text="Manga Saved"
++                        android:text="@string/manga_saved"
+                         android:textSize="12sp" />
+                 </LinearLayout>
+ 
+@@ -180,7 +180,7 @@
+                         android:layout_width="wrap_content"
+                         android:layout_height="wrap_content"
+                         android:layout_marginTop="8dp"
+-                        android:text="--"
++                        android:text="@string/symbol"
+                         android:textColor="@color/text_primary"
+                         android:textSize="28sp"
+                         android:fontFamily="@font/display" />
+@@ -189,7 +189,7 @@
+                         style="@style/Text.Caption"
+                         android:layout_width="wrap_content"
+                         android:layout_height="wrap_content"
+-                        android:text="Anime Saved"
++                        android:text="@string/anime_saved"
+                         android:textSize="12sp" />
+                 </LinearLayout>
+             </LinearLayout>
+@@ -207,7 +207,7 @@
+                     style="@style/Text.SectionTitle"
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+-                    android:text="Your library is waiting" />
++                    android:text="@string/your_library_is_waiting" />
+ 
+                 <TextView
+                     style="@style/Text.Caption"
+@@ -215,7 +215,7 @@
+                     android:layout_height="wrap_content"
+                     android:layout_marginTop="6dp"
+                     android:gravity="center"
+-                    android:text="Log in with AniList to see your lists and progress."
++                    android:text="@string/log_in_with_anilist_to_see_your_lists_an"
+                     android:textSize="13sp" />
+ 
+                 <androidx.appcompat.widget.AppCompatButton
+@@ -225,7 +225,7 @@
+                     android:layout_height="46dp"
+                     android:layout_marginTop="16dp"
+                     android:paddingHorizontal="28dp"
+-                    android:text="Log in with AniList" />
++                    android:text="@string/log_in_with_anilist" />
+             </LinearLayout>
+ 
+             <LinearLayout
+@@ -303,7 +303,7 @@
+                 android:layout_height="wrap_content"
+                 android:gravity="center"
+                 android:padding="32dp"
+-                android:text="Nothing here yet. Add titles from their detail pages."
++                android:text="@string/nothing_here_yet_add_titles_from_their_d"
+                 android:textSize="14sp"
+                 android:visibility="gone" />
+         </LinearLayout>
+diff --git a/app/src/main/res/layout/fragment_manga.xml b/app/src/main/res/layout/fragment_manga.xml
+index 1dd8fb3..bc285d3 100644
+--- a/app/src/main/res/layout/fragment_manga.xml
++++ b/app/src/main/res/layout/fragment_manga.xml
+@@ -24,7 +24,7 @@
+             <TextView
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="Manga"
++                android:text="@string/manga"
+                 android:textColor="@color/text_primary"
+                 android:textSize="24sp"
+                 android:fontFamily="@font/display"
+@@ -34,7 +34,7 @@
+                 style="@style/Text.Caption"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:text="Discover your next favorite story."
++                android:text="@string/discover_your_next_favorite_story"
+                 android:textSize="12sp" />
+         </LinearLayout>
+ 
+@@ -45,7 +45,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_search"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Search"
++            android:contentDescription="@string/search"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+@@ -79,7 +79,7 @@
+                     android:background="@drawable/bg_chip"
+                     android:gravity="center"
+                     android:paddingVertical="9dp"
+-                    android:text="All"
++                    android:text="@string/all"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+ 
+@@ -92,7 +92,7 @@
+                     android:background="@drawable/bg_chip"
+                     android:gravity="center"
+                     android:paddingVertical="9dp"
+-                    android:text="Manhwa"
++                    android:text="@string/manhwa"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+ 
+@@ -105,7 +105,7 @@
+                     android:background="@drawable/bg_chip"
+                     android:gravity="center"
+                     android:paddingVertical="9dp"
+-                    android:text="Manga"
++                    android:text="@string/manga"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+ 
+@@ -117,7 +117,7 @@
+                     android:background="@drawable/bg_chip"
+                     android:gravity="center"
+                     android:paddingVertical="9dp"
+-                    android:text="Manhua"
++                    android:text="@string/manhua"
+                     android:textSize="13sp"
+                     android:fontFamily="@font/body" />
+             </LinearLayout>
+diff --git a/app/src/main/res/layout/fragment_profile.xml b/app/src/main/res/layout/fragment_profile.xml
+index 632656f..fccdcac 100644
+--- a/app/src/main/res/layout/fragment_profile.xml
++++ b/app/src/main/res/layout/fragment_profile.xml
+@@ -19,7 +19,7 @@
+             android:layout_width="0dp"
+             android:layout_height="wrap_content"
+             android:layout_weight="1"
+-            android:text="Profile"
++            android:text="@string/profile"
+             android:textColor="@color/text_primary"
+             android:textSize="24sp"
+             android:fontFamily="@font/display"
+@@ -32,7 +32,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_settings"
+             android:tint="@color/text_primary"
+-            android:contentDescription="AniList settings"
++            android:contentDescription="@string/anilist_settings"
+             android:background="?attr/selectableItemBackgroundBorderless" />
+     </LinearLayout>
+ 
+@@ -71,7 +71,7 @@
+                         android:background="@drawable/bg_avatar_ring"
+                         android:padding="5dp"
+                         android:src="@drawable/ic_profile_filled"
+-                        android:contentDescription="Avatar" />
++                        android:contentDescription="@string/avatar" />
+ 
+                     <ImageView
+                         android:id="@+id/btnEditAvatar"
+@@ -82,7 +82,7 @@
+                         android:padding="7dp"
+                         android:src="@drawable/ic_edit"
+                         android:tint="@color/text_primary"
+-                        android:contentDescription="Edit on AniList" />
++                        android:contentDescription="@string/edit_on_anilist" />
+                 </FrameLayout>
+ 
+                 <TextView
+@@ -99,7 +99,7 @@
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+                     android:layout_marginTop="2dp"
+-                    android:text="Your MangaNest profile"
++                    android:text="@string/your_manganest_profile"
+                     android:textSize="12sp" />
+ 
+                 <View
+@@ -125,7 +125,7 @@
+                             android:id="@+id/profStatManga"
+                             android:layout_width="wrap_content"
+                             android:layout_height="wrap_content"
+-                            android:text="--"
++                            android:text="@string/symbol"
+                             android:textColor="@color/text_primary"
+                             android:textSize="20sp"
+                             android:fontFamily="@font/display" />
+@@ -134,7 +134,7 @@
+                             style="@style/Text.Caption"
+                             android:layout_width="wrap_content"
+                             android:layout_height="wrap_content"
+-                            android:text="Manga Saved" />
++                            android:text="@string/manga_saved" />
+                     </LinearLayout>
+ 
+                     <LinearLayout
+@@ -148,7 +148,7 @@
+                             android:id="@+id/profStatAnime"
+                             android:layout_width="wrap_content"
+                             android:layout_height="wrap_content"
+-                            android:text="--"
++                            android:text="@string/symbol"
+                             android:textColor="@color/text_primary"
+                             android:textSize="20sp"
+                             android:fontFamily="@font/display" />
+@@ -157,7 +157,7 @@
+                             style="@style/Text.Caption"
+                             android:layout_width="wrap_content"
+                             android:layout_height="wrap_content"
+-                            android:text="Anime Saved" />
++                            android:text="@string/anime_saved" />
+                     </LinearLayout>
+ 
+                     <LinearLayout
+@@ -171,7 +171,7 @@
+                             android:id="@+id/profStatTotal"
+                             android:layout_width="wrap_content"
+                             android:layout_height="wrap_content"
+-                            android:text="--"
++                            android:text="@string/symbol"
+                             android:textColor="@color/text_primary"
+                             android:textSize="20sp"
+                             android:fontFamily="@font/display" />
+@@ -180,7 +180,7 @@
+                             style="@style/Text.Caption"
+                             android:layout_width="wrap_content"
+                             android:layout_height="wrap_content"
+-                            android:text="Total Titles" />
++                            android:text="@string/total_titles" />
+                     </LinearLayout>
+                 </LinearLayout>
+             </LinearLayout>
+@@ -191,7 +191,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="24dp"
+                 android:layout_marginBottom="10dp"
+-                android:text="Account"
++                android:text="@string/account"
+                 android:textSize="15sp" />
+ 
+             <LinearLayout
+@@ -207,7 +207,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="22dp"
+                 android:layout_marginBottom="10dp"
+-                android:text="Preferences"
++                android:text="@string/preferences"
+                 android:textSize="15sp" />
+ 
+             <LinearLayout
+@@ -223,7 +223,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="22dp"
+                 android:layout_marginBottom="10dp"
+-                android:text="About"
++                android:text="@string/about"
+                 android:textSize="15sp" />
+ 
+             <LinearLayout
+diff --git a/app/src/main/res/layout/item_chapter_row.xml b/app/src/main/res/layout/item_chapter_row.xml
+index efa0fd6..d5834bd 100644
+--- a/app/src/main/res/layout/item_chapter_row.xml
++++ b/app/src/main/res/layout/item_chapter_row.xml
+@@ -37,11 +37,11 @@
+         android:layout_width="40dp"
+         android:layout_height="40dp"
+         android:gravity="center"
+-        android:text="↓"
++        android:text="@string/symbol_2"
+         android:textColor="@color/orange"
+         android:textSize="24sp"
+         android:fontFamily="@font/body"
+-        android:contentDescription="Download chapter"
++        android:contentDescription="@string/download_chapter"
+         android:background="?attr/selectableItemBackgroundBorderless" />
+ 
+     <ImageView
+diff --git a/app/src/main/res/layout/item_hero.xml b/app/src/main/res/layout/item_hero.xml
+index 7d58a89..f2eb218 100644
+--- a/app/src/main/res/layout/item_hero.xml
++++ b/app/src/main/res/layout/item_hero.xml
+@@ -80,7 +80,7 @@
+                     android:layout_height="38dp"
+                     android:layout_marginTop="12dp"
+                     android:paddingHorizontal="22dp"
+-                    android:text="View Details" />
++                    android:text="@string/view_details" />
+             </LinearLayout>
+         </FrameLayout>
+     </androidx.cardview.widget.CardView>
+diff --git a/app/src/main/res/layout/item_library_card.xml b/app/src/main/res/layout/item_library_card.xml
+index 471c518..a0bcff8 100644
+--- a/app/src/main/res/layout/item_library_card.xml
++++ b/app/src/main/res/layout/item_library_card.xml
+@@ -56,7 +56,7 @@
+                 android:padding="5dp"
+                 android:src="@drawable/ic_more"
+                 android:tint="@color/text_secondary"
+-                android:contentDescription="More"
++                android:contentDescription="@string/more"
+                 android:background="?attr/selectableItemBackgroundBorderless" />
+         </LinearLayout>
+ 
+diff --git a/app/src/main/res/layout/item_reader_transition.xml b/app/src/main/res/layout/item_reader_transition.xml
+index e65b64c..a737456 100644
+--- a/app/src/main/res/layout/item_reader_transition.xml
++++ b/app/src/main/res/layout/item_reader_transition.xml
+@@ -38,7 +38,7 @@
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:layout_marginTop="12dp"
+-        android:text="You're all caught up"
++        android:text="@string/you_re_all_caught_up"
+         android:textSize="14sp"
+         android:visibility="gone" />
+ </LinearLayout>
+diff --git a/app/src/main/res/layout/sheet_filter.xml b/app/src/main/res/layout/sheet_filter.xml
+index ab69c9c..e95bd3d 100644
+--- a/app/src/main/res/layout/sheet_filter.xml
++++ b/app/src/main/res/layout/sheet_filter.xml
+@@ -11,7 +11,7 @@
+         style="@style/Text.SectionTitle"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+-        android:text="Filters"
++        android:text="@string/filters"
+         android:textSize="18sp" />
+ 
+     <ScrollView
+@@ -30,7 +30,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="16dp"
+                 android:layout_marginBottom="8dp"
+-                android:text="STATUS"
++                android:text="@string/status"
+                 android:letterSpacing="0.08" />
+ 
+             <com.google.android.material.chip.ChipGroup
+@@ -46,7 +46,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="20dp"
+                 android:layout_marginBottom="8dp"
+-                android:text="GENRE"
++                android:text="@string/genre"
+                 android:letterSpacing="0.08" />
+ 
+             <com.google.android.material.chip.ChipGroup
+@@ -71,7 +71,7 @@
+             android:layout_weight="1"
+             android:layout_marginEnd="8dp"
+             android:background="@drawable/btn_secondary"
+-            android:text="Reset"
++            android:text="@string/reset"
+             android:textAllCaps="false"
+             android:textColor="@color/text_primary" />
+ 
+@@ -82,7 +82,7 @@
+             android:layout_weight="1"
+             android:layout_marginStart="8dp"
+             android:background="@drawable/btn_primary"
+-            android:text="Apply"
++            android:text="@string/apply"
+             android:textAllCaps="false"
+             android:textColor="@color/text_primary" />
+     </LinearLayout>
+diff --git a/app/src/main/res/layout/sheet_reader_settings.xml b/app/src/main/res/layout/sheet_reader_settings.xml
+index 45dc665..e4ab5db 100644
+--- a/app/src/main/res/layout/sheet_reader_settings.xml
++++ b/app/src/main/res/layout/sheet_reader_settings.xml
+@@ -13,7 +13,7 @@
+         style="@style/Text.SectionTitle"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+-        android:text="Reader settings"
++        android:text="@string/reader_settings"
+         android:textSize="18sp" />
+ 
+     <ScrollView
+@@ -34,7 +34,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="16dp"
+                 android:layout_marginBottom="8dp"
+-                android:text="READING MODE"
++                android:text="@string/reading_mode"
+                 android:letterSpacing="0.08" />
+ 
+             <com.google.android.material.chip.ChipGroup
+@@ -50,7 +50,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="16dp"
+                 android:layout_marginBottom="8dp"
+-                android:text="DIRECTION (PAGED MODE)"
++                android:text="@string/direction_paged_mode"
+                 android:letterSpacing="0.08" />
+ 
+             <com.google.android.material.chip.ChipGroup
+@@ -66,7 +66,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="16dp"
+                 android:layout_marginBottom="8dp"
+-                android:text="PAGE FIT (PAGED MODE)"
++                android:text="@string/page_fit_paged_mode"
+                 android:letterSpacing="0.08" />
+ 
+             <com.google.android.material.chip.ChipGroup
+@@ -82,7 +82,7 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="16dp"
+                 android:layout_marginBottom="8dp"
+-                android:text="GAP BETWEEN PAGES (WEBTOON)"
++                android:text="@string/gap_between_pages_webtoon"
+                 android:letterSpacing="0.08" />
+ 
+             <com.google.android.material.chip.ChipGroup
+@@ -109,7 +109,7 @@
+                     android:layout_width="0dp"
+                     android:layout_height="wrap_content"
+                     android:layout_weight="1"
+-                    android:text="Auto-continue to next chapter"
++                    android:text="@string/auto_continue_to_next_chapter"
+                     android:textColor="@color/text_primary"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/body" />
+@@ -131,7 +131,7 @@
+                     android:layout_width="0dp"
+                     android:layout_height="wrap_content"
+                     android:layout_weight="1"
+-                    android:text="Tap zones (tap edges to turn pages)"
++                    android:text="@string/tap_zones_tap_edges_to_turn_pages"
+                     android:textColor="@color/text_primary"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/body" />
+@@ -153,7 +153,7 @@
+                     android:layout_width="0dp"
+                     android:layout_height="wrap_content"
+                     android:layout_weight="1"
+-                    android:text="Volume keys turn pages"
++                    android:text="@string/volume_keys_turn_pages"
+                     android:textColor="@color/text_primary"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/body" />
+@@ -175,7 +175,7 @@
+                     android:layout_width="0dp"
+                     android:layout_height="wrap_content"
+                     android:layout_weight="1"
+-                    android:text="Keep screen on"
++                    android:text="@string/keep_screen_on"
+                     android:textColor="@color/text_primary"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/body" />
+@@ -197,7 +197,7 @@
+                     android:layout_width="0dp"
+                     android:layout_height="wrap_content"
+                     android:layout_weight="1"
+-                    android:text="Fullscreen while reading"
++                    android:text="@string/fullscreen_while_reading"
+                     android:textColor="@color/text_primary"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/body" />
+@@ -219,7 +219,7 @@
+                     android:layout_width="0dp"
+                     android:layout_height="wrap_content"
+                     android:layout_weight="1"
+-                    android:text="Custom brightness"
++                    android:text="@string/custom_brightness"
+                     android:textColor="@color/text_primary"
+                     android:textSize="14sp"
+                     android:fontFamily="@font/body" />
+diff --git a/app/src/main/res/layout/view_explore.xml b/app/src/main/res/layout/view_explore.xml
+index 74d58dd..347da3c 100644
+--- a/app/src/main/res/layout/view_explore.xml
++++ b/app/src/main/res/layout/view_explore.xml
+@@ -20,7 +20,7 @@
+             android:background="@drawable/bg_chip"
+             android:paddingHorizontal="18dp"
+             android:paddingVertical="8dp"
+-            android:text="Latest"
++            android:text="@string/latest"
+             android:textSize="13sp"
+             android:fontFamily="@font/body" />
+ 
+@@ -32,7 +32,7 @@
+             android:background="@drawable/bg_chip"
+             android:paddingHorizontal="18dp"
+             android:paddingVertical="8dp"
+-            android:text="Popular"
++            android:text="@string/popular"
+             android:textSize="13sp"
+             android:fontFamily="@font/body" />
+ 
+@@ -43,7 +43,7 @@
+             android:background="@drawable/bg_chip"
+             android:paddingHorizontal="18dp"
+             android:paddingVertical="8dp"
+-            android:text="A-Z"
++            android:text="@string/a_z"
+             android:textSize="13sp"
+             android:fontFamily="@font/body" />
+ 
+@@ -60,7 +60,7 @@
+             android:padding="9dp"
+             android:src="@drawable/ic_filter"
+             android:tint="@color/text_primary"
+-            android:contentDescription="Filter" />
++            android:contentDescription="@string/filter" />
+     </LinearLayout>
+ 
+     <androidx.recyclerview.widget.RecyclerView
+diff --git a/app/src/main/res/layout/view_section_header.xml b/app/src/main/res/layout/view_section_header.xml
+index fdd7ba6..237acf1 100644
+--- a/app/src/main/res/layout/view_section_header.xml
++++ b/app/src/main/res/layout/view_section_header.xml
+@@ -20,7 +20,7 @@
+         android:id="@+id/sectionAction"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+-        android:text="See All"
++        android:text="@string/see_all"
+         android:textColor="@color/orange"
+         android:textSize="13sp"
+         android:fontFamily="@font/body"
+diff --git a/app/src/main/res/menu/bottom_nav.xml b/app/src/main/res/menu/bottom_nav.xml
+index c1ed8a2..bf8d50a 100644
+--- a/app/src/main/res/menu/bottom_nav.xml
++++ b/app/src/main/res/menu/bottom_nav.xml
+@@ -1,8 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <menu xmlns:android="http://schemas.android.com/apk/res/android">
+-    <item android:id="@+id/nav_home" android:icon="@drawable/nav_home" android:title="Home" />
+-    <item android:id="@+id/nav_manga" android:icon="@drawable/nav_manga" android:title="Manga" />
+-    <item android:id="@+id/nav_anime" android:icon="@drawable/nav_anime" android:title="Anime" />
+-    <item android:id="@+id/nav_library" android:icon="@drawable/nav_library" android:title="Library" />
+-    <item android:id="@+id/nav_profile" android:icon="@drawable/nav_profile" android:title="Profile" />
++    <item android:id="@+id/nav_home" android:icon="@drawable/nav_home" android:title="@string/home" />
++    <item android:id="@+id/nav_manga" android:icon="@drawable/nav_manga" android:title="@string/manga" />
++    <item android:id="@+id/nav_anime" android:icon="@drawable/nav_anime" android:title="@string/anime" />
++    <item android:id="@+id/nav_library" android:icon="@drawable/nav_library" android:title="@string/library" />
++    <item android:id="@+id/nav_profile" android:icon="@drawable/nav_profile" android:title="@string/profile" />
+ </menu>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index c45a5e2..96a9bc9 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1,3 +1,104 @@
+ <resources>
+     <string name="app_name">MangaNest</string>
++    <string name="back">Back</string>
++    <string name="read_more">Read more</string>
++    <string name="watch_order">Watch Order</string>
++    <string name="source">Source</string>
++    <string name="source_settings">Source settings</string>
++    <string name="wrong_title">Wrong Title?</string>
++    <string name="chapters">Chapters</string>
++    <string name="grid_view">Grid view</string>
++    <string name="list_view">List view</string>
++    <string name="info">INFO</string>
++    <string name="read">READ</string>
++    <string name="manganest">MangaNest</string>
++    <string name="manga">Manga</string>
++    <string name="nest">Nest</string>
++    <string name="your_manga_and_anime_all_in_one_nest">Your manga and anime, all in one nest.</string>
++    <string name="read_manga_manhwa_and_manhua_with_a_webt">Read manga, manhwa and manhua with a webtoon-ready reader</string>
++    <string name="browse_anime_with_release_countdowns_cha">Browse anime with release countdowns, characters and staff</string>
++    <string name="your_anilist_lists_and_progress_stay_in_">Your AniList lists and progress stay in sync automatically</string>
++    <string name="log_in_with_anilist">Log in with AniList</string>
++    <string name="continue_as_guest">Continue as guest</string>
++    <string name="logging_in_only_lets_manganest_read_and_">Logging in only lets MangaNest read and update your AniList lists.</string>
++    <string name="developed_by_pratham_with_love">developed by pratham with love</string>
++    <string name="signing_you_in">Signing you in...</string>
++    <string name="chapter">Chapter</string>
++    <string name="chapter_list">Chapter list</string>
++    <string name="reader_settings">Reader settings</string>
++    <string name="prev">"‹  Prev"</string>
++    <string name="text_1_1">1 / 1</string>
++    <string name="next">"Next  ›"</string>
++    <string name="search_manga_anime">Search manga, anime...</string>
++    <string name="clear">Clear</string>
++    <string name="all">All</string>
++    <string name="anime">Anime</string>
++    <string name="text_18_only">18+ only</string>
++    <string name="recent_searches">Recent searches</string>
++    <string name="read_watch_track">Read. Watch. Track.</string>
++    <string name="sort">Sort</string>
++    <string name="list_editor">List Editor</string>
++    <string name="status">STATUS</string>
++    <string name="status_e_g_reading_completed">Status (e.g., Reading, Completed)</string>
++    <string name="progress">PROGRESS</string>
++    <string name="chapters_read">Chapters Read</string>
++    <string name="text_1">+1</string>
++    <string name="score">SCORE</string>
++    <string name="score_1_10">Score (1-10)</string>
++    <string name="dates">DATES</string>
++    <string name="start_date">Start Date</string>
++    <string name="end_date">End Date</string>
++    <string name="remove">Remove</string>
++    <string name="save_changes">Save Changes</string>
++    <string name="your_next_binge_starts_here">Your next binge starts here.</string>
++    <string name="search">Search</string>
++    <string name="airing_calendar">Airing calendar</string>
++    <string name="notifications">Notifications</string>
++    <string name="couldn_t_reach_anilist_tap_to_retry">Couldn\'t reach AniList. Tap to retry.</string>
++    <string name="my_library">My Library</string>
++    <string name="your_collection_all_in_one_place">Your collection, all in one place.</string>
++    <string name="symbol">--</string>
++    <string name="manga_saved">Manga Saved</string>
++    <string name="anime_saved">Anime Saved</string>
++    <string name="your_library_is_waiting">Your library is waiting</string>
++    <string name="log_in_with_anilist_to_see_your_lists_an">Log in with AniList to see your lists and progress.</string>
++    <string name="nothing_here_yet_add_titles_from_their_d">Nothing here yet. Add titles from their detail pages.</string>
++    <string name="discover_your_next_favorite_story">Discover your next favorite story.</string>
++    <string name="manhwa">Manhwa</string>
++    <string name="manhua">Manhua</string>
++    <string name="profile">Profile</string>
++    <string name="anilist_settings">AniList settings</string>
++    <string name="avatar">Avatar</string>
++    <string name="edit_on_anilist">Edit on AniList</string>
++    <string name="your_manganest_profile">Your MangaNest profile</string>
++    <string name="total_titles">Total Titles</string>
++    <string name="account">Account</string>
++    <string name="preferences">Preferences</string>
++    <string name="about">About</string>
++    <string name="symbol_2">↓</string>
++    <string name="download_chapter">Download chapter</string>
++    <string name="view_details">View Details</string>
++    <string name="more">More</string>
++    <string name="you_re_all_caught_up">You\'re all caught up</string>
++    <string name="filters">Filters</string>
++    <string name="genre">GENRE</string>
++    <string name="reset">Reset</string>
++    <string name="apply">Apply</string>
++    <string name="reading_mode">READING MODE</string>
++    <string name="direction_paged_mode">DIRECTION (PAGED MODE)</string>
++    <string name="page_fit_paged_mode">PAGE FIT (PAGED MODE)</string>
++    <string name="gap_between_pages_webtoon">GAP BETWEEN PAGES (WEBTOON)</string>
++    <string name="auto_continue_to_next_chapter">Auto-continue to next chapter</string>
++    <string name="tap_zones_tap_edges_to_turn_pages">Tap zones (tap edges to turn pages)</string>
++    <string name="volume_keys_turn_pages">Volume keys turn pages</string>
++    <string name="keep_screen_on">Keep screen on</string>
++    <string name="fullscreen_while_reading">Fullscreen while reading</string>
++    <string name="custom_brightness">Custom brightness</string>
++    <string name="latest">Latest</string>
++    <string name="popular">Popular</string>
++    <string name="a_z">A-Z</string>
++    <string name="filter">Filter</string>
++    <string name="see_all">See All</string>
++    <string name="home">Home</string>
++    <string name="library">Library</string>
+ </resources>
+\ No newline at end of file

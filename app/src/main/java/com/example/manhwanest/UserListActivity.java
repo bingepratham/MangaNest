@@ -128,7 +128,7 @@ public class UserListActivity extends AppCompatActivity {
     }
 
     private void load() {
-        final String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+        final String token = com.example.manhwanest.TokenStore.get(UserListActivity.this);
         if (token == null) {
             empty.setText("Log in with AniList to see your lists.");
             empty.setVisibility(View.VISIBLE);

@@ -1,5 +1,7 @@
 package com.example.manhwanest.ui.downloads
 
+import androidx.compose.ui.res.stringResource
+import com.example.manhwanest.R
 import androidx.compose.runtime.collectAsState
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
@@ -79,7 +81,7 @@ private class DownloadsData(
 private fun pathOf(item: DownloadStorage.DownloadItem) = item.directory.absolutePath
 
 private fun numberOf(item: DownloadStorage.DownloadItem): Double =
-    item.chapter.replace(Regex("[^0-9.]"), "").toDoubleOrNull() ?: Double.MAX_VALUE
+    com.example.manhwanest.ChapterNumber.clean(item.chapter).toDoubleOrNull() ?: Double.MAX_VALUE
 
 @Composable
 internal fun DownloadsScreen(activity: Activity, tick: Int, onBack: () -> Unit) {
@@ -131,8 +133,8 @@ internal fun DownloadsScreen(activity: Activity, tick: Int, onBack: () -> Unit) 
         else "${targets.size} downloads will be removed from this device."
         Sheets.confirm(
             activity,
-            if (targets.size == 1) "Delete download?" else "Delete selected downloads?",
-            message, "Delete", true, Runnable { deleteItems(targets) }
+            if (targets.size == 1) activity.getString(R.string.p6_delete_download) else activity.getString(R.string.p6_delete_selected_downloads),
+            message, activity.getString(R.string.p6_delete), true, Runnable { deleteItems(targets) }
         )
     }
 
@@ -252,9 +254,9 @@ private fun Header(onBack: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column {
-            Text("Downloads", color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.p6_downloads), color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Manage your offline chapters and episodes",
+                stringResource(R.string.p6_manage_your_offline_chapters_and_episode),
                 color = AppColors.TextSecondary,
                 style = MaterialTheme.typography.labelMedium
             )

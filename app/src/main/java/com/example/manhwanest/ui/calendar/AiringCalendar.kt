@@ -24,7 +24,7 @@ object AiringCalendar {
     /** Blocking; call on a background thread. Times are epoch milliseconds. */
     @Synchronized
     fun load(context: Context, from: Long, to: Long): List<AiringItem> {
-        val token = context.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null)
+        val token = com.example.manhwanest.TokenStore.get(context)
         if (token.isNullOrBlank()) error("Log in with AniList to see your calendar.")
         ranges["$from-$to"]?.let { return it }
 

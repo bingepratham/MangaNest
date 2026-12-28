@@ -606,7 +606,7 @@ public class ReaderActivity extends AppCompatActivity {
         if (finishedChapters.contains(chapterIdx)) return;
         if (mediaId == -1) return;
 
-        final String token = getSharedPreferences("user", MODE_PRIVATE).getString("token", null);
+        final String token = com.example.manhwanest.TokenStore.get(ReaderActivity.this);
         if (token == null) return; // not logged in: nothing to sync
 
         int n = parseNumber(chapterList.get(chapterIdx).getNumber(), chapterIdx + 1);
@@ -651,7 +651,7 @@ public class ReaderActivity extends AppCompatActivity {
 
     private int parseNumber(String val, int fallback) {
         try {
-            String cleaned = val.replaceAll("[^0-9.]", "");
+            String cleaned = com.example.manhwanest.ChapterNumber.clean(val);
             if (cleaned.isEmpty()) return fallback;
             return (int) Float.parseFloat(cleaned);
         } catch (Exception e) {

@@ -103,7 +103,7 @@ public class SplashActivity extends AppCompatActivity {
         if (!animationDone || !resumed || routed || isFinishing()) return;
         routed = true;
 
-        boolean loggedIn = getSharedPreferences("user", MODE_PRIVATE).getString("token", null) != null;
+        boolean loggedIn = com.example.manhwanest.TokenStore.get(SplashActivity.this) != null;
         boolean guest = getSharedPreferences("user", MODE_PRIVATE).getBoolean("guest", false);
 
         Class<?> target = (loggedIn || guest) ? MainActivity.class : LoginActivity.class;

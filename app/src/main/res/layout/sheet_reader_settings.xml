@@ -13,7 +13,7 @@
         style="@style/Text.SectionTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Reader settings"
+        android:text="@string/reader_settings"
         android:textSize="18sp" />
 
     <ScrollView
@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="READING MODE"
+                android:text="@string/reading_mode"
                 android:letterSpacing="0.08" />
 
             <com.google.android.material.chip.ChipGroup
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="DIRECTION (PAGED MODE)"
+                android:text="@string/direction_paged_mode"
                 android:letterSpacing="0.08" />
 
             <com.google.android.material.chip.ChipGroup
@@ -66,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="PAGE FIT (PAGED MODE)"
+                android:text="@string/page_fit_paged_mode"
                 android:letterSpacing="0.08" />
 
             <com.google.android.material.chip.ChipGroup
@@ -82,7 +82,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="GAP BETWEEN PAGES (WEBTOON)"
+                android:text="@string/gap_between_pages_webtoon"
                 android:letterSpacing="0.08" />
 
             <com.google.android.material.chip.ChipGroup
@@ -109,7 +109,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Auto-continue to next chapter"
+                    android:text="@string/auto_continue_to_next_chapter"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:fontFamily="@font/body" />
@@ -131,7 +131,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Tap zones (tap edges to turn pages)"
+                    android:text="@string/tap_zones_tap_edges_to_turn_pages"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:fontFamily="@font/body" />
@@ -153,7 +153,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Volume keys turn pages"
+                    android:text="@string/volume_keys_turn_pages"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:fontFamily="@font/body" />
@@ -175,7 +175,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Keep screen on"
+                    android:text="@string/keep_screen_on"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:fontFamily="@font/body" />
@@ -197,7 +197,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Fullscreen while reading"
+                    android:text="@string/fullscreen_while_reading"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:fontFamily="@font/body" />
@@ -219,7 +219,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Custom brightness"
+                    android:text="@string/custom_brightness"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:fontFamily="@font/body" />

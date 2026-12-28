@@ -11,7 +11,7 @@
         style="@style/Text.SectionTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Filters"
+        android:text="@string/filters"
         android:textSize="18sp" />
 
     <ScrollView
@@ -30,7 +30,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="STATUS"
+                android:text="@string/status"
                 android:letterSpacing="0.08" />
 
             <com.google.android.material.chip.ChipGroup
@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
-                android:text="GENRE"
+                android:text="@string/genre"
                 android:letterSpacing="0.08" />
 
             <com.google.android.material.chip.ChipGroup
@@ -71,7 +71,7 @@
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
             android:background="@drawable/btn_secondary"
-            android:text="Reset"
+            android:text="@string/reset"
             android:textAllCaps="false"
             android:textColor="@color/text_primary" />
 
@@ -82,7 +82,7 @@
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:background="@drawable/btn_primary"
-            android:text="Apply"
+            android:text="@string/apply"
             android:textAllCaps="false"
             android:textColor="@color/text_primary" />
     </LinearLayout>

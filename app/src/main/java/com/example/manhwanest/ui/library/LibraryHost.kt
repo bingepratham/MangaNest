@@ -79,7 +79,7 @@ class LibraryHost(private val activity: Activity) {
     private fun load() {
         lastLoadAt = System.currentTimeMillis()
         seenVersion = Freshness.version()
-        val token = activity.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null)
+        val token = com.example.manhwanest.TokenStore.get(activity)
         loggedIn.value = !token.isNullOrBlank()
         if (!loggedIn.value) {
             entries.value = emptyList()

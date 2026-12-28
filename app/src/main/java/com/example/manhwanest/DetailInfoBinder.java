@@ -98,14 +98,14 @@ public class DetailInfoBinder {
         secStaff = v(R.id.secStaff);
         secRecommended = v(R.id.secRecommended);
 
-        header(R.id.hdrSynopsis, "Synopsis");
-        header(R.id.hdrGenres, "Genres");
-        header(R.id.hdrSeries, "Series");
-        header(R.id.hdrTrailer, "Trailer");
-        header(R.id.hdrCharacters, "Characters");
-        header(R.id.hdrRelations, "Relations");
-        header(R.id.hdrStaff, "Staff");
-        header(R.id.hdrRecommended, "Recommended");
+        header(R.id.hdrSynopsis, activity.getString(R.string.synopsis));
+        header(R.id.hdrGenres, activity.getString(R.string.genres));
+        header(R.id.hdrSeries, activity.getString(R.string.series));
+        header(R.id.hdrTrailer, activity.getString(R.string.trailer));
+        header(R.id.hdrCharacters, activity.getString(R.string.characters));
+        header(R.id.hdrRelations, activity.getString(R.string.relations));
+        header(R.id.hdrStaff, activity.getString(R.string.staff));
+        header(R.id.hdrRecommended, activity.getString(R.string.recommended));
 
         RecyclerView rvChars = v(R.id.rvCharacters);
         rvChars.setLayoutManager(new GridLayoutManager(activity, 3));
@@ -123,7 +123,7 @@ public class DetailInfoBinder {
         rvRec.setLayoutManager(new LinearLayoutManager(activity, LinearLayoutManager.HORIZONTAL, false));
         rvRec.setAdapter(recommendedAdapter);
 
-        btnWatchOrder.setText(anime ? "Watch Order" : "Reading Order");
+        btnWatchOrder.setText(anime ? activity.getString(R.string.watch_order) : activity.getString(R.string.reading_order));
     }
 
     @SuppressWarnings("unchecked")
@@ -200,8 +200,8 @@ public class DetailInfoBinder {
         long remaining = baseRemainingSec - elapsedSec;
 
         if (remaining <= 0) {
-            countdownLabel.setText("EPISODE " + nextEpisode + " IS OUT");
-            countdownTimer.setText("Reopen this page to see the next date");
+            countdownLabel.setText(activity.getString(R.string.episode_is_out, nextEpisode));
+            countdownTimer.setText(activity.getString(R.string.reopen_for_next_date));
             baseRemainingSec = -1; // stop ticking
             return;
         }
@@ -210,8 +210,8 @@ public class DetailInfoBinder {
         long m = (remaining % 3600) / 60;
         long s = remaining % 60;
 
-        countdownLabel.setText("EPISODE " + nextEpisode + " WILL BE RELEASED IN");
-        countdownTimer.setText(d + " DAYS " + h + " HRS " + m + " MINS " + s + " SECS");
+        countdownLabel.setText(activity.getString(R.string.episode_releases_in, nextEpisode));
+        countdownTimer.setText(activity.getString(R.string.countdown, d, h, m, s));
     }
 
     // ---------- stats ----------
@@ -223,13 +223,13 @@ public class DetailInfoBinder {
         String status = media.optString("status", "");
         int total = media.optInt(anime ? "episodes" : "chapters", 0);
 
-        addStat("Score", score > 0 ? String.format(java.util.Locale.US, "%.1f / 10", score / 10f) : "N/A", null);
-        addStat("Status", Fmt.status(status), null);
-        addStat(anime ? "Total Episodes" : "Total Chapters", total > 0 ? String.valueOf(total) : "?", null);
+        addStat(activity.getString(R.string.score_label), score > 0 ? String.format(java.util.Locale.US, "%.1f / 10", score / 10f) : "N/A", null);
+        addStat(activity.getString(R.string.status_label), Fmt.status(status), null);
+        addStat(anime ? activity.getString(R.string.total_episodes) : activity.getString(R.string.total_chapters), total > 0 ? String.valueOf(total) : "?", null);
 
         if (anime) {
             int duration = media.optInt("duration", 0);
-            addStat("Avg Duration", duration > 0 ? duration + " mins" : "?", null);
+            addStat(activity.getString(R.string.avg_duration), duration > 0 ? activity.getString(R.string.minutes, duration) : "?", null);
 
             JSONObject studios = media.optJSONObject("studios");
             JSONArray nodes = studios == null ? null : studios.optJSONArray("nodes");
@@ -255,12 +255,12 @@ public class DetailInfoBinder {
             String season = media.isNull("season") ? "" : Fmt.pretty(media.optString("season", ""));
             int year = media.isNull("seasonYear") ? 0 : media.optInt("seasonYear", 0);
             String label = (season + (year > 0 ? " " + year : "")).trim();
-            addStat("Season", label.isEmpty() ? "?" : label, null);
+            addStat(activity.getString(R.string.season), label.isEmpty() ? "?" : label, null);
         }
 
-        addStat("Start Date", Fmt.date(media.optJSONObject("startDate")), null);
+        addStat(activity.getString(R.string.start_date), Fmt.date(media.optJSONObject("startDate")), null);
         boolean releasing = "RELEASING".equals(status) || "NOT_YET_RELEASED".equals(status);
-        addStat("End Date", releasing ? "?" : Fmt.date(media.optJSONObject("endDate")), null);
+        addStat(activity.getString(R.string.end_date), releasing ? "?" : Fmt.date(media.optJSONObject("endDate")), null);
         addStat("Popularity", Fmt.number(media.optInt("popularity", 0)), null);
         addStat("Favourites", Fmt.number(media.optInt("favourites", 0)), null);
     }
@@ -299,7 +299,7 @@ public class DetailInfoBinder {
         String raw = media.isNull("description") ? "" : media.optString("description", "");
         String clean = Fmt.cleanDescription(raw);
         if (TextUtils.isEmpty(clean)) {
-            descriptionText.setText("No synopsis available.");
+            descriptionText.setText(activity.getString(R.string.no_synopsis));
             synopsisToggle.setVisibility(View.GONE);
             return;
         }
@@ -308,13 +308,13 @@ public class DetailInfoBinder {
 
         boolean longText = clean.length() > 280;
         synopsisToggle.setVisibility(longText ? View.VISIBLE : View.GONE);
-        synopsisToggle.setText("Read more");
+        synopsisToggle.setText(activity.getString(R.string.read_more));
         synopsisToggle.setOnClickListener(x -> {
             boolean expanded = descriptionText.getMaxLines() == Integer.MAX_VALUE;
             android.transition.TransitionManager.beginDelayedTransition(
                     (android.view.ViewGroup) descriptionText.getParent());
             descriptionText.setMaxLines(expanded ? 5 : Integer.MAX_VALUE);
-            synopsisToggle.setText(expanded ? "Read more" : "Show less");
+            synopsisToggle.setText(expanded ? activity.getString(R.string.read_more) : activity.getString(R.string.show_less));
         });
     }
 
@@ -378,7 +378,7 @@ public class DetailInfoBinder {
         if (prequel != null) {
             final Manga p = prequel;
             btnPrequel.setVisibility(View.VISIBLE);
-            btnPrequel.setText("Prequel: " + p.getTitle());
+            btnPrequel.setText(activity.getString(R.string.prequel_title, p.getTitle()));
             btnPrequel.setOnClickListener(x -> openMedia(p));
         } else {
             btnPrequel.setVisibility(View.GONE);
@@ -388,7 +388,7 @@ public class DetailInfoBinder {
 
     private void showWatchOrder() {
         final boolean[] cancelled = {false};
-        final LoadingHandle loading = Sheets.showLoading(activity, "Building the order\u2026",
+        final LoadingHandle loading = Sheets.showLoading(activity, activity.getString(R.string.building_order),
                 () -> cancelled[0] = true);
 
         Manga self = new Manga(mediaId, mediaTitle, coverUrl, "");
@@ -405,7 +405,7 @@ public class DetailInfoBinder {
                 if (!TextUtils.isEmpty(m.getSubtitle())) line += "  (" + m.getSubtitle() + ")";
                 names[i] = (i == index ? "\u25B6 " : "") + line;
             }
-            Sheets.pick(activity, anime ? "Watch order" : "Reading order", Sheets.labels(names), index,
+            Sheets.pick(activity, anime ? activity.getString(R.string.watch_order_title) : activity.getString(R.string.reading_order_title), Sheets.labels(names), index,
                     which -> {
                         if (which != index) openMedia(list.get(which));
                     });
@@ -448,12 +448,12 @@ public class DetailInfoBinder {
     private void bindPeople(JSONObject media) {
         List<PersonAdapter.Item> chars = parsePeople(media.optJSONObject("characters"), true);
         charactersAdapter.setData(chars);
-        setHeaderTitle(R.id.hdrCharacters, "Characters (" + chars.size() + ")");
+        setHeaderTitle(R.id.hdrCharacters, activity.getString(R.string.characters_count, chars.size()));
         secCharacters.setVisibility(chars.isEmpty() ? View.GONE : View.VISIBLE);
 
         List<PersonAdapter.Item> staff = parsePeople(media.optJSONObject("staff"), false);
         staffAdapter.setData(staff);
-        setHeaderTitle(R.id.hdrStaff, "Staff (" + staff.size() + ")");
+        setHeaderTitle(R.id.hdrStaff, activity.getString(R.string.staff_count, staff.size()));
         secStaff.setVisibility(staff.isEmpty() ? View.GONE : View.VISIBLE);
     }
 

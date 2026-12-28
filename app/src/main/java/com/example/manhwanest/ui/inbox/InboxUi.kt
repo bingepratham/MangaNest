@@ -1,5 +1,7 @@
 package com.example.manhwanest.ui.inbox
 
+import com.example.manhwanest.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,7 +83,7 @@ internal fun InboxScreen(host: InboxHost) {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Notifications", color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.inbox_title), color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     if (unread > 0) "$unread unread" else "You're all caught up",
                     color = AppColors.TextSecondary, style = MaterialTheme.typography.labelMedium
@@ -89,7 +91,7 @@ internal fun InboxScreen(host: InboxHost) {
             }
             if (unread > 0) {
                 Text(
-                    "Mark all read",
+                    stringResource(R.string.inbox_mark_all),
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { host.markAllRead() }.padding(8.dp),
                     color = AppColors.Orange, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold
                 )
@@ -117,9 +119,9 @@ internal fun InboxScreen(host: InboxHost) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("No updates yet", color = AppColors.TextPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.inbox_empty), color = AppColors.TextPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                         Text(
-                            "New episodes of anime you're watching and new chapters of manga you're reading will show up here.",
+                            stringResource(R.string.inbox_empty_hint),
                             color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center
                         )
                     }
@@ -129,7 +131,7 @@ internal fun InboxScreen(host: InboxHost) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            "Clear all",
+                            stringResource(R.string.inbox_clear),
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { host.clearAll() }.padding(10.dp),
                             color = AppColors.TextSecondary, style = MaterialTheme.typography.labelLarge
                         )
@@ -150,8 +152,8 @@ private fun SettingsCard(
         Modifier.fillMaxWidth().clip(shape).background(AppColors.Surface).border(1.dp, AppColors.Stroke, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SwitchRow("New episodes", "Anime you're watching", animeOn, "New episodes alerts", onAnime)
-        SwitchRow("New chapters", "Manga you're reading (checked every few hours)", mangaOn, "New chapters alerts", onManga)
+        SwitchRow(stringResource(R.string.inbox_new_episodes), "Anime you're watching", animeOn, "New episodes alerts", onAnime)
+        SwitchRow(stringResource(R.string.inbox_new_chapters), "Manga you're reading (checked every few hours)", mangaOn, "New chapters alerts", onManga)
         Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Divider))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -196,14 +198,14 @@ private fun PermissionBanner(onAllow: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "Allow notifications to get alerts when you're not in the app.",
+            stringResource(R.string.inbox_allow_hint),
             modifier = Modifier.weight(1f), color = AppColors.TextPrimary, style = MaterialTheme.typography.bodyMedium
         )
         Spacer(Modifier.width(12.dp))
         Box(
             Modifier.clip(RoundedCornerShape(14.dp)).background(AppColors.Orange).clickable(onClick = onAllow)
                 .padding(horizontal = 16.dp, vertical = 9.dp)
-        ) { Text("Allow", color = AppColors.TextPrimary, fontWeight = FontWeight.Black) }
+        ) { Text(stringResource(R.string.inbox_allow), color = AppColors.TextPrimary, fontWeight = FontWeight.Black) }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.example.manhwanest.ui.calendar
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -100,11 +101,11 @@ class CalendarActivity : AppCompatActivity() {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(AppColors.Surface)
                     .clickable { finish() }, contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_dl_back), "Back", tint = AppColors.TextPrimary)
+                    Icon(painterResource(R.drawable.ic_dl_back), stringResource(R.string.cal_back), tint = AppColors.TextPrimary)
                 }
-                Text("Calendar", Modifier.weight(1f).padding(start = 12.dp), color = AppColors.TextPrimary,
+                Text(stringResource(R.string.cal_title), Modifier.weight(1f).padding(start = 12.dp), color = AppColors.TextPrimary,
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Pill("Today", false) {
+                Pill(stringResource(R.string.cal_today), false) {
                     anchor = startOfDay(System.currentTimeMillis())
                     selected = anchor
                 }
@@ -112,8 +113,8 @@ class CalendarActivity : AppCompatActivity() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Pill("Week", !monthly) { monthly = false; anchor = selected }
-                Pill("Month", monthly) { monthly = true }
+                Pill(stringResource(R.string.cal_week), !monthly) { monthly = false; anchor = selected }
+                Pill(stringResource(R.string.cal_month), monthly) { monthly = true }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -126,7 +127,7 @@ class CalendarActivity : AppCompatActivity() {
             problem?.let { message ->
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(message, color = AppColors.TextSecondary, textAlign = TextAlign.Center)
-                    TextButton({ attempt++ }) { Text("Retry", color = AppColors.Orange) }
+                    TextButton({ attempt++ }) { Text(stringResource(R.string.cal_retry), color = AppColors.Orange) }
                 }
             }
             if (monthly) MonthGrid(days, anchor, selected, byDay) { selected = it }
@@ -148,7 +149,7 @@ class CalendarActivity : AppCompatActivity() {
                     val list = byDay[day].orEmpty()
                     if (list.isEmpty() && !loading && problem == null) {
                         item(key = "empty$day") {
-                            Text("Nothing airing", color = AppColors.TextSecondary,
+                            Text(stringResource(R.string.cal_nothing), color = AppColors.TextSecondary,
                                 style = MaterialTheme.typography.labelMedium)
                         }
                     }

@@ -1,5 +1,7 @@
 package com.example.manhwanest.ui.episodes
 
+import androidx.compose.ui.res.stringResource
+import com.example.manhwanest.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,13 +28,13 @@ internal fun EpisodeDownloadLine(mediaId: Int, episode: String) {
     val done = mb(item.bytes)
     val size = if (item.totalBytes > 0) "$done / ~${mb(item.totalBytes)} MB" else "$done MB"
     val text = when (item.state) {
-        Download.STATE_COMPLETED -> "Downloaded \u00B7 $done MB"
-        Download.STATE_DOWNLOADING -> "Downloading \u00B7 $size"
-        Download.STATE_QUEUED -> "Queued \u00B7 $size"
-        Download.STATE_STOPPED -> "Paused \u00B7 $size"
-        Download.STATE_FAILED -> "Download failed"
-        Download.STATE_REMOVING -> "Removing\u2026"
-        else -> "Restarting\u2026"
+        Download.STATE_COMPLETED -> stringResource(R.string.downloaded_mb, done)
+        Download.STATE_DOWNLOADING -> stringResource(R.string.downloading, size)
+        Download.STATE_QUEUED -> stringResource(R.string.queued, size)
+        Download.STATE_STOPPED -> stringResource(R.string.paused, size)
+        Download.STATE_FAILED -> stringResource(R.string.download_failed_2)
+        Download.STATE_REMOVING -> stringResource(R.string.removing)
+        else -> stringResource(R.string.restarting)
     }
 
     Column(Modifier.fillMaxWidth().padding(top = 9.dp)) {

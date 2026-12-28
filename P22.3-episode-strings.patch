@@ -1,0 +1,707 @@
+diff --git a/app/src/main/java/com/example/manhwanest/AnimeEpisodeController.java b/app/src/main/java/com/example/manhwanest/AnimeEpisodeController.java
+index 3b29d73..64276f2 100644
+--- a/app/src/main/java/com/example/manhwanest/AnimeEpisodeController.java
++++ b/app/src/main/java/com/example/manhwanest/AnimeEpisodeController.java
+@@ -156,7 +156,7 @@ public final class AnimeEpisodeController {
+             selectedSource = entries.get(0).getDisplayName();
+         }
+         sourceName.setText(selectedSource);
+-        episodesHeader.setText("Episodes");
++        episodesHeader.setText(activity.getString(R.string.episodes));
+ 
+         // The episode list is drawn with Compose; the old range scroller and list stay hidden.
+         View rangeScroll = (View) rangeContainer.getParent();
+@@ -181,7 +181,7 @@ public final class AnimeEpisodeController {
+                 if (chosen.isEmpty()) return;
+                 if (chosen.size() > 1
+                         && com.example.manhwanest.download.anime.AnimeBatchDownloader.isRunning()) {
+-                    Feedback.error(activity, "Still adding the last batch. Try again shortly.");
++                    Feedback.error(activity, activity.getString(R.string.still_adding_the_last_batch_try_again_sh));
+                     return;
+                 }
+                 loadServers(chosen.get(0), chosen);
+@@ -277,11 +277,11 @@ public final class AnimeEpisodeController {
+         if (loaded || searchTitle.trim().isEmpty()) return;
+         parser = parserForSelectedSource();
+         if (parser == null) {
+-            showMessage("No anime sources are available.");
++            showMessage(activity.getString(R.string.no_anime_sources_are_available));
+             return;
+         }
+         if (aniListMediaId <= 0) {
+-            showMessage("Missing AniList id, can't match " + selectedSource + ".");
++            showMessage(activity.getString(R.string.missing_anilist_id_can_t_match, selectedSource));
+             return;
+         }
+ 
+@@ -297,7 +297,7 @@ public final class AnimeEpisodeController {
+ 
+         loading = true;
+         showLoading(true);
+-        selectedText.setText("Searching " + source + "…");
++        selectedText.setText(activity.getString(R.string.searching, source));
+ 
+         // Saikou shows the parser's live status ("Searching : title", "Selected : name").
+         activeParser.setShowUserTextListener(message -> {
+@@ -322,7 +322,7 @@ public final class AnimeEpisodeController {
+                         loading = false;
+                         showLoading(false);
+                         loaded = true;
+-                        showMessage("Couldn't load episodes: " + safeMessage(error), () -> {
++                        showMessage(activity.getString(R.string.couldn_t_load_episodes, safeMessage(error)), () -> {
+                             episodeCache.remove(source);
+                             loaded = false;
+                             load();
+@@ -339,9 +339,9 @@ public final class AnimeEpisodeController {
+         }
+         if (chosen.isEmpty()) return;
+         String what = chosen.size() == 1
+-                ? "Episode " + chosen.get(0).getNumber() : chosen.size() + " episodes";
+-        Sheets.confirm(activity, "Delete download?", what + " will be removed from this device.",
+-                "Delete", true, () -> deleteDownloads(chosen));
++                ? activity.getString(R.string.episode, chosen.get(0).getNumber()) : activity.getString(R.string.n_episodes, chosen.size());
++        Sheets.confirm(activity, activity.getString(R.string.delete_download), activity.getString(R.string.will_be_removed, what),
++                activity.getString(R.string.delete), true, () -> deleteDownloads(chosen));
+     }
+ 
+     private void deleteDownloads(List<Episode> chosen) {
+@@ -364,8 +364,8 @@ public final class AnimeEpisodeController {
+         episodes.removeAll(chosen);
+         if (episodes.isEmpty()) {
+             host.clear();
+-            episodesHeader.setText("Episodes (0)");
+-            host.showMessage("No downloaded episodes of this anime yet.", null, null);
++            episodesHeader.setText(activity.getString(R.string.episodes_0));
++            host.showMessage(activity.getString(R.string.no_downloaded_episodes_of_this_anime_yet), null, null);
+         } else {
+             renderEpisodes();
+         }
+@@ -374,11 +374,11 @@ public final class AnimeEpisodeController {
+     /** The "Downloads" source: only what is saved on this device, no network search. */
+     private void loadDownloads() {
+         if (aniListMediaId <= 0) {
+-            showMessage("Missing AniList id, can't list downloads.");
++            showMessage(activity.getString(R.string.missing_anilist_id_can_t_list_downloads));
+             return;
+         }
+         final int id = aniListMediaId;
+-        selectedText.setText("Selected : " + DOWNLOADS);
++        selectedText.setText(activity.getString(R.string.selected_title, DOWNLOADS));
+         com.example.manhwanest.download.anime.AnimeOfflineStore.completed(activity, id, (saved, ids) -> {
+             if (disposed || !DOWNLOADS.equals(selectedSource) || aniListMediaId != id) return;
+             downloadIds = ids;
+@@ -388,8 +388,8 @@ public final class AnimeEpisodeController {
+                     episode -> parseEpisodeNumber(episode.getNumber())));
+             if (episodes.isEmpty()) {
+                 host.clear();
+-                episodesHeader.setText("Episodes (0)");
+-                host.showMessage("No downloaded episodes of this anime yet.", null, null);
++                episodesHeader.setText(activity.getString(R.string.episodes_0));
++                host.showMessage(activity.getString(R.string.no_downloaded_episodes_of_this_anime_yet), null, null);
+                 return;
+             }
+             renderEpisodes();
+@@ -407,10 +407,10 @@ public final class AnimeEpisodeController {
+         loaded = true;
+         selectedShow = result.getShow();
+         if (selectedShow == null) {
+-            showMessage("No matching anime found on " + selectedSource + ". Try Wrong Title?");
++            showMessage(activity.getString(R.string.no_matching_anime_found_on_try_wrong_tit, selectedSource));
+             return;
+         }
+-        selectedText.setText("Selected : " + selectedShow.getName());
++        selectedText.setText(activity.getString(R.string.selected_title, selectedShow.getName()));
+         episodes = new ArrayList<>(result.getEpisodes());
+         Collections.sort(episodes, Comparator.comparingDouble(
+                 episode -> parseEpisodeNumber(episode.getNumber())));
+@@ -436,9 +436,9 @@ public final class AnimeEpisodeController {
+     }
+ 
+     private void renderEpisodes() {
+-        episodesHeader.setText("Episodes (" + episodes.size() + ")");
++        episodesHeader.setText(activity.getString(R.string.episodes_2, episodes.size()));
+         if (episodes.isEmpty()) {
+-            host.showMessage("No episodes returned by " + selectedSource + ".", null, null);
++            host.showMessage(activity.getString(R.string.no_episodes_returned_by, selectedSource), null, null);
+             updateProgress(currentProgress);
+             return;
+         }
+@@ -537,18 +537,18 @@ public final class AnimeEpisodeController {
+         pushToHost();
+ 
+         final String base = selectedCount == 1
+-                ? "Episode " + lastNumber + (watched ? " marked watched" : " marked unwatched")
+-                : "Marked " + selectedCount + " episodes " + (watched ? "watched" : "unwatched");
++                ? activity.getString(watched ? R.string.episode_marked_watched : R.string.episode_marked_unwatched, lastNumber)
++                : activity.getString(watched ? R.string.marked_episodes_watched : R.string.marked_episodes_unwatched, selectedCount);
+ 
+         boolean progressChanges = newProgress != beforeProgress || !newStatus.equals(beforeStatus);
+         boolean canSync = progressSync != null && progressSync.canSync();
+ 
+         if (!progressChanges) {                       // AniList already agrees: nothing to send
+-            Feedback.success(activity, base, "Undo", () -> restoreFlags(touched, beforeFlag, beforePosition));
++            Feedback.success(activity, base, activity.getString(R.string.undo), () -> restoreFlags(touched, beforeFlag, beforePosition));
+             return;
+         }
+         if (!canSync) {                               // flags are saved, but there is no account to sync
+-            Feedback.success(activity, base + " \u00B7 log in to sync AniList", "Undo",
++            Feedback.success(activity, activity.getString(R.string.log_in_to_sync_anilist, base), activity.getString(R.string.undo),
+                     () -> restoreFlags(touched, beforeFlag, beforePosition));
+             return;
+         }
+@@ -557,16 +557,16 @@ public final class AnimeEpisodeController {
+         progressSync.write(newProgress, newStatus, ok -> {
+             if (!ok) {
+                 restoreFlags(touched, beforeFlag, beforePosition);
+-                Feedback.error(activity, "Couldn't update AniList", "Retry", () -> setWatched(indices, watched));
++                Feedback.error(activity, activity.getString(R.string.couldn_t_update_anilist), activity.getString(R.string.retry), () -> setWatched(indices, watched));
+                 return;
+             }
+-            String note = watched ? " \u00B7 AniList updated"
+-                    : " \u00B7 AniList progress set to " + sentProgress;
+-            Feedback.success(activity, base + note, "Undo", () -> {
++            String note = watched ? activity.getString(R.string.anilist_updated)
++                    : activity.getString(R.string.anilist_progress_set_to, sentProgress);
++            Feedback.success(activity, base + note, activity.getString(R.string.undo), () -> {
+                 restoreFlags(touched, beforeFlag, beforePosition);
+                 String undoStatus = beforeStatus.isEmpty() ? "PLANNING" : beforeStatus;
+                 progressSync.write(beforeProgress, undoStatus, undoOk -> {
+-                    if (!undoOk) Feedback.error(activity, "Couldn't undo on AniList");
++                    if (!undoOk) Feedback.error(activity, activity.getString(R.string.couldn_t_undo_on_anilist));
+                 });
+             });
+         });
+@@ -644,18 +644,18 @@ public final class AnimeEpisodeController {
+                             for (VideoServer server : servers) if (!isHiddenServer(server)) visibleServers.add(server);
+                         }
+                         if (visibleServers.isEmpty()) {
+-                            streamCard().error("No supported servers found for this episode.", retry);
++                            streamCard().error(activity.getString(R.string.no_supported_servers_found_for_this_epis), retry);
+                             return;
+                         }
+                         String[] labels = new String[visibleServers.size()];
+                         for (int i = 0; i < visibleServers.size(); i++) labels[i] = visibleServers.get(i).getName();
+-                        streamCard().options("Episode " + episode.getNumber() + " \u00B7 Select server",
++                        streamCard().options(activity.getString(R.string.episode_select_server, episode.getNumber()),
+                                 labels, which -> extractServer(episode, visibleServers.get(which), download));
+                     }
+ 
+                     @Override public void onError(Throwable error) {
+                         if (disposed || request != streamRequest) return;
+-                        streamCard().error("Server lookup failed: " + safeMessage(error), retry);
++                        streamCard().error(activity.getString(R.string.server_lookup_failed, safeMessage(error)), retry);
+                     }
+                 });
+     }
+@@ -672,7 +672,7 @@ public final class AnimeEpisodeController {
+                     @Override public void onSuccess(VideoContainer container) {
+                         if (disposed || request != streamRequest) return;
+                         if (container == null || container.getVideos() == null || container.getVideos().isEmpty()) {
+-                            streamCard().error("This server did not return a playable video. Try another server.", retry);
++                            streamCard().error(activity.getString(R.string.this_server_did_not_return_a_playable_vi), retry);
+                             return;
+                         }
+                         chooseQualityAndPlay(episode, server, container, download);
+@@ -680,14 +680,14 @@ public final class AnimeEpisodeController {
+ 
+                     @Override public void onError(Throwable error) {
+                         if (disposed || request != streamRequest) return;
+-                        streamCard().error("Video extraction failed: " + safeMessage(error), retry);
++                        streamCard().error(activity.getString(R.string.video_extraction_failed, safeMessage(error)), retry);
+                     }
+                 });
+             }
+ 
+             @Override public void onError(Throwable error) {
+                 if (disposed || request != streamRequest) return;
+-                streamCard().error("Could not open server: " + safeMessage(error), retry);
++                streamCard().error(activity.getString(R.string.could_not_open_server, safeMessage(error)), retry);
+             }
+         });
+     }
+@@ -703,12 +703,12 @@ public final class AnimeEpisodeController {
+         String[] labels = new String[videos.size()];
+         for (int i = 0; i < videos.size(); i++) {
+             Video video = videos.get(i);
+-            String quality = video.getQuality() == null ? "Auto / Unknown" : video.getQuality() + "p";
++            String quality = video.getQuality() == null ? activity.getString(R.string.auto_unknown) : video.getQuality() + "p";
+             String format = video.getFormat() == null ? "" : video.getFormat().name();
+             labels[i] = quality + (format.isEmpty() ? "" : " · " + format)
+                     + (video.getExtraNote() == null ? "" : " · " + video.getExtraNote());
+         }
+-        streamCard().options("Choose video quality", labels, which -> {
++        streamCard().options(activity.getString(R.string.choose_video_quality), labels, which -> {
+             streamCard().close();
+             useVideo(episode, server, videos.get(which), container, download);
+         });
+@@ -749,7 +749,7 @@ public final class AnimeEpisodeController {
+         android.content.Intent intent = new android.content.Intent(activity, AnimePlayerActivity.class);
+         intent.putExtra(AnimePlayerActivity.EXTRA_VIDEO, video);
+         intent.putExtra(AnimePlayerActivity.EXTRA_EPISODE_TITLE,
+-                "Episode " + episode.getNumber()
++                activity.getString(R.string.episode, episode.getNumber())
+                         + (episode.getTitle() == null || episode.getTitle().trim().isEmpty()
+                         ? "" : " · " + episode.getTitle()));
+         intent.putExtra(AnimePlayerActivity.EXTRA_SERVER_NAME, server.getName());
+@@ -770,7 +770,7 @@ public final class AnimeEpisodeController {
+         }
+         intent.putExtra(AnimePlayerActivity.EXTRA_PAUSED_EPISODE_TITLE,
+                 episode.getTitle() == null || episode.getTitle().trim().isEmpty()
+-                        ? "Episode " + episode.getNumber() : episode.getTitle());
++                        ? activity.getString(R.string.episode, episode.getNumber()) : episode.getTitle());
+         intent.putExtra(AnimePlayerActivity.EXTRA_PAUSED_EPISODE_DESCRIPTION, episode.getDescription());
+         intent.putExtra(AnimePlayerActivity.EXTRA_EPISODE, episode);
+         intent.putExtra(AnimePlayerActivity.EXTRA_VIDEO_SERVER, server);
+@@ -783,7 +783,7 @@ public final class AnimeEpisodeController {
+         if (disposed) return;
+         if (episodes.isEmpty()) {
+             if (!loaded) load();
+-            else Feedback.info(activity, "No episodes are available yet.");
++            else Feedback.info(activity, activity.getString(R.string.no_episodes_are_available_yet));
+             return;
+         }
+         Episode target = continueTarget(progress);
+@@ -858,10 +858,10 @@ public final class AnimeEpisodeController {
+         }
+         boolean partial = EpisodeProgressStore.isPartial(fraction);
+         if (number == null) {
+-            continueText.setText("Start Watching");
++            continueText.setText(activity.getString(R.string.start_watching));
+         } else {
+-            continueText.setText((progress <= 0 && !partial ? "Start Watching" : "Continue Watching")
+-                    + " · Episode " + number);
++            continueText.setText(activity.getString(progress <= 0 && !partial ? R.string.start_watching : R.string.continue_watching)
++                    + activity.getString(R.string.episode_2, number));
+         }
+         if (bar != null) {
+             if (partial) {
+@@ -879,7 +879,7 @@ public final class AnimeEpisodeController {
+         String[] names = new String[entries.size() + 1];
+         for (int i = 0; i < entries.size(); i++) names[i] = entries.get(i).getDisplayName();
+         names[entries.size()] = DOWNLOADS;
+-        SourceHealth.pick(activity, "Select anime source", names, selectedSource, true, searchTitle,
++        SourceHealth.pick(activity, activity.getString(R.string.select_anime_source), names, selectedSource, true, searchTitle,
+                 which -> {
+                     cancelEpisodeJob();
+                     selectedSource = names[which];
+@@ -890,7 +890,7 @@ public final class AnimeEpisodeController {
+                     loaded = false;
+                     host.clear();
+                     currentRangeStart = 0;
+-                    selectedText.setText("Selected source: " + selectedSource);
++                    selectedText.setText(activity.getString(R.string.selected_source, selectedSource));
+                     load();
+                 },
+                 new AutoSearchMedia(aniListMediaId, preferredTitle, romajiTitle,
+@@ -899,19 +899,19 @@ public final class AnimeEpisodeController {
+ 
+     public void confirmDefaultSource() {
+         if (disposed) return;
+-        Sheets.confirm(activity, "Default anime source",
+-                "Use " + selectedSource + " as your default anime source?", "Set as default", () -> {
++        Sheets.confirm(activity, activity.getString(R.string.default_anime_source),
++                activity.getString(R.string.use_as_your_default_anime_source, selectedSource), activity.getString(R.string.set_as_default), () -> {
+                     activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit()
+                             .putString(PREF_SOURCE, selectedSource).apply();
+-                    Feedback.success(activity, selectedSource + " is now your default anime source.");
++                    Feedback.success(activity, activity.getString(R.string.now_default_anime, selectedSource));
+                 });
+     }
+ 
+     public void showSearchTitleDialog(String currentTitle) {
+         if (disposed) return;
+-        Sheets.input(activity, "Search anime source by title",
+-                currentTitle == null ? searchTitle : currentTitle, "Title", "Search",
+-                "Reset", this::resetMatch, text -> {
++        Sheets.input(activity, activity.getString(R.string.search_anime_source_by_title),
++                currentTitle == null ? searchTitle : currentTitle, activity.getString(R.string.title_hint), activity.getString(R.string.search),
++                activity.getString(R.string.reset), this::resetMatch, text -> {
+                     String query = text.trim();
+                     if (!query.isEmpty()) runManualSearch(query);
+                 });
+@@ -936,13 +936,13 @@ public final class AnimeEpisodeController {
+         final String source = selectedSource;
+         cancelEpisodeJob();
+         showLoading(true);
+-        selectedText.setText("Searching " + source + " • " + query);
++        selectedText.setText(activity.getString(R.string.searching_2, source, query));
+         episodeJob = ScraperBridge.search(active, query, new ScraperCallback<List<ShowResponse>>() {
+             @Override public void onSuccess(List<ShowResponse> results) {
+                 if (disposed || !source.equals(selectedSource)) return;
+                 showLoading(false);
+                 if (results == null || results.isEmpty()) {
+-                    selectedText.setText("No results found");
++                    selectedText.setText(activity.getString(R.string.no_results_found));
+                     return;
+                 }
+                 showSearchResultPicker(results);
+@@ -951,7 +951,7 @@ public final class AnimeEpisodeController {
+             @Override public void onError(Throwable error) {
+                 if (disposed || !source.equals(selectedSource)) return;
+                 showLoading(false);
+-                selectedText.setText("Couldn't search: " + safeMessage(error));
++                selectedText.setText(activity.getString(R.string.couldn_t_search, safeMessage(error)));
+             }
+         });
+     }
+@@ -960,7 +960,7 @@ public final class AnimeEpisodeController {
+         int count = Math.min(results.size(), 30);
+         String[] labels = new String[count];
+         for (int i = 0; i < count; i++) labels[i] = results.get(i).getName();
+-        Sheets.pick(activity, "Choose the correct anime", Sheets.labels(labels), -1,
++        Sheets.pick(activity, activity.getString(R.string.choose_the_correct_anime), Sheets.labels(labels), -1,
+                 which -> overrideWith(results.get(which)));
+     }
+ 
+@@ -970,7 +970,7 @@ public final class AnimeEpisodeController {
+         cancelEpisodeJob();
+         loading = true;
+         showLoading(true);
+-        selectedText.setText("Selected : " + show.getName());
++        selectedText.setText(activity.getString(R.string.selected_title, show.getName()));
+         episodeJob = ScraperBridge.overrideEpisodes(activity, parser, aniListMediaId, show,
+                 new ScraperCallback<EpisodeLoadResult>() {
+                     @Override public void onSuccess(EpisodeLoadResult result) {
+@@ -984,7 +984,7 @@ public final class AnimeEpisodeController {
+                         loading = false;
+                         showLoading(false);
+                         loaded = true;
+-                        showMessage("Couldn't load episodes: " + safeMessage(error),
++                        showMessage(activity.getString(R.string.couldn_t_load_episodes, safeMessage(error)),
+                                 () -> overrideWith(show));
+                     }
+                 });
+@@ -1019,8 +1019,8 @@ public final class AnimeEpisodeController {
+     private void showMessage(String message, Runnable retry) {
+         if (disposed) return;
+         selectedText.setText(message);
+-        episodesHeader.setText("Episodes");
+-        host.showMessage(message, retry == null ? null : "Retry", retry);
++        episodesHeader.setText(activity.getString(R.string.episodes));
++        host.showMessage(message, retry == null ? null : activity.getString(R.string.retry), retry);
+     }
+ 
+     private void showLoading(boolean show) {
+diff --git a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadButton.kt b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadButton.kt
+index fcf266a..1b82331 100644
+--- a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadButton.kt
++++ b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadButton.kt
+@@ -1,5 +1,6 @@
+ package com.example.manhwanest.ui.episodes
+ 
++import androidx.compose.ui.res.stringResource
+ import android.content.Intent
+ import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.clickable
+@@ -44,10 +45,10 @@ internal fun EpisodeDownloadButton(mediaId: Int, episode: String, onDownload: ()
+     val state = item?.state
+ 
+     val label = when (state) {
+-        null -> "Download episode"
+-        Download.STATE_COMPLETED -> "Play downloaded episode"
+-        Download.STATE_FAILED -> "Retry download"
+-        else -> "Open downloads"
++        null -> stringResource(R.string.download_episode)
++        Download.STATE_COMPLETED -> stringResource(R.string.play_downloaded_episode)
++        Download.STATE_FAILED -> stringResource(R.string.retry_download)
++        else -> stringResource(R.string.open_downloads)
+     }
+ 
+     Box(
+@@ -112,9 +113,9 @@ internal fun BatchBanner() {
+         verticalAlignment = Alignment.CenterVertically,
+         horizontalArrangement = Arrangement.SpaceBetween
+     ) {
+-        Text("Adding episodes to downloads\u2026", color = AppColors.TextSecondary)
++        Text(stringResource(R.string.adding_episodes_to_downloads), color = AppColors.TextSecondary)
+         TextButton(onClick = { AnimeBatchDownloader.stop() }) {
+-            Text("Stop", color = AppColors.Orange)
++            Text(stringResource(R.string.stop), color = AppColors.Orange)
+         }
+     }
+ }
+diff --git a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadLine.kt b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadLine.kt
+index cd432e9..e503003 100644
+--- a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadLine.kt
++++ b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeDownloadLine.kt
+@@ -1,5 +1,7 @@
+ package com.example.manhwanest.ui.episodes
+ 
++import androidx.compose.ui.res.stringResource
++import com.example.manhwanest.R
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+@@ -26,13 +28,13 @@ internal fun EpisodeDownloadLine(mediaId: Int, episode: String) {
+     val done = mb(item.bytes)
+     val size = if (item.totalBytes > 0) "$done / ~${mb(item.totalBytes)} MB" else "$done MB"
+     val text = when (item.state) {
+-        Download.STATE_COMPLETED -> "Downloaded \u00B7 $done MB"
+-        Download.STATE_DOWNLOADING -> "Downloading \u00B7 $size"
+-        Download.STATE_QUEUED -> "Queued \u00B7 $size"
+-        Download.STATE_STOPPED -> "Paused \u00B7 $size"
+-        Download.STATE_FAILED -> "Download failed"
+-        Download.STATE_REMOVING -> "Removing\u2026"
+-        else -> "Restarting\u2026"
++        Download.STATE_COMPLETED -> stringResource(R.string.downloaded_mb, done)
++        Download.STATE_DOWNLOADING -> stringResource(R.string.downloading, size)
++        Download.STATE_QUEUED -> stringResource(R.string.queued, size)
++        Download.STATE_STOPPED -> stringResource(R.string.paused, size)
++        Download.STATE_FAILED -> stringResource(R.string.download_failed_2)
++        Download.STATE_REMOVING -> stringResource(R.string.removing)
++        else -> stringResource(R.string.restarting)
+     }
+ 
+     Column(Modifier.fillMaxWidth().padding(top = 9.dp)) {
+diff --git a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListHost.kt b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListHost.kt
+index 30cdd9f..556fc38 100644
+--- a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListHost.kt
++++ b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListHost.kt
+@@ -1,5 +1,7 @@
+ package com.example.manhwanest.ui.episodes
+ 
++import androidx.compose.ui.res.stringResource
++import com.example.manhwanest.R
+ import android.app.Activity
+ import android.content.Context
+ import android.view.ViewGroup
+@@ -170,7 +172,7 @@ class EpisodeListHost(
+ 
+     internal fun requestJump() {
+         Sheets.input(
+-            activity, "Jump to episode", "", "Episode number", "Go", null, null,
++            activity, activity.getString(R.string.jump_to_episode), "", activity.getString(R.string.episode_number), activity.getString(R.string.go), null, null,
+             SheetText { jumpTo(it) }
+         )
+     }
+@@ -189,7 +191,7 @@ class EpisodeListHost(
+             }
+         }
+         if (idx < 0) {
+-            Feedback.info(activity, "Episode $q not found")
++            Feedback.info(activity, activity.getString(R.string.episode_not_found, q))
+             return
+         }
+         val start = (idx / rangeSize.value) * rangeSize.value
+diff --git a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListUi.kt b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListUi.kt
+index 38601e9..039ed4a 100644
+--- a/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListUi.kt
++++ b/app/src/main/java/com/example/manhwanest/ui/episodes/EpisodeListUi.kt
+@@ -2,6 +2,8 @@
+ 
+ package com.example.manhwanest.ui.episodes
+ 
++import androidx.compose.ui.res.stringResource
++import com.example.manhwanest.R
+ import androidx.compose.animation.animateContentSize
+ import androidx.compose.animation.AnimatedContent
+ import androidx.compose.animation.Crossfade
+@@ -133,11 +135,11 @@ private fun Loaded(
+                 count = selected.size,
+                 actions = listOfNotNull(
+                     if (host.downloadsMode.value) null else
+-                    BarAction("Download", false, com.example.manhwanest.R.drawable.ic_download) { host.downloadSelected() },
+-                    BarAction("Mark watched", false, com.example.manhwanest.R.drawable.ic_eye) { host.setSelectedWatched(true) },
+-                    BarAction("Mark unwatched", false, com.example.manhwanest.R.drawable.ic_eye_off) { host.setSelectedWatched(false) },
++                    BarAction(stringResource(R.string.download), false, com.example.manhwanest.R.drawable.ic_download) { host.downloadSelected() },
++                    BarAction(stringResource(R.string.mark_watched), false, com.example.manhwanest.R.drawable.ic_eye) { host.setSelectedWatched(true) },
++                    BarAction(stringResource(R.string.mark_unwatched), false, com.example.manhwanest.R.drawable.ic_eye_off) { host.setSelectedWatched(false) },
+                     if (!host.downloadsMode.value) null else
+-                    BarAction("Delete downloads", false, com.example.manhwanest.R.drawable.ic_bin, true) { host.deleteSelected() }
++                    BarAction(stringResource(R.string.delete_downloads), false, com.example.manhwanest.R.drawable.ic_bin, true) { host.deleteSelected() }
+                 ),
+                 onClose = { host.clearSelection() }
+             )
+@@ -147,10 +149,10 @@ private fun Loaded(
+                 verticalAlignment = Alignment.CenterVertically,
+                 horizontalArrangement = Arrangement.spacedBy(8.dp)
+             ) {
+-                ToolChip(if (desc) "Newest first" else "Oldest first", onClick = { host.toggleSort() }) {
++                ToolChip(if (desc) stringResource(R.string.newest_first) else stringResource(R.string.oldest_first), onClick = { host.toggleSort() }) {
+                     SortArrow(desc, AppColors.Orange)
+                 }
+-                ToolChip("Jump to\u2026", onClick = { host.requestJump() })
++                ToolChip(stringResource(R.string.jump_to), onClick = { host.requestJump() })
+                 Spacer(Modifier.weight(1f))
+                 SelectButton { host.selectRange() }
+             }
+@@ -195,8 +197,9 @@ private fun EpisodeCard(
+     val haptic = LocalHapticFeedback.current
+     val flash by animateFloatAsState(if (flashing) 0.30f else 0f, tween(500), label = "flash")
+     var expanded by remember(row.index) { mutableStateOf(false) }
++    val synopsisLabel = stringResource(R.string.episode_synopsis_tap_to_expand_or_collap)
+     val shape = RoundedCornerShape(16.dp)
+-    val title = row.title.trim().ifEmpty { "Episode ${row.number}" }
++    val title = row.title.trim().ifEmpty { stringResource(R.string.episode, row.number) }
+     val description = row.description?.trim()?.takeIf { it.isNotEmpty() }
+ 
+     Column(
+@@ -259,7 +262,7 @@ private fun EpisodeCard(
+                     .padding(top = 9.dp)
+                     .animateContentSize()
+                     .clickable { expanded = !expanded }
+-                    .semantics { contentDescription = "Episode synopsis. Tap to expand or collapse." },
++                    .semantics { contentDescription = synopsisLabel },
+                 color = AppColors.TextSecondary,
+                 style = MaterialTheme.typography.labelMedium,
+                 maxLines = if (expanded) 14 else 3,
+@@ -358,16 +361,16 @@ private fun MetaLine(row: EpisodeRow) {
+         val pct = (row.fraction * 100).toInt()
+         when {
+             row.isContinue -> Text(
+-                if (row.fraction > 0.01f) "Continue \u00B7 $pct%" else "Continue here",
++                if (row.fraction > 0.01f) stringResource(R.string.continue, pct) else stringResource(R.string.continue_here),
+                 color = AppColors.Orange,
+                 style = MaterialTheme.typography.labelMedium,
+                 fontWeight = FontWeight.Bold
+             )
+             row.watched -> Text(
+-                "Watched", color = AppColors.TextMuted, style = MaterialTheme.typography.labelMedium
++                stringResource(R.string.watched), color = AppColors.TextMuted, style = MaterialTheme.typography.labelMedium
+             )
+             row.fraction > 0.01f -> Text(
+-                "$pct% watched", color = AppColors.Orange, style = MaterialTheme.typography.labelMedium
++                stringResource(R.string.watched_2, pct), color = AppColors.Orange, style = MaterialTheme.typography.labelMedium
+             )
+         }
+         if (row.filler) {
+@@ -378,7 +381,7 @@ private fun MetaLine(row: EpisodeRow) {
+                     .padding(horizontal = 6.dp, vertical = 2.dp)
+             ) {
+                 Text(
+-                    "FILLER", color = AppColors.OrangeLight,
++                    stringResource(R.string.filler), color = AppColors.OrangeLight,
+                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold
+                 )
+             }
+@@ -390,13 +393,14 @@ private fun MetaLine(row: EpisodeRow) {
+ @Composable
+ private fun WatchToggle(watched: Boolean, onClick: () -> Unit) {
+     val color = if (watched) AppColors.Orange else AppColors.TextMuted
++    val toggleLabel = if (watched) stringResource(R.string.mark_episode_unwatched) else stringResource(R.string.mark_episode_watched)
+     Box(
+         Modifier
+             .size(36.dp)
+             .clip(CircleShape)
+             .clickable(onClick = onClick)
+             .semantics {
+-                contentDescription = if (watched) "Mark episode unwatched" else "Mark episode watched"
++                contentDescription = toggleLabel
+             },
+         contentAlignment = Alignment.Center
+     ) {
+@@ -448,7 +452,7 @@ private fun DeleteButton(onClick: () -> Unit) {
+     androidx.compose.material3.IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+         androidx.compose.material3.Icon(
+             androidx.compose.ui.res.painterResource(com.example.manhwanest.R.drawable.ic_bin),
+-            contentDescription = "Delete download",
++            contentDescription = stringResource(R.string.delete_download_2),
+             modifier = Modifier.size(22.dp),
+             tint = AppColors.Danger
+         )
+@@ -465,12 +469,12 @@ private fun SelectButton(onClick: () -> Unit) {
+             .clip(circle)
+             .background(AppColors.Surface)
+             .border(1.dp, AppColors.Stroke, circle)
+-            .clickable(onClickLabel = "Select episodes", onClick = onClick),
++            .clickable(onClickLabel = stringResource(R.string.select_episodes), onClick = onClick),
+         contentAlignment = Alignment.Center
+     ) {
+         androidx.compose.material3.Icon(
+             androidx.compose.ui.res.painterResource(com.example.manhwanest.R.drawable.ic_select),
+-            contentDescription = "Select episodes",
++            contentDescription = stringResource(R.string.select_episodes),
+             modifier = Modifier.size(20.dp),
+             tint = AppColors.TextSecondary
+         )
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 228b85c..d26ebe8 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -173,4 +173,85 @@
+     <string name="building_order">Building the order…</string>
+     <string name="watch_order_title">Watch order</string>
+     <string name="reading_order_title">Reading order</string>
++    <string name="still_adding_the_last_batch_try_again_sh">Still adding the last batch. Try again shortly.</string>
++    <string name="no_anime_sources_are_available">No anime sources are available.</string>
++    <string name="episodes_0">Episodes (0)</string>
++    <string name="no_downloaded_episodes_of_this_anime_yet">No downloaded episodes of this anime yet.</string>
++    <string name="couldn_t_update_anilist">Couldn\'t update AniList</string>
++    <string name="couldn_t_undo_on_anilist">Couldn\'t undo on AniList</string>
++    <string name="no_supported_servers_found_for_this_epis">No supported servers found for this episode.</string>
++    <string name="this_server_did_not_return_a_playable_vi">This server did not return a playable video. Try another server.</string>
++    <string name="auto_unknown">Auto / Unknown</string>
++    <string name="choose_video_quality">Choose video quality</string>
++    <string name="no_episodes_are_available_yet">No episodes are available yet.</string>
++    <string name="select_anime_source">Select anime source</string>
++    <string name="default_anime_source">Default anime source</string>
++    <string name="search_anime_source_by_title">Search anime source by title</string>
++    <string name="no_results_found">No results found</string>
++    <string name="choose_the_correct_anime">Choose the correct anime</string>
++    <string name="delete_download">Delete download?</string>
++    <string name="missing_anilist_id_can_t_list_downloads">Missing AniList id, can\'t list downloads.</string>
++    <string name="missing_anilist_id_can_t_match">Missing AniList id, can\'t match %1$s.</string>
++    <string name="searching">Searching %1$s…</string>
++    <string name="couldn_t_load_episodes">Couldn\'t load episodes: %1$s</string>
++    <string name="episode">Episode %1$s</string>
++    <string name="n_episodes">%1$s episodes</string>
++    <string name="will_be_removed">%1$s will be removed from this device.</string>
++    <string name="no_matching_anime_found_on_try_wrong_tit">No matching anime found on %1$s. Try Wrong Title?</string>
++    <string name="episodes_2">Episodes (%1$s)</string>
++    <string name="no_episodes_returned_by">No episodes returned by %1$s.</string>
++    <string name="episode_marked_watched">Episode %1$s marked watched</string>
++    <string name="episode_marked_unwatched">Episode %1$s marked unwatched</string>
++    <string name="marked_episodes_watched">Marked %1$s episodes watched</string>
++    <string name="marked_episodes_unwatched">Marked %1$s episodes unwatched</string>
++    <string name="log_in_to_sync_anilist">%1$s · log in to sync AniList</string>
++    <string name="anilist_updated">" · AniList updated"</string>
++    <string name="anilist_progress_set_to">" · AniList progress set to %1$s"</string>
++    <string name="episode_select_server">Episode %1$s · Select server</string>
++    <string name="server_lookup_failed">Server lookup failed: %1$s</string>
++    <string name="video_extraction_failed">Video extraction failed: %1$s</string>
++    <string name="could_not_open_server">Could not open server: %1$s</string>
++    <string name="start_watching">Start Watching</string>
++    <string name="continue_watching">Continue Watching</string>
++    <string name="episode_2">" · Episode %1$s"</string>
++    <string name="selected_source">Selected source: %1$s</string>
++    <string name="use_as_your_default_anime_source">Use %1$s as your default anime source?</string>
++    <string name="now_default_anime">%1$s is now your default anime source.</string>
++    <string name="searching_2">Searching %1$s • %2$s</string>
++    <string name="couldn_t_search">Couldn\'t search: %1$s</string>
++    <string name="delete">Delete</string>
++    <string name="download_episode">Download episode</string>
++    <string name="play_downloaded_episode">Play downloaded episode</string>
++    <string name="retry_download">Retry download</string>
++    <string name="open_downloads">Open downloads</string>
++    <string name="adding_episodes_to_downloads">Adding episodes to downloads…</string>
++    <string name="stop">Stop</string>
++    <string name="downloaded_mb">Downloaded · %1$s MB</string>
++    <string name="downloading">Downloading · %1$s</string>
++    <string name="queued">Queued · %1$s</string>
++    <string name="paused">Paused · %1$s</string>
++    <string name="download_failed_2">Download failed</string>
++    <string name="removing">Removing…</string>
++    <string name="restarting">Restarting…</string>
++    <string name="download">Download</string>
++    <string name="mark_watched">Mark watched</string>
++    <string name="mark_unwatched">Mark unwatched</string>
++    <string name="delete_downloads">Delete downloads</string>
++    <string name="newest_first">Newest first</string>
++    <string name="oldest_first">Oldest first</string>
++    <string name="jump_to">Jump to…</string>
++    <string name="episode_synopsis_tap_to_expand_or_collap">Episode synopsis. Tap to expand or collapse.</string>
++    <string name="continue">Continue · %1$s%%</string>
++    <string name="continue_here">Continue here</string>
++    <string name="watched">Watched</string>
++    <string name="watched_2">%1$s%% watched</string>
++    <string name="filler">FILLER</string>
++    <string name="mark_episode_unwatched">Mark episode unwatched</string>
++    <string name="mark_episode_watched">Mark episode watched</string>
++    <string name="delete_download_2">Delete download</string>
++    <string name="select_episodes">Select episodes</string>
++    <string name="jump_to_episode">Jump to episode</string>
++    <string name="episode_number">Episode number</string>
++    <string name="go">Go</string>
++    <string name="episode_not_found">Episode %1$s not found</string>
+ </resources>
+\ No newline at end of file

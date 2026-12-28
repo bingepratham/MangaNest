@@ -18,12 +18,12 @@
 
         <ImageView
             android:id="@+id/btnSearchBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:padding="10dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:src="@drawable/ic_arrow_back"
             android:tint="@color/text_primary"
-            android:contentDescription="Back"
+            android:contentDescription="@string/back"
             android:background="?attr/selectableItemBackgroundBorderless" />
 
         <LinearLayout
@@ -38,6 +38,7 @@
             android:paddingEnd="6dp">
 
             <ImageView
+android:importantForAccessibility="no"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:src="@drawable/ic_search"
@@ -50,7 +51,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="10dp"
                 android:background="@null"
-                android:hint="Search manga, anime..."
+                android:hint="@string/search_manga_anime"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
@@ -61,12 +62,12 @@
 
             <ImageView
                 android:id="@+id/btnSearchClear"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:padding="9dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="15dp"
                 android:src="@drawable/ic_close"
                 android:tint="@color/text_secondary"
-                android:contentDescription="Clear"
+                android:contentDescription="@string/clear"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:visibility="gone" />
         </LinearLayout>
@@ -88,7 +89,7 @@
             android:background="@drawable/bg_chip"
             android:gravity="center"
             android:paddingVertical="9dp"
-            android:text="All"
+            android:text="@string/all"
             android:textSize="13sp"
             android:fontFamily="@font/body" />
 
@@ -101,7 +102,7 @@
             android:background="@drawable/bg_chip"
             android:gravity="center"
             android:paddingVertical="9dp"
-            android:text="Manga"
+            android:text="@string/manga"
             android:textSize="13sp"
             android:fontFamily="@font/body" />
 
@@ -113,7 +114,7 @@
             android:background="@drawable/bg_chip"
             android:gravity="center"
             android:paddingVertical="9dp"
-            android:text="Anime"
+            android:text="@string/anime"
             android:textSize="13sp"
             android:fontFamily="@font/body" />
     </LinearLayout>
@@ -132,7 +133,7 @@
             android:id="@+id/adultSearchToggle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="18+ only"
+            android:text="@string/text_18_only"
             android:textColor="@color/text_primary"
             android:buttonTint="@color/orange"
             android:visibility="gone" />
@@ -182,7 +183,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Recent searches"
+                    android:text="@string/recent_searches"
                     android:textSize="16sp" />
 
                 <TextView
@@ -190,7 +191,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingVertical="6dp"
-                    android:text="Clear"
+                    android:text="@string/clear"
                     android:textColor="@color/orange"
                     android:textSize="13sp"
                     android:fontFamily="@font/body" />

@@ -3,6 +3,8 @@
 
 package com.example.manhwanest.ui.downloads
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.res.stringResource
 import com.example.manhwanest.download.DownloadTracker
 import com.example.manhwanest.download.MangaDownloadService
 import android.app.Activity
@@ -105,8 +107,8 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
 
     fun delete(entries: List<PageEntry>, what: String) {
         Sheets.confirm(
-            activity, "Delete download?", "$what will be removed from this device.",
-            "Delete", true, Runnable {
+            activity, activity.getString(R.string.p6_delete_download), "$what will be removed from this device.",
+            activity.getString(R.string.p6_delete), true, Runnable {
                 selected = emptySet()
                 if (type == DownloadCache.ANIME) {
                     entries.forEach { AnimeOfflineStore.delete(activity, it.ref) }
@@ -143,9 +145,9 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (selected.isEmpty()) {
-                RoundIcon(R.drawable.ic_dl_back, "Back") { goBack() }
+                RoundIcon(R.drawable.ic_dl_back, stringResource(R.string.p6_back)) { goBack() }
             } else {
-                RoundIcon(R.drawable.ic_close, "Cancel selection") { selected = emptySet() }
+                RoundIcon(R.drawable.ic_close, stringResource(R.string.p6_cancel_selection)) { selected = emptySet() }
             }
             Text(
                 if (selected.isNotEmpty()) "${selected.size} selected" else card?.title ?: "Downloads",
@@ -156,12 +158,12 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             if (visible.isNotEmpty()) {
-                RoundIcon(R.drawable.ic_select, "Select all") {
+                RoundIcon(R.drawable.ic_select, stringResource(R.string.p6_select_all)) {
                     selected = if (selected.size == visible.size) emptySet() else visible.toSet()
                 }
             }
             if (selected.isNotEmpty()) {
-                RoundIcon(R.drawable.ic_bin, "Delete selected", Danger) { deleteSelected() }
+                RoundIcon(R.drawable.ic_bin, stringResource(R.string.p6_delete_selected), Danger) { deleteSelected() }
             }
         }
 
@@ -190,7 +192,7 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
 
         if (visible.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Nothing downloaded yet.", color = AppColors.TextSecondary)
+                Text(stringResource(R.string.p6_nothing_downloaded_yet), color = AppColors.TextSecondary)
             }
         }
 
@@ -258,23 +260,23 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                                     Download.STATE_COMPLETED -> RoundIcon(
                                         if (type == DownloadCache.ANIME) R.drawable.ic_dl_play
                                         else R.drawable.ic_dl_read,
-                                        if (type == DownloadCache.ANIME) "Play" else "Read",
+                                        if (type == DownloadCache.ANIME) stringResource(R.string.p6_play) else stringResource(R.string.p6_read),
                                         filled = true
                                     ) { open() }
                                     Download.STATE_DOWNLOADING, Download.STATE_QUEUED ->
-                                        RoundIcon(R.drawable.ic_dl_pause, "Pause") {
+                                        RoundIcon(R.drawable.ic_dl_pause, stringResource(R.string.p6_pause)) {
                                             if (entry.chapter == null) AnimeOfflineStore.pause(activity, entry.ref)
                                             else MangaDownloadService.pause(activity, card.key, entry.chapter)
                                         }
-                                    Download.STATE_STOPPED -> RoundIcon(R.drawable.ic_dl_play, "Resume") {
+                                    Download.STATE_STOPPED -> RoundIcon(R.drawable.ic_dl_play, stringResource(R.string.p6_resume)) {
                                         if (entry.chapter == null) AnimeOfflineStore.resume(activity, entry.ref)
                                         else MangaDownloadService.resume(activity, card.key, entry.chapter)
                                     }
-                                    Download.STATE_FAILED -> RoundIcon(R.drawable.ic_dl_retry, "Retry") {
+                                    Download.STATE_FAILED -> RoundIcon(R.drawable.ic_dl_retry, stringResource(R.string.p6_retry)) {
                                         AnimeOfflineStore.retry(activity, entry.ref)
                                     }
                                 }
-                                RoundIcon(R.drawable.ic_bin, "Delete", Danger) {
+                                RoundIcon(R.drawable.ic_bin, stringResource(R.string.p6_delete), Danger) {
                                     delete(listOf(entry), "This download")
                                 }
                             }
@@ -407,7 +409,7 @@ private fun RoundIcon(
     filled: Boolean = false, onClick: () -> Unit
 ) {
     Box(
-        Modifier.size(36.dp).clip(CircleShape)
+        Modifier.minimumInteractiveComponentSize().size(36.dp).clip(CircleShape)
             .background(if (filled) AppColors.Orange else AppColors.Surface)
             .border(
                 1.dp,

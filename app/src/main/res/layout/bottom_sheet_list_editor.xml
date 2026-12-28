@@ -18,7 +18,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="List Editor"
+        android:text="@string/list_editor"
         android:textColor="@color/text_primary"
         android:textSize="22sp"
         android:fontFamily="@font/display"
@@ -30,7 +30,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
         android:layout_marginBottom="6dp"
-        android:text="STATUS"
+        android:text="@string/status"
         android:letterSpacing="0.08" />
 
     <AutoCompleteTextView
@@ -43,7 +43,7 @@
         android:drawableTint="@color/text_secondary"
         android:focusable="false"
         android:fontFamily="@font/body"
-        android:hint="Status (e.g., Reading, Completed)"
+        android:hint="@string/status_e_g_reading_completed"
         android:paddingStart="18dp"
         android:paddingEnd="14dp"
         android:textColor="@color/text_primary"
@@ -56,7 +56,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:layout_marginBottom="6dp"
-        android:text="PROGRESS"
+        android:text="@string/progress"
         android:letterSpacing="0.08" />
 
     <LinearLayout
@@ -71,7 +71,7 @@
             android:layout_weight="1"
             android:background="@drawable/bg_field"
             android:fontFamily="@font/body"
-            android:hint="Chapters Read"
+            android:hint="@string/chapters_read"
             android:inputType="number"
             android:paddingStart="18dp"
             android:paddingEnd="18dp"
@@ -86,7 +86,7 @@
             android:layout_marginStart="10dp"
             android:background="@drawable/bg_outline_orange"
             android:fontFamily="@font/display"
-            android:text="+1"
+            android:text="@string/text_1"
             android:textColor="@color/orange"
             android:textSize="16sp" />
     </LinearLayout>
@@ -97,7 +97,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:layout_marginBottom="6dp"
-        android:text="SCORE"
+        android:text="@string/score"
         android:letterSpacing="0.08" />
 
     <EditText
@@ -106,7 +106,7 @@
         android:layout_height="52dp"
         android:background="@drawable/bg_field"
         android:fontFamily="@font/body"
-        android:hint="Score (1-10)"
+        android:hint="@string/score_1_10"
         android:inputType="numberDecimal"
         android:paddingStart="18dp"
         android:paddingEnd="18dp"
@@ -120,7 +120,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:layout_marginBottom="6dp"
-        android:text="DATES"
+        android:text="@string/dates"
         android:letterSpacing="0.08" />
 
     <LinearLayout
@@ -135,7 +135,7 @@
             android:layout_weight="1"
             android:background="@drawable/bg_field"
             android:fontFamily="@font/body"
-            android:text="Start Date"
+            android:text="@string/start_date"
             android:textAllCaps="false"
             android:textColor="@color/text_primary" />
 
@@ -147,7 +147,7 @@
             android:layout_weight="1"
             android:background="@drawable/bg_field"
             android:fontFamily="@font/body"
-            android:text="End Date"
+            android:text="@string/end_date"
             android:textAllCaps="false"
             android:textColor="@color/text_secondary" />
     </LinearLayout>
@@ -165,7 +165,7 @@
             android:layout_weight="1"
             android:background="@drawable/bg_signout"
             android:fontFamily="@font/body"
-            android:text="Remove"
+            android:text="@string/remove"
             android:textAllCaps="false"
             android:textColor="@color/danger" />
 
@@ -177,7 +177,7 @@
             android:layout_weight="1"
             android:background="@drawable/btn_primary"
             android:fontFamily="@font/body"
-            android:text="Save Changes"
+            android:text="@string/save_changes"
             android:textAllCaps="false"
             android:textColor="@color/text_primary" />
     </LinearLayout>

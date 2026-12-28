@@ -56,7 +56,7 @@ public class MangaKatanaSource implements Source {
                         if (matcher.find()) {
                             number = matcher.group(1);
                         } else {
-                            number = text.replaceAll("[^0-9.]", "");
+                            number = com.example.manhwanest.ChapterNumber.clean(text);
                         }
 
                         if (!number.isEmpty() && !uniqueChapters.containsKey(number)) {

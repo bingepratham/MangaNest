@@ -148,6 +148,6 @@ object ListEntryEditor {
     }
 
     private fun token(context: Context): String? =
-        context.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null)
+        com.example.manhwanest.TokenStore.get(context)
             ?.takeIf { it.isNotBlank() }
 }

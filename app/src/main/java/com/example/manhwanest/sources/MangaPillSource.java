@@ -34,7 +34,7 @@ public class MangaPillSource implements Source {
                             .userAgent("Mozilla/5.0")
                             .get();
 
-                    Element firstResult = searchDoc.selectFirst("a[href^=/manga/]");
+                    Element firstResult = closest(searchDoc.select("a[href^=/manga/]"), title);
 
                     if (firstResult == null) return new ArrayList<>();
 
@@ -58,11 +58,8 @@ public class MangaPillSource implements Source {
                         String url = BASE_URL + href;
                         String text = el.text().trim();
 
-                        String number = text
-                                .replace("Chapter", "")
-                                .replace("Ch.", "")
-                                .replace("Vol.", "")
-                                .trim();
+                        String number = com.example.manhwanest.ChapterNumber.clean(text);
+                        if (number.isEmpty()) number = text;
 
                         if (!uniqueMap.containsKey(url)) {
                             uniqueMap.put(url, new Chapter(url, number));
@@ -136,5 +133,47 @@ public class MangaPillSource implements Source {
                 }
             }
         }.execute();
+    }
+
+    /** The result whose slug is closest to the title; ties keep the site's order. */
+    static Element closest(Elements results, String title) {
+        String wanted = normalize(title);
+        Element best = null;
+        double bestScore = -1;
+        for (Element result : results) {
+            String href = result.attr("href");
+            String slug = normalize(href.substring(href.lastIndexOf('/') + 1));
+            double score = similarity(wanted, slug);
+            if (score > bestScore) {
+                best = result;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    private static String normalize(String value) {
+        return value.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("['\u2019]", "")
+                .replaceAll("[^\\p{L}\\p{N}]+", " ")
+                .trim();
+    }
+
+    /** 1 = identical, 0 = nothing in common (edit distance over the longer length). */
+    private static double similarity(String a, String b) {
+        if (a.isEmpty() || b.isEmpty()) return 0;
+        int[] row = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) row[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            int diagonal = row[0];
+            row[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int above = row[j];
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                row[j] = Math.min(Math.min(row[j] + 1, row[j - 1] + 1), diagonal + cost);
+                diagonal = above;
+            }
+        }
+        return 1.0 - (double) row[b.length()] / Math.max(a.length(), b.length());
     }
 }

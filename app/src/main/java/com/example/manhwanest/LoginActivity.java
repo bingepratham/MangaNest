@@ -20,7 +20,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 /**
- * Login with AniList (OAuth in the browser, token comes back through myapp://callback),
+ * Login with AniList (OAuth in the browser, token comes back through com.example.manhwanest://callback),
  * or continue as a guest. The launcher is SplashActivity; this screen is only reached when
  * nobody is logged in yet, from the Library/Profile prompts, or from the OAuth redirect.
  */
@@ -82,6 +82,9 @@ public class LoginActivity extends AppCompatActivity {
 
     private void openAniListLogin() {
         String clientId = "37872";
+        // only a callback that follows this tap will be accepted
+        getSharedPreferences("user", MODE_PRIVATE).edit()
+                .putLong("login_started", System.currentTimeMillis()).apply();
         String url = "https://anilist.co/api/v2/oauth/authorize" +
                 "?client_id=" + clientId +
                 "&response_type=token";
@@ -94,7 +97,17 @@ public class LoginActivity extends AppCompatActivity {
 
     private void handleIntent(Intent intent) {
         Uri uri = intent == null ? null : intent.getData();
-        if (uri == null || !"myapp".equals(uri.getScheme())) return;
+        if (uri == null || !"com.example.manhwanest".equals(uri.getScheme())) return;
+
+        SharedPreferences prefs = getSharedPreferences("user", MODE_PRIVATE);
+        long started = prefs.getLong("login_started", 0);
+        prefs.edit().remove("login_started").apply();   // one use only
+        long age = System.currentTimeMillis() - started;
+        if (started == 0 || age < 0 || age > 10 * 60 * 1000L) {
+            Feedback.info(this, "Tap Log in to sign in");
+            if (isLoggedIn()) startMainActivity();
+            return;
+        }
 
         // The AniList token arrives in the URL fragment (#access_token=...)
         String fragment = uri.getFragment();
@@ -102,8 +115,12 @@ public class LoginActivity extends AppCompatActivity {
             for (String part : fragment.split("&")) {
                 if (part.startsWith("access_token=")) {
                     if (progressOverlay != null) progressOverlay.setVisibility(View.VISIBLE);
-                    saveToken(part.replace("access_token=", ""));
-                    startMainActivity();
+                    if (saveToken(part.replace("access_token=", ""))) {
+                        startMainActivity();
+                    } else {
+                        if (progressOverlay != null) progressOverlay.setVisibility(View.GONE);
+                        Feedback.error(this, "Couldn't store your login securely");
+                    }
                     return;
                 }
             }
@@ -113,15 +130,16 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private boolean isLoggedIn() {
-        return getSharedPreferences("user", MODE_PRIVATE).getString("token", null) != null;
+        return com.example.manhwanest.TokenStore.get(LoginActivity.this) != null;
     }
 
-    private void saveToken(String token) {
+    private boolean saveToken(String token) {
+        if (!TokenStore.save(this, token)) return false;
         SharedPreferences.Editor editor = getSharedPreferences("user", MODE_PRIVATE).edit();
-        editor.putString("token", token);
         editor.putBoolean("guest", false);
         editor.remove("user_id"); // a different account may be logging in
         editor.apply();
+        return true;
     }
 
     private void startMainActivity() {

@@ -280,7 +280,7 @@ public class AniListApi {
                 + args + ") { " + MEDIA_FIELDS + " } } }";
 
         SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(context);
         executeGraphQL(context, query, vars, token,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
@@ -303,7 +303,7 @@ public class AniListApi {
      */
     public static void fetchAdultContentPreference(Context context, ApiCallback callback) {
         SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(context);
         if (token == null || token.isEmpty()) {
             callback.onError("AniList login required");
             return;
@@ -340,7 +340,7 @@ public class AniListApi {
         } catch (JSONException ignored) {}
 
         SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(context);
         executeGraphQL(context, q.toString(), vars, token,
                 callback::onSuccess,
                 error -> callback.onError(error.toString()));
@@ -404,7 +404,7 @@ public class AniListApi {
 
     public static void fetchMediaListEntry(Context context, int mediaId, AniListCallback callback) {
         SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(context);
 
         if (token == null) {
             callback.onFailure("No token found");
@@ -456,7 +456,7 @@ public class AniListApi {
     /** The user's CURRENT list for the given type, most recently updated first. */
     public static void fetchContinue(Context context, String type, ApiCallback callback) {
         SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(context);
         int userId = prefs.getInt("user_id", -1);
 
         if (token == null) {
@@ -563,7 +563,7 @@ public class AniListApi {
 
     /** { Viewer { id name avatar { large } } } for the logged-in user. */
     public static void fetchViewer(Context context, ApiCallback callback) {
-        String token = context.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(context);
         if (token == null) {
             callback.onError("Not logged in");
             return;
@@ -582,7 +582,7 @@ public class AniListApi {
     /** Resolves the logged-in user's id (cached in prefs), then continues. */
     private static void withUser(Context context, ApiCallback errorCb, UserReady next) {
         SharedPreferences prefs = context.getSharedPreferences("user", Context.MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = com.example.manhwanest.TokenStore.get(context);
         int userId = prefs.getInt("user_id", -1);
 
         if (token == null) {

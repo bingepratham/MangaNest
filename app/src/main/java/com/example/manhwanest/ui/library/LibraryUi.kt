@@ -2,6 +2,8 @@
 
 package com.example.manhwanest.ui.library
 
+import androidx.compose.ui.res.stringResource
+import com.example.manhwanest.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -161,18 +163,18 @@ private fun Header(host: LibraryHost, grid: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("My Library", color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.p6_my_library), color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Your collection, all in one place.",
+                stringResource(R.string.p6_your_collection_all_in_one_place),
                 color = AppColors.TextSecondary,
                 style = MaterialTheme.typography.labelMedium
             )
         }
-        CircleIconButton("Downloads", onClick = { host.openDownloads() }) { DownloadIcon() }
-        CircleIconButton(if (grid) "Show as list" else "Show as grid", onClick = { host.setGrid(!grid) }) {
+        CircleIconButton(stringResource(R.string.p6_downloads), onClick = { host.openDownloads() }) { DownloadIcon() }
+        CircleIconButton(if (grid) stringResource(R.string.p6_show_as_list) else stringResource(R.string.p6_show_as_grid), onClick = { host.setGrid(!grid) }) {
             if (grid) ListViewIcon() else GridViewIcon()
         }
-        CircleIconButton("Sort", onClick = { host.pickSort() }) { SortIcon() }
+        CircleIconButton(stringResource(R.string.p6_sort), onClick = { host.pickSort() }) { SortIcon() }
     }
 }
 
@@ -196,7 +198,7 @@ private fun SearchBar(query: String, onChange: (String) -> Unit) {
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    "Search your library\u2026",
+                    stringResource(R.string.p6_search_your_library),
                     color = AppColors.TextMuted,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -376,13 +378,13 @@ private fun LoginPrompt(host: LibraryHost) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            "Log in to see your library",
+            stringResource(R.string.p6_log_in_to_see_your_library),
             color = AppColors.TextPrimary,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
         Text(
-            "Your reading and watching lists come from your AniList account.",
+            stringResource(R.string.p6_your_reading_and_watching_lists_come_fro),
             color = AppColors.TextSecondary,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
@@ -395,7 +397,7 @@ private fun LoginPrompt(host: LibraryHost) {
                 .clickable { host.openLogin() }
                 .padding(horizontal = 26.dp, vertical = 13.dp)
         ) {
-            Text("Log in with AniList", color = AppColors.TextPrimary, fontWeight = FontWeight.Black)
+            Text(stringResource(R.string.p6_log_in_with_anilist), color = AppColors.TextPrimary, fontWeight = FontWeight.Black)
         }
     }
 }

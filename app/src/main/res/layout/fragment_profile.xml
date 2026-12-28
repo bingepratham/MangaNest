@@ -19,7 +19,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Profile"
+            android:text="@string/profile"
             android:textColor="@color/text_primary"
             android:textSize="24sp"
             android:fontFamily="@font/display"
@@ -27,12 +27,12 @@
 
         <ImageView
             android:id="@+id/btnProfileSettings"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="13dp"
             android:src="@drawable/ic_settings"
             android:tint="@color/text_primary"
-            android:contentDescription="AniList settings"
+            android:contentDescription="@string/anilist_settings"
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
@@ -71,7 +71,7 @@
                         android:background="@drawable/bg_avatar_ring"
                         android:padding="5dp"
                         android:src="@drawable/ic_profile_filled"
-                        android:contentDescription="Avatar" />
+                        android:contentDescription="@string/avatar" />
 
                     <ImageView
                         android:id="@+id/btnEditAvatar"
@@ -82,7 +82,7 @@
                         android:padding="7dp"
                         android:src="@drawable/ic_edit"
                         android:tint="@color/text_primary"
-                        android:contentDescription="Edit on AniList" />
+                        android:contentDescription="@string/edit_on_anilist" />
                 </FrameLayout>
 
                 <TextView
@@ -99,7 +99,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Your MangaNest profile"
+                    android:text="@string/your_manganest_profile"
                     android:textSize="12sp" />
 
                 <View
@@ -125,7 +125,7 @@
                             android:id="@+id/profStatManga"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="--"
+                            android:text="@string/symbol"
                             android:textColor="@color/text_primary"
                             android:textSize="20sp"
                             android:fontFamily="@font/display" />
@@ -134,7 +134,7 @@
                             style="@style/Text.Caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Manga Saved" />
+                            android:text="@string/manga_saved" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -148,7 +148,7 @@
                             android:id="@+id/profStatAnime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="--"
+                            android:text="@string/symbol"
                             android:textColor="@color/text_primary"
                             android:textSize="20sp"
                             android:fontFamily="@font/display" />
@@ -157,7 +157,7 @@
                             style="@style/Text.Caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Anime Saved" />
+                            android:text="@string/anime_saved" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -171,7 +171,7 @@
                             android:id="@+id/profStatTotal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="--"
+                            android:text="@string/symbol"
                             android:textColor="@color/text_primary"
                             android:textSize="20sp"
                             android:fontFamily="@font/display" />
@@ -180,7 +180,7 @@
                             style="@style/Text.Caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Total Titles" />
+                            android:text="@string/total_titles" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -191,7 +191,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="10dp"
-                android:text="Account"
+                android:text="@string/account"
                 android:textSize="15sp" />
 
             <LinearLayout
@@ -207,7 +207,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
                 android:layout_marginBottom="10dp"
-                android:text="Preferences"
+                android:text="@string/preferences"
                 android:textSize="15sp" />
 
             <LinearLayout
@@ -223,7 +223,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
                 android:layout_marginBottom="10dp"
-                android:text="About"
+                android:text="@string/about"
                 android:textSize="15sp" />
 
             <LinearLayout

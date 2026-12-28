@@ -1,5 +1,6 @@
 package com.example.manhwanest.ui.lists
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ internal fun CircleIconButton(description: String, onClick: () -> Unit, icon: @C
     Box(
         Modifier
             .padding(start = 6.dp)
+            .minimumInteractiveComponentSize()
             .size(40.dp)
             .clip(CircleShape)
             .background(AppColors.SurfaceAlt)

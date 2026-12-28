@@ -246,7 +246,7 @@ class SearchHost(private val activity: Activity, startType: String?) {
     // ---------------------------------------------------------------- adult preference (AniList account)
 
     private fun configureAdult() {
-        val token = activity.getSharedPreferences("user", Context.MODE_PRIVATE).getString("token", null)
+        val token = com.example.manhwanest.TokenStore.get(activity)
         if (token.isNullOrEmpty()) return
         AniListApi.fetchAdultContentPreference(activity, object : AniListApi.ApiCallback {
             override fun onSuccess(response: JSONObject) {

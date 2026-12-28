@@ -2,6 +2,8 @@
 
 package com.example.manhwanest.ui.editor
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.res.stringResource
 import com.example.manhwanest.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
@@ -242,7 +244,7 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
         // ------------------------------------------------------------ score (never above 10)
         Section {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Caption("Your score", Modifier.weight(1f))
+                Caption(stringResource(R.string.editor_score), Modifier.weight(1f))
                 BasicTextField(
                     value = scoreText,
                     onValueChange = { raw ->
@@ -289,14 +291,14 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
                 )
             )
             if (scoreCapped) {
-                Text("Maximum is 10", color = AppColors.Danger, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.editor_max), color = AppColors.Danger, style = MaterialTheme.typography.labelMedium)
             }
         }
 
         // ------------------------------------------------------------ dates
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DateTile("Started", started, Modifier.weight(1f)) { picking = "start" }
-            DateTile("Finished", completed, Modifier.weight(1f)) { picking = "end" }
+            DateTile(stringResource(R.string.editor_started), started, Modifier.weight(1f)) { picking = "start" }
+            DateTile(stringResource(R.string.editor_finished), completed, Modifier.weight(1f)) { picking = "end" }
         }
 
         // ------------------------------------------------------------ more
@@ -305,7 +307,7 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
                 Modifier.fillMaxWidth().clickable { moreOpen = !moreOpen }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("More options", Modifier.weight(1f), color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.editor_more), Modifier.weight(1f), color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
                 Text(if (moreOpen) "Hide" else "Show", color = AppColors.Orange, fontWeight = FontWeight.Bold)
             }
             AnimatedVisibility(
@@ -327,7 +329,7 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
                         RoundStep("+", "More repeats", repeatCount < 99) { repeatCount += 1 }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Private (hide from others)", Modifier.weight(1f), color = AppColors.TextPrimary)
+                        Text(stringResource(R.string.editor_private), Modifier.weight(1f), color = AppColors.TextPrimary)
                         Switch(
                             checked = isPrivate,
                             onCheckedChange = { isPrivate = it },
@@ -400,7 +402,7 @@ private fun EditorBody(req: EditorRequest, close: (() -> Unit) -> Unit) {
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AppColors.Orange, contentColor = AppColors.TextPrimary
                 )
-            ) { Text("Save", fontWeight = FontWeight.Black, fontSize = 16.sp) }
+            ) { Text(stringResource(R.string.editor_save), fontWeight = FontWeight.Black, fontSize = 16.sp) }
         }
     }
 
@@ -435,7 +437,7 @@ private fun Caption(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun Pill(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(40.dp).clip(CircleShape)
+        modifier.minimumInteractiveComponentSize().height(40.dp).clip(CircleShape)
             .background(if (selected) AppColors.Orange else AppColors.SurfaceAlt)
             .border(1.dp, if (selected) AppColors.Orange else AppColors.Stroke, CircleShape)
             .clickable(onClick = onClick),
@@ -451,7 +453,7 @@ private fun Pill(text: String, selected: Boolean, modifier: Modifier, onClick: (
 @Composable
 private fun RoundStep(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(AppColors.Surface)
+        Modifier.minimumInteractiveComponentSize().size(40.dp).clip(CircleShape).background(AppColors.Surface)
             .border(1.dp, AppColors.Stroke, CircleShape)
             .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
@@ -511,16 +513,16 @@ private fun DatePickerCard(initial: FuzzyDate?, onPick: (FuzzyDate?) -> Unit, on
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = { onPick(state.selectedDateMillis?.let { fromUtcMillis(it) }) }) {
-                Text("OK", color = AppColors.Orange, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.editor_ok), color = AppColors.Orange, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             Row {
                 TextButton(onClick = { onPick(null) }) {
-                    Text("Clear", color = AppColors.Danger, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.editor_clear), color = AppColors.Danger, fontWeight = FontWeight.Bold)
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel", color = AppColors.TextSecondary, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.editor_cancel), color = AppColors.TextSecondary, fontWeight = FontWeight.Medium)
                 }
             }
         },

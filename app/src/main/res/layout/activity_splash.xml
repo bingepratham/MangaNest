@@ -27,6 +27,7 @@
             android:layout_height="156dp">
 
             <ImageView
+android:importantForAccessibility="no"
                 android:id="@+id/logoM"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -34,6 +35,7 @@
                 android:src="@drawable/ic_logo_m" />
 
             <ImageView
+android:importantForAccessibility="no"
                 android:id="@+id/logoArc"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -41,6 +43,7 @@
                 android:src="@drawable/ic_logo_arc" />
 
             <ImageView
+android:importantForAccessibility="no"
                 android:id="@+id/logoDot"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -59,7 +62,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Manga"
+                android:text="@string/manga"
                 android:textColor="@color/text_primary"
                 android:textSize="36sp"
                 android:fontFamily="@font/display"
@@ -68,7 +71,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nest"
+                android:text="@string/nest"
                 android:textColor="@color/orange"
                 android:textSize="36sp"
                 android:fontFamily="@font/display"
@@ -90,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:alpha="0"
-            android:text="Read. Watch. Track."
+            android:text="@string/read_watch_track"
             android:textSize="14sp"
             android:letterSpacing="0.12" />
     </LinearLayout>

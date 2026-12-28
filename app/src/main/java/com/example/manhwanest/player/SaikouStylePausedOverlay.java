@@ -1,5 +1,6 @@
 package com.example.manhwanest.player;
 
+import com.example.manhwanest.R;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -46,7 +47,7 @@ public final class SaikouStylePausedOverlay extends FrameLayout {
         addView(content, contentParams);
 
         watching = new TextView(context);
-        watching.setText("YOU'RE WATCHING");
+        watching.setText(getContext().getString(R.string.p5_you_re_watching));
         watching.setTextColor(0x99FFFFFF);
         watching.setTextSize(12);
         watching.setTypeface(com.example.manhwanest.ui.theme.AppFonts.bold);
@@ -92,7 +93,7 @@ public final class SaikouStylePausedOverlay extends FrameLayout {
             logo.setVisibility(VISIBLE);
             Glide.with(getContext()).load(logoUrl).fitCenter().into(logo);
         }
-        title.setText(episodeTitle == null || episodeTitle.trim().isEmpty() ? "Now playing" : episodeTitle.trim());
+        title.setText(episodeTitle == null || episodeTitle.trim().isEmpty() ? getContext().getString(R.string.p5_now_playing) : episodeTitle.trim());
         if (synopsis == null || synopsis.trim().isEmpty()) {
             description.setVisibility(GONE);
         } else {

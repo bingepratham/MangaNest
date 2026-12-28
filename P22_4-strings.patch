@@ -1,0 +1,322 @@
+diff -ruN p223/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt b/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt
+--- p223/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt	2026-12-28 10:04:53.080749567 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt	2026-12-28 10:04:53.249225296 +0000
+@@ -1,5 +1,6 @@
+ package com.example.manhwanest.ui.calendar
+ 
++import androidx.compose.ui.res.stringResource
+ import android.content.Intent
+ import android.os.Bundle
+ import androidx.activity.SystemBarStyle
+@@ -100,11 +101,11 @@
+             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                 Box(Modifier.size(40.dp).clip(CircleShape).background(AppColors.Surface)
+                     .clickable { finish() }, contentAlignment = Alignment.Center) {
+-                    Icon(painterResource(R.drawable.ic_dl_back), "Back", tint = AppColors.TextPrimary)
++                    Icon(painterResource(R.drawable.ic_dl_back), stringResource(R.string.cal_back), tint = AppColors.TextPrimary)
+                 }
+-                Text("Calendar", Modifier.weight(1f).padding(start = 12.dp), color = AppColors.TextPrimary,
++                Text(stringResource(R.string.cal_title), Modifier.weight(1f).padding(start = 12.dp), color = AppColors.TextPrimary,
+                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+-                Pill("Today", false) {
++                Pill(stringResource(R.string.cal_today), false) {
+                     anchor = startOfDay(System.currentTimeMillis())
+                     selected = anchor
+                 }
+@@ -112,8 +113,8 @@
+             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                 verticalAlignment = Alignment.CenterVertically) {
+-                Pill("Week", !monthly) { monthly = false; anchor = selected }
+-                Pill("Month", monthly) { monthly = true }
++                Pill(stringResource(R.string.cal_week), !monthly) { monthly = false; anchor = selected }
++                Pill(stringResource(R.string.cal_month), monthly) { monthly = true }
+             }
+             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                 verticalAlignment = Alignment.CenterVertically) {
+@@ -126,7 +127,7 @@
+             problem?.let { message ->
+                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                     Text(message, color = AppColors.TextSecondary, textAlign = TextAlign.Center)
+-                    TextButton({ attempt++ }) { Text("Retry", color = AppColors.Orange) }
++                    TextButton({ attempt++ }) { Text(stringResource(R.string.cal_retry), color = AppColors.Orange) }
+                 }
+             }
+             if (monthly) MonthGrid(days, anchor, selected, byDay) { selected = it }
+@@ -148,7 +149,7 @@
+                     val list = byDay[day].orEmpty()
+                     if (list.isEmpty() && !loading && problem == null) {
+                         item(key = "empty$day") {
+-                            Text("Nothing airing", color = AppColors.TextSecondary,
++                            Text(stringResource(R.string.cal_nothing), color = AppColors.TextSecondary,
+                                 style = MaterialTheme.typography.labelMedium)
+                         }
+                     }
+diff -ruN p223/app/src/main/java/com/example/manhwanest/ui/editor/ListEditorSheetUi.kt b/app/src/main/java/com/example/manhwanest/ui/editor/ListEditorSheetUi.kt
+--- p223/app/src/main/java/com/example/manhwanest/ui/editor/ListEditorSheetUi.kt	2026-12-28 10:04:53.080911560 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/editor/ListEditorSheetUi.kt	2026-12-28 10:04:53.257107282 +0000
+@@ -2,6 +2,7 @@
+ 
+ package com.example.manhwanest.ui.editor
+ 
++import androidx.compose.ui.res.stringResource
+ import com.example.manhwanest.R
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.res.painterResource
+@@ -242,7 +243,7 @@
+         // ------------------------------------------------------------ score (never above 10)
+         Section {
+             Row(verticalAlignment = Alignment.CenterVertically) {
+-                Caption("Your score", Modifier.weight(1f))
++                Caption(stringResource(R.string.editor_score), Modifier.weight(1f))
+                 BasicTextField(
+                     value = scoreText,
+                     onValueChange = { raw ->
+@@ -289,14 +290,14 @@
+                 )
+             )
+             if (scoreCapped) {
+-                Text("Maximum is 10", color = AppColors.Danger, style = MaterialTheme.typography.labelMedium)
++                Text(stringResource(R.string.editor_max), color = AppColors.Danger, style = MaterialTheme.typography.labelMedium)
+             }
+         }
+ 
+         // ------------------------------------------------------------ dates
+         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+-            DateTile("Started", started, Modifier.weight(1f)) { picking = "start" }
+-            DateTile("Finished", completed, Modifier.weight(1f)) { picking = "end" }
++            DateTile(stringResource(R.string.editor_started), started, Modifier.weight(1f)) { picking = "start" }
++            DateTile(stringResource(R.string.editor_finished), completed, Modifier.weight(1f)) { picking = "end" }
+         }
+ 
+         // ------------------------------------------------------------ more
+@@ -305,7 +306,7 @@
+                 Modifier.fillMaxWidth().clickable { moreOpen = !moreOpen }.padding(vertical = 4.dp),
+                 verticalAlignment = Alignment.CenterVertically
+             ) {
+-                Text("More options", Modifier.weight(1f), color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
++                Text(stringResource(R.string.editor_more), Modifier.weight(1f), color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
+                 Text(if (moreOpen) "Hide" else "Show", color = AppColors.Orange, fontWeight = FontWeight.Bold)
+             }
+             AnimatedVisibility(
+@@ -327,7 +328,7 @@
+                         RoundStep("+", "More repeats", repeatCount < 99) { repeatCount += 1 }
+                     }
+                     Row(verticalAlignment = Alignment.CenterVertically) {
+-                        Text("Private (hide from others)", Modifier.weight(1f), color = AppColors.TextPrimary)
++                        Text(stringResource(R.string.editor_private), Modifier.weight(1f), color = AppColors.TextPrimary)
+                         Switch(
+                             checked = isPrivate,
+                             onCheckedChange = { isPrivate = it },
+@@ -400,7 +401,7 @@
+                 colors = ButtonDefaults.buttonColors(
+                     containerColor = AppColors.Orange, contentColor = AppColors.TextPrimary
+                 )
+-            ) { Text("Save", fontWeight = FontWeight.Black, fontSize = 16.sp) }
++            ) { Text(stringResource(R.string.editor_save), fontWeight = FontWeight.Black, fontSize = 16.sp) }
+         }
+     }
+ 
+@@ -511,16 +512,16 @@
+         onDismissRequest = onDismiss,
+         confirmButton = {
+             TextButton(onClick = { onPick(state.selectedDateMillis?.let { fromUtcMillis(it) }) }) {
+-                Text("OK", color = AppColors.Orange, fontWeight = FontWeight.Bold)
++                Text(stringResource(R.string.editor_ok), color = AppColors.Orange, fontWeight = FontWeight.Bold)
+             }
+         },
+         dismissButton = {
+             Row {
+                 TextButton(onClick = { onPick(null) }) {
+-                    Text("Clear", color = AppColors.Danger, fontWeight = FontWeight.Bold)
++                    Text(stringResource(R.string.editor_clear), color = AppColors.Danger, fontWeight = FontWeight.Bold)
+                 }
+                 TextButton(onClick = onDismiss) {
+-                    Text("Cancel", color = AppColors.TextSecondary, fontWeight = FontWeight.Medium)
++                    Text(stringResource(R.string.editor_cancel), color = AppColors.TextSecondary, fontWeight = FontWeight.Medium)
+                 }
+             }
+         },
+diff -ruN p223/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt b/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt
+--- p223/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt	2026-12-28 10:04:53.081055431 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt	2026-12-28 10:04:53.251552173 +0000
+@@ -1,5 +1,7 @@
+ package com.example.manhwanest.ui.inbox
+ 
++import com.example.manhwanest.R
++import androidx.compose.ui.res.stringResource
+ import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+@@ -81,7 +83,7 @@
+             }
+             Spacer(Modifier.width(14.dp))
+             Column(Modifier.weight(1f)) {
+-                Text("Notifications", color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
++                Text(stringResource(R.string.inbox_title), color = AppColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
+                 Text(
+                     if (unread > 0) "$unread unread" else "You're all caught up",
+                     color = AppColors.TextSecondary, style = MaterialTheme.typography.labelMedium
+@@ -89,7 +91,7 @@
+             }
+             if (unread > 0) {
+                 Text(
+-                    "Mark all read",
++                    stringResource(R.string.inbox_mark_all),
+                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { host.markAllRead() }.padding(8.dp),
+                     color = AppColors.Orange, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold
+                 )
+@@ -117,9 +119,9 @@
+                         horizontalAlignment = Alignment.CenterHorizontally,
+                         verticalArrangement = Arrangement.spacedBy(8.dp)
+                     ) {
+-                        Text("No updates yet", color = AppColors.TextPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
++                        Text(stringResource(R.string.inbox_empty), color = AppColors.TextPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                         Text(
+-                            "New episodes of anime you're watching and new chapters of manga you're reading will show up here.",
++                            stringResource(R.string.inbox_empty_hint),
+                             color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center
+                         )
+                     }
+@@ -129,7 +131,7 @@
+                 item {
+                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                         Text(
+-                            "Clear all",
++                            stringResource(R.string.inbox_clear),
+                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { host.clearAll() }.padding(10.dp),
+                             color = AppColors.TextSecondary, style = MaterialTheme.typography.labelLarge
+                         )
+@@ -150,8 +152,8 @@
+         Modifier.fillMaxWidth().clip(shape).background(AppColors.Surface).border(1.dp, AppColors.Stroke, shape).padding(16.dp),
+         verticalArrangement = Arrangement.spacedBy(14.dp)
+     ) {
+-        SwitchRow("New episodes", "Anime you're watching", animeOn, "New episodes alerts", onAnime)
+-        SwitchRow("New chapters", "Manga you're reading (checked every few hours)", mangaOn, "New chapters alerts", onManga)
++        SwitchRow(stringResource(R.string.inbox_new_episodes), "Anime you're watching", animeOn, "New episodes alerts", onAnime)
++        SwitchRow(stringResource(R.string.inbox_new_chapters), "Manga you're reading (checked every few hours)", mangaOn, "New chapters alerts", onManga)
+         Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Divider))
+         Row(verticalAlignment = Alignment.CenterVertically) {
+             Text(
+@@ -196,14 +198,14 @@
+         verticalAlignment = Alignment.CenterVertically
+     ) {
+         Text(
+-            "Allow notifications to get alerts when you're not in the app.",
++            stringResource(R.string.inbox_allow_hint),
+             modifier = Modifier.weight(1f), color = AppColors.TextPrimary, style = MaterialTheme.typography.bodyMedium
+         )
+         Spacer(Modifier.width(12.dp))
+         Box(
+             Modifier.clip(RoundedCornerShape(14.dp)).background(AppColors.Orange).clickable(onClick = onAllow)
+                 .padding(horizontal = 16.dp, vertical = 9.dp)
+-        ) { Text("Allow", color = AppColors.TextPrimary, fontWeight = FontWeight.Black) }
++        ) { Text(stringResource(R.string.inbox_allow), color = AppColors.TextPrimary, fontWeight = FontWeight.Black) }
+     }
+ }
+ 
+diff -ruN p223/app/src/main/java/com/example/manhwanest/ui/search/FiltersSheet.kt b/app/src/main/java/com/example/manhwanest/ui/search/FiltersSheet.kt
+--- p223/app/src/main/java/com/example/manhwanest/ui/search/FiltersSheet.kt	2026-12-28 10:04:53.081210135 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/search/FiltersSheet.kt	2026-12-28 10:04:53.253040047 +0000
+@@ -2,6 +2,8 @@
+ 
+ package com.example.manhwanest.ui.search
+ 
++import com.example.manhwanest.R
++import androidx.compose.ui.res.stringResource
+ import androidx.compose.animation.animateColorAsState
+ import androidx.compose.animation.core.tween
+ import androidx.compose.foundation.background
+@@ -59,33 +61,33 @@
+     ) {
+         Row(verticalAlignment = Alignment.CenterVertically) {
+             Text(
+-                "Filters", modifier = Modifier.weight(1f),
++                stringResource(R.string.filter_title), modifier = Modifier.weight(1f),
+                 color = AppColors.TextPrimary, style = MaterialTheme.typography.titleMedium
+             )
+             TextButton(onClick = { format = null; status = null; period = null; genre = null }) {
+-                Text("Reset", color = AppColors.Orange, fontWeight = FontWeight.Bold)
++                Text(stringResource(R.string.filter_reset), color = AppColors.Orange, fontWeight = FontWeight.Bold)
+             }
+         }
+ 
+         if (type != null) {
+-            Section("Format")
++            Section(stringResource(R.string.filter_format))
+             Choices(formats, format) { format = it }
+         } else {
+             Text(
+-                "Pick Manga or Anime to filter by format.",
++                stringResource(R.string.filter_pick_type),
+                 modifier = Modifier.padding(top = 6.dp),
+                 color = AppColors.TextMuted,
+                 style = MaterialTheme.typography.labelMedium
+             )
+         }
+ 
+-        Section("Status")
++        Section(stringResource(R.string.filter_status))
+         Choices(Statuses, status) { status = it }
+ 
+-        Section("Year")
++        Section(stringResource(R.string.filter_year))
+         Choices(periodChoices(), period) { period = it }
+ 
+-        Section("Genre")
++        Section(stringResource(R.string.filter_genre))
+         if (genres.isEmpty()) {
+             Text("Loading genres\u2026", color = AppColors.TextMuted, style = MaterialTheme.typography.labelMedium)
+         } else {
+@@ -104,7 +106,7 @@
+             modifier = Modifier.fillMaxWidth().height(54.dp),
+             shape = RoundedCornerShape(18.dp),
+             colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange, contentColor = AppColors.TextPrimary)
+-        ) { Text("Show results", fontWeight = FontWeight.Black, fontSize = 16.sp) }
++        ) { Text(stringResource(R.string.filter_show), fontWeight = FontWeight.Black, fontSize = 16.sp) }
+     }
+ }
+ 
+diff -ruN p223/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+--- p223/app/src/main/res/values/strings.xml	2026-12-28 10:07:33.771631337 +0000
++++ b/app/src/main/res/values/strings.xml	2026-12-28 10:07:33.776549593 +0000
+@@ -254,4 +254,38 @@
+     <string name="episode_number">Episode number</string>
+     <string name="go">Go</string>
+     <string name="episode_not_found">Episode %1$s not found</string>
++    <string name="cal_back">Back</string>
++    <string name="cal_title">Calendar</string>
++    <string name="cal_today">Today</string>
++    <string name="cal_week">Week</string>
++    <string name="cal_month">Month</string>
++    <string name="cal_retry">Retry</string>
++    <string name="cal_nothing">Nothing airing</string>
++    <string name="inbox_title">Notifications</string>
++    <string name="inbox_mark_all">Mark all read</string>
++    <string name="inbox_empty">No updates yet</string>
++    <string name="inbox_empty_hint">New episodes of anime you\'re watching and new chapters of manga you\'re reading will show up here.</string>
++    <string name="inbox_clear">Clear all</string>
++    <string name="inbox_new_episodes">New episodes</string>
++    <string name="inbox_new_chapters">New chapters</string>
++    <string name="inbox_allow_hint">Allow notifications to get alerts when you\'re not in the app.</string>
++    <string name="inbox_allow">Allow</string>
++    <string name="filter_title">Filters</string>
++    <string name="filter_reset">Reset</string>
++    <string name="filter_format">Format</string>
++    <string name="filter_pick_type">Pick Manga or Anime to filter by format.</string>
++    <string name="filter_status">Status</string>
++    <string name="filter_year">Year</string>
++    <string name="filter_genre">Genre</string>
++    <string name="filter_show">Show results</string>
++    <string name="editor_score">Your score</string>
++    <string name="editor_max">Maximum is 10</string>
++    <string name="editor_started">Started</string>
++    <string name="editor_finished">Finished</string>
++    <string name="editor_more">More options</string>
++    <string name="editor_private">Private (hide from others)</string>
++    <string name="editor_save">Save</string>
++    <string name="editor_ok">OK</string>
++    <string name="editor_clear">Clear</string>
++    <string name="editor_cancel">Cancel</string>
+ </resources>
+\ No newline at end of file

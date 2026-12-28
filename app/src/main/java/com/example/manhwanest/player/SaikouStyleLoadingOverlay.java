@@ -1,5 +1,6 @@
 package com.example.manhwanest.player;
 
+import com.example.manhwanest.R;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -77,7 +78,7 @@ public final class SaikouStyleLoadingOverlay extends FrameLayout {
         bottom.addView(spinner, new LayoutParams(dp(30), dp(30)));
 
         status = new TextView(context);
-        status.setText("Loading stream...");
+        status.setText(getContext().getString(R.string.p5_loading_stream));
         status.setTextColor(0xD9FFFFFF);
         status.setTextSize(16);
         status.setTypeface(com.example.manhwanest.ui.theme.AppFonts.medium);
@@ -108,7 +109,7 @@ public final class SaikouStyleLoadingOverlay extends FrameLayout {
     public void show(String animeTitle, @Nullable String artworkUrl, @Nullable String logoUrl) {
         setAlpha(1f);
         setVisibility(View.VISIBLE);
-        status.setText("Loading stream...");
+        status.setText(getContext().getString(R.string.p5_loading_stream));
         setBusy(true);
         if (artworkUrl != null && !artworkUrl.trim().isEmpty()) {
             Glide.with(getContext()).load(artworkUrl).centerCrop().into(artwork);
