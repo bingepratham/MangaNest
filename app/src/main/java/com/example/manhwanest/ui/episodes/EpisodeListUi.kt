@@ -2,6 +2,7 @@
 
 package com.example.manhwanest.ui.episodes
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -173,7 +174,7 @@ private fun Loaded(
         val from = s.coerceIn(0, rows.size)
         val range = rows.subList(from, minOf(from + size, rows.size))
         val shown = if (d) range.asReversed() else range
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             shown.forEach { row ->
                 EpisodeCard(host, row, selecting, row.index in selected, flashIndex == row.index)
             }

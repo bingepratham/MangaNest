@@ -296,9 +296,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.LibraryList(host: Lib
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(shown, key = { it.id }) { entry ->
+        items(shown, key = { it.id }) { entry -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
             ListCard(host, entry)
-        }
+        } }
     }
 }
 
@@ -312,9 +312,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.LibraryGrid(host: Lib
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        items(shown, key = { it.id }) { entry ->
+        items(shown, key = { it.id }) { entry -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
             GridCard(host, entry)
-        }
+        } }
     }
 }
 

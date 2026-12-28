@@ -152,7 +152,7 @@ class CalendarActivity : AppCompatActivity() {
                                 style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                    items(list, key = { "${it.mediaId}-${it.episode}-${it.time}" }) { EpisodeCard(it) }
+                    items(list, key = { "${it.mediaId}-${it.episode}-${it.time}" }) { androidx.compose.foundation.layout.Box(Modifier.animateItem()) { EpisodeCard(it) } }
                 }
             }
         }

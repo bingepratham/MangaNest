@@ -634,8 +634,10 @@ public final class AnimePlayerActivity extends AppCompatActivity {
                     if (isLastEpisode()) {
                         showStatusPill(StatusPillView.KIND_SUCCESS, "Anime completed · " + showTitle);
                     } else if (autoNextEnabled) {
-                        startAutoNextEpisode();
+                        startNextCountdown();
                     }
+                } else {
+                    cancelNextCountdown();   // replayed, sought back or changed episode
                 }
                 updateSkipButton();
                 updatePictureInPictureParams();
@@ -740,6 +742,60 @@ public final class AnimePlayerActivity extends AppCompatActivity {
         } catch (RuntimeException retryError) {
             android.util.Log.e("MangaNest-Player", "Could not retry current stream", retryError);
             showPlaybackErrorDialog(null);
+        }
+    }
+
+    private android.animation.ValueAnimator nextCountdown;
+    private android.view.View nextCountdownView;
+
+    /** Five-second ring before the next episode; tapping it cancels. */
+    private void startNextCountdown() {
+        cancelNextCountdown();
+        if (inPictureInPicture) { startAutoNextEpisode(); return; }
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(12), dp(18), dp(12));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xE6161616);
+        bg.setCornerRadius(dp(16));
+        card.setBackground(bg);
+        com.google.android.material.progressindicator.CircularProgressIndicator ring =
+                new com.google.android.material.progressindicator.CircularProgressIndicator(this);
+        ring.setIndicatorSize(dp(32));
+        ring.setMax(1000);
+        card.addView(ring);
+        android.widget.TextView label = new android.widget.TextView(this);
+        label.setText("Next episode\nTap to cancel");
+        label.setTextColor(android.graphics.Color.WHITE);
+        label.setPadding(dp(12), 0, 0, 0);
+        card.addView(label);
+        card.setOnClickListener(v -> cancelNextCountdown());
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                -2, -2, Gravity.BOTTOM | Gravity.END);
+        lp.setMargins(0, 0, dp(32), dp(88));
+        ((android.view.ViewGroup) findViewById(android.R.id.content)).addView(card, lp);
+        nextCountdownView = card;
+        nextCountdown = android.animation.ValueAnimator.ofInt(0, 1000);
+        nextCountdown.setDuration(5000L);
+        nextCountdown.setInterpolator(new android.view.animation.LinearInterpolator());
+        nextCountdown.addUpdateListener(a -> ring.setProgress((int) a.getAnimatedValue()));
+        nextCountdown.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                if (nextCountdown != animation) return;   // cancelled
+                cancelNextCountdown();
+                startAutoNextEpisode();
+            }
+        });
+        nextCountdown.start();
+    }
+
+    private void cancelNextCountdown() {
+        android.animation.ValueAnimator running = nextCountdown;
+        nextCountdown = null;
+        if (running != null) running.cancel();
+        if (nextCountdownView != null) {
+            ((android.view.ViewGroup) nextCountdownView.getParent()).removeView(nextCountdownView);
+            nextCountdownView = null;
         }
     }
 
@@ -1822,6 +1878,7 @@ public final class AnimePlayerActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
+        cancelNextCountdown();
         com.example.manhwanest.history.HistoryStore.recordAnime(this, progressMediaId, showTitle,
                 showPoster, sourceName, serverName,
                 getIntent().getSerializableExtra(EXTRA_SHOW_RESPONSE), episodeNumberText, totalEpisodes);

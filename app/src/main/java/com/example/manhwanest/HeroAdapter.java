@@ -43,7 +43,9 @@ public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.VH> {
         Context c = h.itemView.getContext();
 
         String img = !TextUtils.isEmpty(m.getBannerUrl()) ? m.getBannerUrl() : m.getImageUrl();
-        Glide.with(c).load(img).into(h.image);
+        Glide.with(c).load(img)
+                .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(250))
+                .into(h.image);
 
         h.title.setText(m.getTitle());
         h.meta.setText(m.getMetaLine());
@@ -63,8 +65,12 @@ public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.VH> {
             Intent intent = new Intent(c, DetailActivity.class);
             intent.putExtra("id", m.getId());
             intent.putExtra("type", m.getType());
-            c.startActivity(intent);
+            // the detail page grows out of the artwork
+            c.startActivity(intent, android.app.ActivityOptions.makeScaleUpAnimation(
+                    h.image, 0, 0, h.image.getWidth(), h.image.getHeight()).toBundle());
         };
+        h.button.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(
+                c, R.animator.press_scale));
         h.itemView.setOnClickListener(open);
         h.button.setOnClickListener(open);
     }

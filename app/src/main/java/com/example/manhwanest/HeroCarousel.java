@@ -35,12 +35,22 @@ public class HeroCarousel {
         this.dots = dots;
         pager.setAdapter(adapter);
         pager.setOffscreenPageLimit(1);
+        addParallax(pager);
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
                 selectDot(position);
                 start(); // restart timer after manual swipe
             }
+        });
+    }
+
+    /** Edge parallax: the artwork moves at half the speed of its page. Shared with Home. */
+    static void addParallax(ViewPager2 pager) {
+        pager.setPageTransformer((page, position) -> {
+            View image = page.findViewById(R.id.heroImage);
+            if (image == null) return;
+            image.setTranslationX(Math.abs(position) < 1f ? -position * page.getWidth() * 0.5f : 0f);
         });
     }
 
@@ -74,6 +84,7 @@ public class HeroCarousel {
     }
 
     private void selectDot(int position) {
+        android.transition.TransitionManager.beginDelayedTransition(dots);
         for (int i = 0; i < dots.getChildCount(); i++) {
             View dot = dots.getChildAt(i);
             boolean on = i == position;

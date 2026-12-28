@@ -30,6 +30,7 @@ public class MangaAdapter extends RecyclerView.Adapter<MangaAdapter.ViewHolder> 
 
     private final int type;
     private boolean showPlayBadge = false;
+    private int lastAnimated = -1;
 
     public MangaAdapter(int type) {
         this.type = type;
@@ -56,9 +57,11 @@ public class MangaAdapter extends RecyclerView.Adapter<MangaAdapter.ViewHolder> 
         Glide.with(context)
                 .load(manga.getImageUrl())
                 .placeholder(R.color.surface_alt)
+                .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(180))
                 .into(holder.image);
 
         holder.title.setText(manga.getTitle());
+        animateIn(holder.itemView, position);
 
         if (holder.subtitle != null) {
             holder.subtitle.setText(manga.getSubtitle());
@@ -92,11 +95,20 @@ public class MangaAdapter extends RecyclerView.Adapter<MangaAdapter.ViewHolder> 
                             manga.getId(), manga.getType())) {
                 return;
             }
-            Intent intent = new Intent(context, DetailActivity.class);
-            intent.putExtra("id", manga.getId());
-            intent.putExtra("type", manga.getType());
-            context.startActivity(intent);
+            Motion.openDetail(context, holder.image, manga);
         });
+    }
+
+    /** Each position fades up once, so scrolling back does not replay it. */
+    private void animateIn(View view, int position) {
+        view.animate().cancel();
+        view.setAlpha(1f);
+        view.setTranslationY(0f);
+        if (position <= lastAnimated) return;
+        lastAnimated = position;
+        view.setAlpha(0f);
+        view.setTranslationY(12 * view.getResources().getDisplayMetrics().density);
+        view.animate().alpha(1f).translationY(0f).setDuration(220).start();
     }
 
     @Override
@@ -113,6 +125,7 @@ public class MangaAdapter extends RecyclerView.Adapter<MangaAdapter.ViewHolder> 
 
     public void setData(List<Manga> list) {
         this.mangaList = list;
+        lastAnimated = -1;
         notifyDataSetChanged();
     }
 

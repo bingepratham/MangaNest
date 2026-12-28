@@ -2,6 +2,7 @@
 
 package com.example.manhwanest.ui.chapters
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -225,7 +226,7 @@ private fun ChapterRows(
 ) {
     val haptic = LocalHapticFeedback.current
     val selecting = selected.isNotEmpty()
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         shown.forEach { item ->
             val isSelected = item.index in selected
             val flash by animateFloatAsState(
@@ -334,7 +335,7 @@ private fun ChapterGrid(
     val columns = 4
     // Fixed slots per row, each taking an equal share of the width: always 4 columns on any
     // screen, and the last row keeps its cells the same size (empty slots just stay empty).
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         shown.chunked(columns).forEach { rowItems ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rowItems.forEach { item ->

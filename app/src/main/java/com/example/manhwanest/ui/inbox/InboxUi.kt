@@ -125,7 +125,7 @@ internal fun InboxScreen(host: InboxHost) {
                     }
                 }
             } else {
-                items(items, key = { it.key }) { item -> InboxRow(item) { host.open(item) } }
+                items(items, key = { it.key }) { item -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) { InboxRow(item) { host.open(item) } } }
                 item {
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                         Text(

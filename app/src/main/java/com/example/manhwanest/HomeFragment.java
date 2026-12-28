@@ -120,6 +120,7 @@ public class HomeFragment extends Fragment {
         heroAdapter = new HeroAdapter();
         heroPager.setAdapter(heroAdapter);
         heroPager.setOffscreenPageLimit(1);
+        HeroCarousel.addParallax(heroPager);
         heroPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
@@ -379,6 +380,7 @@ public class HomeFragment extends Fragment {
     }
 
     private void selectDot(int position) {
+        android.transition.TransitionManager.beginDelayedTransition(heroDots);
         for (int i = 0; i < heroDots.getChildCount(); i++) {
             View dot = heroDots.getChildAt(i);
             boolean on = i == position;

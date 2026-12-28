@@ -1,0 +1,284 @@
+diff -ruN p17/app/src/main/java/com/example/manhwanest/DetailActivity.java b/app/src/main/java/com/example/manhwanest/DetailActivity.java
+--- p17/app/src/main/java/com/example/manhwanest/DetailActivity.java	2026-12-28 04:25:36.192708524 +0000
++++ b/app/src/main/java/com/example/manhwanest/DetailActivity.java	2026-12-28 04:25:36.270234047 +0000
+@@ -145,6 +145,12 @@
+ 
+         bindViews();
+         startPosterTransition();
++        // banner parallax; an observer leaves existing scroll listeners alone
++        bannerImage.getViewTreeObserver().addOnScrollChangedListener(() -> {
++            android.view.ViewParent v = bannerImage.getParent();
++            while (v != null && !(v instanceof androidx.core.widget.NestedScrollView)) v = v.getParent();
++            if (v != null) bannerImage.setTranslationY(((android.view.View) v).getScrollY() * 0.4f);
++        });
+         applyMediaTypeLabels();
+         setupClickListeners();
+         updateViewToggle();
+diff -ruN p17/app/src/main/java/com/example/manhwanest/DetailInfoBinder.java b/app/src/main/java/com/example/manhwanest/DetailInfoBinder.java
+--- p17/app/src/main/java/com/example/manhwanest/DetailInfoBinder.java	2026-12-28 04:25:36.192739147 +0000
++++ b/app/src/main/java/com/example/manhwanest/DetailInfoBinder.java	2026-12-28 04:25:36.269862594 +0000
+@@ -311,6 +311,8 @@
+         synopsisToggle.setText("Read more");
+         synopsisToggle.setOnClickListener(x -> {
+             boolean expanded = descriptionText.getMaxLines() == Integer.MAX_VALUE;
++            android.transition.TransitionManager.beginDelayedTransition(
++                    (android.view.ViewGroup) descriptionText.getParent());
+             descriptionText.setMaxLines(expanded ? 5 : Integer.MAX_VALUE);
+             synopsisToggle.setText(expanded ? "Read more" : "Show less");
+         });
+diff -ruN p17/app/src/main/java/com/example/manhwanest/MainActivity.java b/app/src/main/java/com/example/manhwanest/MainActivity.java
+--- p17/app/src/main/java/com/example/manhwanest/MainActivity.java	2026-12-28 04:25:36.193783655 +0000
++++ b/app/src/main/java/com/example/manhwanest/MainActivity.java	2026-12-28 04:25:36.269651383 +0000
+@@ -81,9 +81,11 @@
+             if (target == null || target == active) return true;
+ 
+             FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
++            tx.setCustomAnimations(R.anim.tab_in, R.anim.tab_out);
+             if (active != null) tx.hide(active);
+             tx.show(target).commit();
+             active = target;
++            bounce(nav.findViewById(id));
+             return true;
+         });
+ 
+@@ -95,6 +97,14 @@
+         });
+     }
+ 
++    private void bounce(android.view.View item) {
++        if (item == null) return;
++        item.setScaleX(0.9f);
++        item.setScaleY(0.9f);
++        item.animate().scaleX(1f).scaleY(1f).setDuration(260)
++                .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
++    }
++
+     private Fragment fragmentForTag(int menuId) { return fragmentFor(menuId); }
+ 
+     private Fragment fragmentFor(int menuId) {
+diff -ruN p17/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt b/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt
+--- p17/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt	2026-12-28 04:25:36.202407652 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/calendar/CalendarActivity.kt	2026-12-28 04:25:36.275905627 +0000
+@@ -152,7 +152,7 @@
+                                 style = MaterialTheme.typography.labelMedium)
+                         }
+                     }
+-                    items(list, key = { "${it.mediaId}-${it.episode}-${it.time}" }) { EpisodeCard(it) }
++                    items(list, key = { "${it.mediaId}-${it.episode}-${it.time}" }) { androidx.compose.foundation.layout.Box(Modifier.animateItem()) { EpisodeCard(it) } }
+                 }
+             }
+         }
+diff -ruN p17/app/src/main/java/com/example/manhwanest/ui/downloads/DownloadsPage.kt b/app/src/main/java/com/example/manhwanest/ui/downloads/DownloadsPage.kt
+--- p17/app/src/main/java/com/example/manhwanest/ui/downloads/DownloadsPage.kt	2026-12-28 04:25:36.202548218 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/downloads/DownloadsPage.kt	2026-12-28 04:25:36.273016804 +0000
+@@ -199,7 +199,7 @@
+             verticalArrangement = Arrangement.spacedBy(10.dp)
+         ) {
+             if (card == null) {
+-                items(cards, key = { it.key }) { item ->
++                items(cards, key = { it.key }) { item -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
+                     Tile(
+                         selected = item.key in selected,
+                         onClick = { if (selected.isEmpty()) openKey = item.key else toggle(item.key) },
+@@ -218,9 +218,9 @@
+                             }
+                         }
+                     }
+-                }
++                } }
+             } else {
+-                items(card.entries, key = { it.ref }) { entry ->
++                items(card.entries, key = { it.ref }) { entry -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
+                     val selecting = selected.isNotEmpty()
+                     val done = entry.state == Download.STATE_COMPLETED
+                     fun open() {
+@@ -280,7 +280,7 @@
+                             }
+                         }
+                     }
+-                }
++                } }
+             }
+         }
+     }
+diff -ruN p17/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt b/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt
+--- p17/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt	2026-12-28 04:25:36.202887804 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/inbox/InboxUi.kt	2026-12-28 04:25:36.275183178 +0000
+@@ -125,7 +125,7 @@
+                     }
+                 }
+             } else {
+-                items(items, key = { it.key }) { item -> InboxRow(item) { host.open(item) } }
++                items(items, key = { it.key }) { item -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) { InboxRow(item) { host.open(item) } } }
+                 item {
+                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                         Text(
+diff -ruN p17/app/src/main/java/com/example/manhwanest/ui/library/LibraryUi.kt b/app/src/main/java/com/example/manhwanest/ui/library/LibraryUi.kt
+--- p17/app/src/main/java/com/example/manhwanest/ui/library/LibraryUi.kt	2026-12-28 04:25:36.202931066 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/library/LibraryUi.kt	2026-12-28 04:25:36.273867547 +0000
+@@ -296,9 +296,9 @@
+         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+         verticalArrangement = Arrangement.spacedBy(12.dp)
+     ) {
+-        items(shown, key = { it.id }) { entry ->
++        items(shown, key = { it.id }) { entry -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
+             ListCard(host, entry)
+-        }
++        } }
+     }
+ }
+ 
+@@ -312,9 +312,9 @@
+         horizontalArrangement = Arrangement.spacedBy(10.dp),
+         verticalArrangement = Arrangement.spacedBy(14.dp)
+     ) {
+-        items(shown, key = { it.id }) { entry ->
++        items(shown, key = { it.id }) { entry -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
+             GridCard(host, entry)
+-        }
++        } }
+     }
+ }
+ 
+diff -ruN p17/app/src/main/java/com/example/manhwanest/ui/search/SearchUi.kt b/app/src/main/java/com/example/manhwanest/ui/search/SearchUi.kt
+--- p17/app/src/main/java/com/example/manhwanest/ui/search/SearchUi.kt	2026-12-28 04:25:36.203124641 +0000
++++ b/app/src/main/java/com/example/manhwanest/ui/search/SearchUi.kt	2026-12-28 04:25:36.274715592 +0000
+@@ -426,12 +426,12 @@
+         horizontalArrangement = Arrangement.spacedBy(10.dp),
+         verticalArrangement = Arrangement.spacedBy(14.dp)
+     ) {
+-        items(results, key = { "${it.type}-${it.id}" }) { m ->
++        items(results, key = { "${it.type}-${it.id}" }) { m -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
+             MediaGridCard(
+                 title = m.title, imageUrl = m.imageUrl, caption = m.subtitle.orEmpty(),
+                 fraction = null, newCount = 0, onClick = { host.open(m) }, onLongClick = null
+             )
+-        }
++        } }
+     }
+ }
+ 
+@@ -447,11 +447,11 @@
+         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+         verticalArrangement = Arrangement.spacedBy(12.dp)
+     ) {
+-        items(results, key = { "${it.type}-${it.id}" }) { m ->
++        items(results, key = { "${it.type}-${it.id}" }) { m -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
+             MediaListCard(
+                 title = m.title, imageUrl = m.imageUrl, meta = m.subtitle.orEmpty(), detail = "",
+                 fraction = null, newCount = 0, onClick = { host.open(m) }, onLongClick = null, onMenu = null
+             )
+-        }
++        } }
+     }
+ }
+diff -ruN p17/app/src/main/res/anim/close_enter.xml b/app/src/main/res/anim/close_enter.xml
+--- p17/app/src/main/res/anim/close_enter.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/res/anim/close_enter.xml	2026-12-28 04:25:36.267629040 +0000
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in">
++    <alpha android:fromAlpha="0.6" android:toAlpha="1" android:duration="220" android:startOffset="0" />
++</set>
+diff -ruN p17/app/src/main/res/anim/close_exit.xml b/app/src/main/res/anim/close_exit.xml
+--- p17/app/src/main/res/anim/close_exit.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/res/anim/close_exit.xml	2026-12-28 04:25:36.267645317 +0000
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in">
++    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="220" android:startOffset="0" />
++    <translate android:fromXDelta="0" android:toXDelta="8%" android:duration="220" />
++</set>
+diff -ruN p17/app/src/main/res/anim/open_enter.xml b/app/src/main/res/anim/open_enter.xml
+--- p17/app/src/main/res/anim/open_enter.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/res/anim/open_enter.xml	2026-12-28 04:25:36.267587557 +0000
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in">
++    <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="240" android:startOffset="0" />
++    <translate android:fromXDelta="8%" android:toXDelta="0" android:duration="240" />
++</set>
+diff -ruN p17/app/src/main/res/anim/open_exit.xml b/app/src/main/res/anim/open_exit.xml
+--- p17/app/src/main/res/anim/open_exit.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/res/anim/open_exit.xml	2026-12-28 04:25:36.267610244 +0000
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in">
++    <alpha android:fromAlpha="1" android:toAlpha="0.6" android:duration="240" android:startOffset="0" />
++</set>
+diff -ruN p17/app/src/main/res/anim/tab_in.xml b/app/src/main/res/anim/tab_in.xml
+--- p17/app/src/main/res/anim/tab_in.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/res/anim/tab_in.xml	2026-12-28 04:25:36.267541694 +0000
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in">
++    <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="180" android:startOffset="60" />
++</set>
+diff -ruN p17/app/src/main/res/anim/tab_out.xml b/app/src/main/res/anim/tab_out.xml
+--- p17/app/src/main/res/anim/tab_out.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/res/anim/tab_out.xml	2026-12-28 04:25:36.267567989 +0000
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in">
++    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="90" android:startOffset="0" />
++</set>
+diff -ruN p17/app/src/main/res/animator/press_scale.xml b/app/src/main/res/animator/press_scale.xml
+--- p17/app/src/main/res/animator/press_scale.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/res/animator/press_scale.xml	2026-12-28 04:25:36.267667701 +0000
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_pressed="true">
++        <set>
++            <objectAnimator android:propertyName="scaleX" android:valueTo="0.96" android:duration="100" android:valueType="floatType" />
++            <objectAnimator android:propertyName="scaleY" android:valueTo="0.96" android:duration="100" android:valueType="floatType" />
++        </set>
++    </item>
++    <item>
++        <set>
++            <objectAnimator android:propertyName="scaleX" android:valueTo="1" android:duration="150" android:valueType="floatType" />
++            <objectAnimator android:propertyName="scaleY" android:valueTo="1" android:duration="150" android:valueType="floatType" />
++        </set>
++    </item>
++</selector>
+diff -ruN p17/app/src/main/res/layout/item_manga_grid.xml b/app/src/main/res/layout/item_manga_grid.xml
+--- p17/app/src/main/res/layout/item_manga_grid.xml	2026-12-28 04:25:36.214853907 +0000
++++ b/app/src/main/res/layout/item_manga_grid.xml	2026-12-28 04:25:36.268055664 +0000
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:stateListAnimator="@animator/press_scale"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+diff -ruN p17/app/src/main/res/layout/item_manga_home.xml b/app/src/main/res/layout/item_manga_home.xml
+--- p17/app/src/main/res/layout/item_manga_home.xml	2026-12-28 04:25:36.214863672 +0000
++++ b/app/src/main/res/layout/item_manga_home.xml	2026-12-28 04:25:36.267860059 +0000
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:stateListAnimator="@animator/press_scale"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="104dp"
+     android:layout_height="wrap_content"
+diff -ruN p17/app/src/main/res/values/themes.xml b/app/src/main/res/values/themes.xml
+--- p17/app/src/main/res/values/themes.xml	2026-12-28 04:25:36.217750565 +0000
++++ b/app/src/main/res/values/themes.xml	2026-12-28 04:25:36.268408342 +0000
+@@ -1,5 +1,6 @@
+ <resources xmlns:tools="http://schemas.android.com/tools">
+     <style name="Base.Theme.ManhwaNest" parent="Theme.Material3.Dark.NoActionBar">
++        <item name="android:windowAnimationStyle">@style/MotionActivity</item>
+         <item name="colorPrimary">@color/orange</item>
+         <item name="colorOnPrimary">@color/white</item>
+         <item name="colorSurface">@color/surface</item>
+@@ -29,4 +30,10 @@
+         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+         <item name="postSplashScreenTheme">@style/Theme.ManhwaNest</item>
+     </style>
++    <style name="MotionActivity" parent="@android:style/Animation.Activity">
++        <item name="android:activityOpenEnterAnimation">@anim/open_enter</item>
++        <item name="android:activityOpenExitAnimation">@anim/open_exit</item>
++        <item name="android:activityCloseEnterAnimation">@anim/close_enter</item>
++        <item name="android:activityCloseExitAnimation">@anim/close_exit</item>
++    </style>
+ </resources>

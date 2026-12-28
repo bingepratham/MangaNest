@@ -426,12 +426,12 @@ private fun ColumnScope.ResultsGrid(host: SearchHost, results: List<com.example.
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        items(results, key = { "${it.type}-${it.id}" }) { m ->
+        items(results, key = { "${it.type}-${it.id}" }) { m -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
             MediaGridCard(
                 title = m.title, imageUrl = m.imageUrl, caption = m.subtitle.orEmpty(),
                 fraction = null, newCount = 0, onClick = { host.open(m) }, onLongClick = null
             )
-        }
+        } }
     }
 }
 
@@ -447,11 +447,11 @@ private fun ColumnScope.ResultsList(host: SearchHost, results: List<com.example.
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(results, key = { "${it.type}-${it.id}" }) { m ->
+        items(results, key = { "${it.type}-${it.id}" }) { m -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
             MediaListCard(
                 title = m.title, imageUrl = m.imageUrl, meta = m.subtitle.orEmpty(), detail = "",
                 fraction = null, newCount = 0, onClick = { host.open(m) }, onLongClick = null, onMenu = null
             )
-        }
+        } }
     }
 }

@@ -65,7 +65,9 @@ internal fun EpisodeDownloadButton(mediaId: Int, episode: String, onDownload: ()
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
-        when (state) {
+        androidx.compose.animation.Crossfade(targetState = state, label = "download") { shown ->
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        when (shown) {
             Download.STATE_COMPLETED -> Canvas(Modifier.size(20.dp)) {
                 val w = size.width
                 val stroke = 2.4.dp.toPx()
@@ -76,7 +78,7 @@ internal fun EpisodeDownloadButton(mediaId: Int, episode: String, onDownload: ()
             }
             Download.STATE_DOWNLOADING, Download.STATE_QUEUED -> {
                 val total = item?.totalBytes ?: 0L
-                if (state == Download.STATE_DOWNLOADING && total > 0) {
+                if (shown == Download.STATE_DOWNLOADING && total > 0) {
                     val fraction = ((item?.bytes ?: 0L).toFloat() / total).coerceIn(0f, 1f)
                     CircularProgressIndicator(
                         progress = { fraction }, modifier = Modifier.size(22.dp),
@@ -92,8 +94,10 @@ internal fun EpisodeDownloadButton(mediaId: Int, episode: String, onDownload: ()
                 painterResource(R.drawable.ic_download),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
-                tint = if (state == null) AppColors.TextMuted else AppColors.Orange
+                tint = if (shown == null) AppColors.TextMuted else AppColors.Orange
             )
+        }
+        }
         }
     }
 }

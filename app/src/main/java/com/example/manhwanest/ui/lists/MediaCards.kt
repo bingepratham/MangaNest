@@ -79,6 +79,7 @@ internal fun MediaListCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(16.dp)
+    val origin = PosterOrigin.capture(imageUrl)
     Row(
         Modifier
             .fillMaxWidth()
@@ -86,7 +87,7 @@ internal fun MediaListCard(
             .background(AppColors.Surface)
             .border(1.dp, AppColors.Stroke, shape)
             .combinedClickable(
-                onClick = onClick,
+                onClick = { origin.record(); onClick() },
                 onLongClick = onLongClick?.let { long ->
                     {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -97,7 +98,7 @@ internal fun MediaListCard(
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        GlideImage(imageUrl, Modifier.width(66.dp).height(96.dp).clip(RoundedCornerShape(12.dp)))
+        GlideImage(imageUrl, origin.modifier.width(66.dp).height(96.dp).clip(RoundedCornerShape(12.dp)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -164,9 +165,10 @@ internal fun MediaGridCard(
     onLongClick: (() -> Unit)?
 ) {
     val haptic = LocalHapticFeedback.current
+    val origin = PosterOrigin.capture(imageUrl)
     Column(
         Modifier.combinedClickable(
-            onClick = onClick,
+            onClick = { origin.record(); onClick() },
             onLongClick = onLongClick?.let { long ->
                 {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -175,7 +177,7 @@ internal fun MediaGridCard(
             }
         )
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(AppColors.SurfaceAlt)) {
+        Box(origin.modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(AppColors.SurfaceAlt)) {
             GlideImage(imageUrl, Modifier.fillMaxSize())
             if (newCount > 0) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { NewBadge(newCount) }
             if (fraction != null) {

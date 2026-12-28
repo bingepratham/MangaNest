@@ -1,0 +1,169 @@
+diff -ruN p172/app/src/main/java/com/example/manhwanest/DetailActivity.java b/app/src/main/java/com/example/manhwanest/DetailActivity.java
+--- p172/app/src/main/java/com/example/manhwanest/DetailActivity.java	2026-12-28 04:33:17.579773351 +0000
++++ b/app/src/main/java/com/example/manhwanest/DetailActivity.java	2026-12-28 04:33:22.066278287 +0000
+@@ -149,7 +149,10 @@
+         bannerImage.getViewTreeObserver().addOnScrollChangedListener(() -> {
+             android.view.ViewParent v = bannerImage.getParent();
+             while (v != null && !(v instanceof androidx.core.widget.NestedScrollView)) v = v.getParent();
+-            if (v != null) bannerImage.setTranslationY(((android.view.View) v).getScrollY() * 0.4f);
++            if (v == null) return;
++            int y = ((android.view.View) v).getScrollY();
++            bannerImage.setTranslationY(y * 0.4f);
++            fadeTopTitle(y);
+         });
+         applyMediaTypeLabels();
+         setupClickListeners();
+@@ -385,6 +388,32 @@
+ 
+     // ================= BOTTOM TABS =================
+ 
++    private TextView topTitle;
++
++    /** Title bar that appears once the big header has scrolled away. */
++    private void fadeTopTitle(int scrollY) {
++        float d = getResources().getDisplayMetrics().density;
++        if (topTitle == null) {
++            View back = findViewById(R.id.btnDetailBack);
++            android.view.ViewGroup parent = (android.view.ViewGroup) back.getParent();
++            topTitle = new TextView(this);
++            topTitle.setTextColor(getColor(R.color.text_primary));
++            topTitle.setTextSize(16);
++            topTitle.setTypeface(com.example.manhwanest.ui.theme.AppFonts.bold);
++            topTitle.setSingleLine(true);
++            topTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
++            topTitle.setGravity(android.view.Gravity.CENTER_VERTICAL);
++            topTitle.setPadding(Math.round(68 * d), 0, Math.round(16 * d), 0);
++            topTitle.setBackgroundColor(getColor(R.color.bg));
++            topTitle.setAlpha(0f);
++            // added just below the back button so the button stays on top
++            parent.addView(topTitle, parent.indexOfChild(back),
++                    new android.widget.FrameLayout.LayoutParams(-1, Math.round(72 * d)));
++        }
++        topTitle.setText(titleText.getText());
++        topTitle.setAlpha(Math.max(0f, Math.min(1f, (scrollY - 200 * d) / (80 * d))));
++    }
++
+     private void fadeIn(View view) {
+         view.setAlpha(0f);
+         view.animate().alpha(1f).setDuration(200).start();
+diff -ruN p172/app/src/main/java/com/example/manhwanest/player/AnimePlayerActivity.java b/app/src/main/java/com/example/manhwanest/player/AnimePlayerActivity.java
+--- p172/app/src/main/java/com/example/manhwanest/player/AnimePlayerActivity.java	2026-12-28 04:33:17.584502752 +0000
++++ b/app/src/main/java/com/example/manhwanest/player/AnimePlayerActivity.java	2026-12-28 04:33:17.646738152 +0000
+@@ -634,8 +634,10 @@
+                     if (isLastEpisode()) {
+                         showStatusPill(StatusPillView.KIND_SUCCESS, "Anime completed · " + showTitle);
+                     } else if (autoNextEnabled) {
+-                        startAutoNextEpisode();
++                        startNextCountdown();
+                     }
++                } else {
++                    cancelNextCountdown();   // replayed, sought back or changed episode
+                 }
+                 updateSkipButton();
+                 updatePictureInPictureParams();
+@@ -743,6 +745,60 @@
+         }
+     }
+ 
++    private android.animation.ValueAnimator nextCountdown;
++    private android.view.View nextCountdownView;
++
++    /** Five-second ring before the next episode; tapping it cancels. */
++    private void startNextCountdown() {
++        cancelNextCountdown();
++        if (inPictureInPicture) { startAutoNextEpisode(); return; }
++        LinearLayout card = new LinearLayout(this);
++        card.setGravity(Gravity.CENTER_VERTICAL);
++        card.setPadding(dp(16), dp(12), dp(18), dp(12));
++        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
++        bg.setColor(0xE6161616);
++        bg.setCornerRadius(dp(16));
++        card.setBackground(bg);
++        com.google.android.material.progressindicator.CircularProgressIndicator ring =
++                new com.google.android.material.progressindicator.CircularProgressIndicator(this);
++        ring.setIndicatorSize(dp(32));
++        ring.setMax(1000);
++        card.addView(ring);
++        android.widget.TextView label = new android.widget.TextView(this);
++        label.setText("Next episode\nTap to cancel");
++        label.setTextColor(android.graphics.Color.WHITE);
++        label.setPadding(dp(12), 0, 0, 0);
++        card.addView(label);
++        card.setOnClickListener(v -> cancelNextCountdown());
++        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
++                -2, -2, Gravity.BOTTOM | Gravity.END);
++        lp.setMargins(0, 0, dp(32), dp(88));
++        ((android.view.ViewGroup) findViewById(android.R.id.content)).addView(card, lp);
++        nextCountdownView = card;
++        nextCountdown = android.animation.ValueAnimator.ofInt(0, 1000);
++        nextCountdown.setDuration(5000L);
++        nextCountdown.setInterpolator(new android.view.animation.LinearInterpolator());
++        nextCountdown.addUpdateListener(a -> ring.setProgress((int) a.getAnimatedValue()));
++        nextCountdown.addListener(new android.animation.AnimatorListenerAdapter() {
++            @Override public void onAnimationEnd(android.animation.Animator animation) {
++                if (nextCountdown != animation) return;   // cancelled
++                cancelNextCountdown();
++                startAutoNextEpisode();
++            }
++        });
++        nextCountdown.start();
++    }
++
++    private void cancelNextCountdown() {
++        android.animation.ValueAnimator running = nextCountdown;
++        nextCountdown = null;
++        if (running != null) running.cancel();
++        if (nextCountdownView != null) {
++            ((android.view.ViewGroup) nextCountdownView.getParent()).removeView(nextCountdownView);
++            nextCountdownView = null;
++        }
++    }
++
+     private void startAutoNextEpisode() {
+         if (nextEpisodeLoading || player == null || isFinishing() || isDestroyed()) return;
+         if (sourceManager == null) return;
+@@ -1822,6 +1878,7 @@
+     @Override
+     protected void onStop() {
+         super.onStop();
++        cancelNextCountdown();
+         com.example.manhwanest.history.HistoryStore.recordAnime(this, progressMediaId, showTitle,
+                 showPoster, sourceName, serverName,
+                 getIntent().getSerializableExtra(EXTRA_SHOW_RESPONSE), episodeNumberText, totalEpisodes);
+diff -ruN p172/app/src/main/java/com/example/manhwanest/player/ui/PlayerControlsView.kt b/app/src/main/java/com/example/manhwanest/player/ui/PlayerControlsView.kt
+--- p172/app/src/main/java/com/example/manhwanest/player/ui/PlayerControlsView.kt	2026-12-28 04:33:17.584905966 +0000
++++ b/app/src/main/java/com/example/manhwanest/player/ui/PlayerControlsView.kt	2026-12-28 04:33:17.647499655 +0000
+@@ -225,6 +225,25 @@
+     }
+ 
+     /** Animated "+10s" bubble on the tapped side; repeated taps in a row accumulate. */
++    /** A circle that spreads from the tapped side on double-tap seek. */
++    private fun ripple(forward: Boolean) {
++        val circle = View(context)
++        circle.background = GradientDrawable().apply {
++            shape = GradientDrawable.OVAL
++            setColor(0x40FFFFFF)
++        }
++        val size = context.dp(160)
++        val params = LayoutParams(size, size,
++            Gravity.CENTER_VERTICAL or (if (forward) Gravity.END else Gravity.START))
++        params.marginStart = context.dp(32)
++        params.marginEnd = context.dp(32)
++        addView(circle, params)
++        circle.scaleX = 0.3f
++        circle.scaleY = 0.3f
++        circle.animate().scaleX(1.4f).scaleY(1.4f).alpha(0f).setDuration(420L)
++            .withEndAction { removeView(circle) }.start()
++    }
++
+     fun showSeekFeedback(forward: Boolean, seconds: Int) {
+         val now = System.currentTimeMillis()
+         feedbackSeconds = if (forward == feedbackForward && now - feedbackAt < 900L)
+@@ -248,6 +267,7 @@
+         }
+         seekFeedback.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120L).start()
+         ui.postDelayed(hideFeedback, 650L)
++        ripple(forward)
+     }
+ 
+     // ---- touch: any touch on the chrome keeps it open -----------------------------------------

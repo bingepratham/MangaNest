@@ -300,11 +300,7 @@ class SearchHost(private val activity: Activity, startType: String?) {
     // ---------------------------------------------------------------- navigation
 
     internal fun open(manga: Manga) {
-        activity.startActivity(
-            Intent(activity, DetailActivity::class.java)
-                .putExtra("id", manga.id)
-                .putExtra("type", manga.type)
-        )
+        com.example.manhwanest.ui.lists.PosterOrigin.open(activity, manga.id, manga.type)
     }
 
     internal fun back() = activity.finish()

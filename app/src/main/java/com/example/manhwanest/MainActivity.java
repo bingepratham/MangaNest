@@ -81,9 +81,11 @@ public class MainActivity extends AppCompatActivity {
             if (target == null || target == active) return true;
 
             FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+            tx.setCustomAnimations(R.anim.tab_in, R.anim.tab_out);
             if (active != null) tx.hide(active);
             tx.show(target).commit();
             active = target;
+            bounce(nav.findViewById(id));
             return true;
         });
 
@@ -93,6 +95,14 @@ public class MainActivity extends AppCompatActivity {
             if (current instanceof ScrollsToTop) ((ScrollsToTop) current).scrollToTop();
             else if (current != null) NavScroll.toTop(current.getView());
         });
+    }
+
+    private void bounce(android.view.View item) {
+        if (item == null) return;
+        item.setScaleX(0.9f);
+        item.setScaleY(0.9f);
+        item.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
     }
 
     private Fragment fragmentForTag(int menuId) { return fragmentFor(menuId); }

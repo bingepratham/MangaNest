@@ -125,11 +125,7 @@ class LibraryHost(private val activity: Activity) {
     }
 
     internal fun open(entry: LibraryEntry) {
-        activity.startActivity(
-            Intent(activity, DetailActivity::class.java)
-                .putExtra("id", entry.id)
-                .putExtra("type", entry.manga.type)
-        )
+        com.example.manhwanest.ui.lists.PosterOrigin.open(activity, entry.id, entry.manga.type)
     }
 
     internal fun menu(entry: LibraryEntry) {

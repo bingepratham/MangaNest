@@ -199,7 +199,7 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (card == null) {
-                items(cards, key = { it.key }) { item ->
+                items(cards, key = { it.key }) { item -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
                     Tile(
                         selected = item.key in selected,
                         onClick = { if (selected.isEmpty()) openKey = item.key else toggle(item.key) },
@@ -218,9 +218,9 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                             }
                         }
                     }
-                }
+                } }
             } else {
-                items(card.entries, key = { it.ref }) { entry ->
+                items(card.entries, key = { it.ref }) { entry -> androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
                     val selecting = selected.isNotEmpty()
                     val done = entry.state == Download.STATE_COMPLETED
                     fun open() {
@@ -280,7 +280,7 @@ internal fun DownloadsPage(activity: Activity, tick: Int) {
                             }
                         }
                     }
-                }
+                } }
             }
         }
     }

@@ -1,0 +1,199 @@
+diff -ruN a/app/src/main/java/com/example/manhwanest/DetailActivity.java b/app/src/main/java/com/example/manhwanest/DetailActivity.java
+--- a/app/src/main/java/com/example/manhwanest/DetailActivity.java	2026-12-28 04:19:37.470069999 +0000
++++ b/app/src/main/java/com/example/manhwanest/DetailActivity.java	2026-12-28 04:19:37.533416763 +0000
+@@ -144,6 +144,7 @@
+         selectedSource = Settings.getDefaultSource(this);
+ 
+         bindViews();
++        startPosterTransition();
+         applyMediaTypeLabels();
+         setupClickListeners();
+         updateViewToggle();
+@@ -283,6 +284,31 @@
+         super.onDestroy();
+     }
+ 
++    /** Shows the tapped poster at once and holds the transition until it is drawn. */
++    private void startPosterTransition() {
++        String url = getIntent().getStringExtra(Motion.EXTRA_COVER);
++        if (url == null) return;
++        coverImage.setTransitionName(Motion.POSTER);
++        supportPostponeEnterTransition();
++        // never leave the screen waiting on a slow image
++        coverImage.postDelayed(this::supportStartPostponedEnterTransition, 300);
++        Glide.with(this).load(url).dontAnimate()
++                .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
++                    @Override public boolean onLoadFailed(com.bumptech.glide.load.engine.GlideException e, Object model,
++                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean first) {
++                        supportStartPostponedEnterTransition();
++                        return false;
++                    }
++                    @Override public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model,
++                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
++                            com.bumptech.glide.load.DataSource source, boolean first) {
++                        coverImage.post(DetailActivity.this::supportStartPostponedEnterTransition);
++                        return false;
++                    }
++                })
++                .into(coverImage);
++    }
++
+     private void bindViews() {
+         bannerImage = findViewById(R.id.bannerImage);
+         coverImage = findViewById(R.id.coverImage);
+@@ -326,7 +352,7 @@
+         loaderOverlay = findViewById(R.id.loaderOverlay);
+ 
+         info = new DetailInfoBinder(this, infoLayout, mediaType);
+-        findViewById(R.id.btnDetailBack).setOnClickListener(v -> finish());
++        findViewById(R.id.btnDetailBack).setOnClickListener(v -> supportFinishAfterTransition());
+ 
+         ((TextView) wrongTitleLink).setPaintFlags(
+                 ((TextView) wrongTitleLink).getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+@@ -450,7 +476,10 @@
+         JSONObject cover = media.optJSONObject("coverImage");
+         if (cover != null) {
+             downloadCoverUrl = cover.optString("large");
+-            Glide.with(this).load(cover.optString("large")).into(coverImage);
++            Glide.with(this).load(cover.optString("large"))
++                    .placeholder(coverImage.getDrawable())
++                    .dontAnimate()
++                    .into(coverImage);
+             com.example.manhwanest.history.HistoryStore.rememberCover(this,
+                     getIntent().getIntExtra("id", -1), cover.optString("large"));
+         }
+@@ -461,7 +490,9 @@
+             wide = cover.isNull("extraLarge") ? cover.optString("large") : cover.optString("extraLarge");
+         }
+         if (wide != null) {
+-            Glide.with(this).load(wide).into(bannerImage);
++            Glide.with(this).load(wide)
++                    .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(250))
++                    .into(bannerImage);
+             Glide.with(this).load(wide).into(continueImage);
+         }
+ 
+diff -ruN a/app/src/main/java/com/example/manhwanest/HeroAdapter.java b/app/src/main/java/com/example/manhwanest/HeroAdapter.java
+--- a/app/src/main/java/com/example/manhwanest/HeroAdapter.java	2026-12-28 04:19:37.470198694 +0000
++++ b/app/src/main/java/com/example/manhwanest/HeroAdapter.java	2026-12-28 04:19:37.532071368 +0000
+@@ -43,7 +43,9 @@
+         Context c = h.itemView.getContext();
+ 
+         String img = !TextUtils.isEmpty(m.getBannerUrl()) ? m.getBannerUrl() : m.getImageUrl();
+-        Glide.with(c).load(img).into(h.image);
++        Glide.with(c).load(img)
++                .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(250))
++                .into(h.image);
+ 
+         h.title.setText(m.getTitle());
+         h.meta.setText(m.getMetaLine());
+diff -ruN a/app/src/main/java/com/example/manhwanest/HeroCarousel.java b/app/src/main/java/com/example/manhwanest/HeroCarousel.java
+--- a/app/src/main/java/com/example/manhwanest/HeroCarousel.java	2026-12-28 04:19:37.470207284 +0000
++++ b/app/src/main/java/com/example/manhwanest/HeroCarousel.java	2026-12-28 04:19:37.532111701 +0000
+@@ -35,6 +35,12 @@
+         this.dots = dots;
+         pager.setAdapter(adapter);
+         pager.setOffscreenPageLimit(1);
++        // parallax: the artwork moves at half the speed of its page
++        pager.setPageTransformer((page, position) -> {
++            View image = page.findViewById(R.id.heroImage);
++            if (image == null) return;
++            image.setTranslationX(Math.abs(position) < 1f ? -position * page.getWidth() * 0.5f : 0f);
++        });
+         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+             @Override
+             public void onPageSelected(int position) {
+diff -ruN a/app/src/main/java/com/example/manhwanest/MangaAdapter.java b/app/src/main/java/com/example/manhwanest/MangaAdapter.java
+--- a/app/src/main/java/com/example/manhwanest/MangaAdapter.java	2026-12-28 04:19:37.470367290 +0000
++++ b/app/src/main/java/com/example/manhwanest/MangaAdapter.java	2026-12-28 04:19:37.531996768 +0000
+@@ -30,6 +30,7 @@
+ 
+     private final int type;
+     private boolean showPlayBadge = false;
++    private int lastAnimated = -1;
+ 
+     public MangaAdapter(int type) {
+         this.type = type;
+@@ -56,9 +57,11 @@
+         Glide.with(context)
+                 .load(manga.getImageUrl())
+                 .placeholder(R.color.surface_alt)
++                .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(180))
+                 .into(holder.image);
+ 
+         holder.title.setText(manga.getTitle());
++        animateIn(holder.itemView, position);
+ 
+         if (holder.subtitle != null) {
+             holder.subtitle.setText(manga.getSubtitle());
+@@ -92,13 +95,22 @@
+                             manga.getId(), manga.getType())) {
+                 return;
+             }
+-            Intent intent = new Intent(context, DetailActivity.class);
+-            intent.putExtra("id", manga.getId());
+-            intent.putExtra("type", manga.getType());
+-            context.startActivity(intent);
++            Motion.openDetail(context, holder.image, manga);
+         });
+     }
+ 
++    /** Each position fades up once, so scrolling back does not replay it. */
++    private void animateIn(View view, int position) {
++        view.animate().cancel();
++        view.setAlpha(1f);
++        view.setTranslationY(0f);
++        if (position <= lastAnimated) return;
++        lastAnimated = position;
++        view.setAlpha(0f);
++        view.setTranslationY(12 * view.getResources().getDisplayMetrics().density);
++        view.animate().alpha(1f).translationY(0f).setDuration(220).start();
++    }
++
+     @Override
+     public int getItemCount() {
+         return mangaList.size();
+@@ -113,6 +125,7 @@
+ 
+     public void setData(List<Manga> list) {
+         this.mangaList = list;
++        lastAnimated = -1;
+         notifyDataSetChanged();
+     }
+ 
+diff -ruN a/app/src/main/java/com/example/manhwanest/Motion.java b/app/src/main/java/com/example/manhwanest/Motion.java
+--- a/app/src/main/java/com/example/manhwanest/Motion.java	1970-01-01 00:00:00.000000000 +0000
++++ b/app/src/main/java/com/example/manhwanest/Motion.java	2026-12-28 04:19:37.530954522 +0000
+@@ -0,0 +1,32 @@
++package com.example.manhwanest;
++
++import android.app.Activity;
++import android.content.Context;
++import android.content.Intent;
++import android.view.View;
++
++import androidx.core.app.ActivityOptionsCompat;
++
++/** Screen-to-screen motion (P17). */
++public final class Motion {
++    private Motion() {}
++
++    public static final String POSTER = "poster";
++    public static final String EXTRA_COVER = "cover_url";
++
++    /** Opens a title, flying the tapped poster into the detail cover. */
++    public static void openDetail(Context context, View poster, Manga manga) {
++        Intent intent = new Intent(context, DetailActivity.class)
++                .putExtra("id", manga.getId())
++                .putExtra("type", manga.getType());
++        if (!(context instanceof Activity) || poster == null) {
++            context.startActivity(intent);
++            return;
++        }
++        intent.putExtra(EXTRA_COVER, manga.getImageUrl());
++        poster.setTransitionName(POSTER);
++        context.startActivity(intent, ActivityOptionsCompat
++                .makeSceneTransitionAnimation((Activity) context, poster, POSTER)
++                .toBundle());
++    }
++}

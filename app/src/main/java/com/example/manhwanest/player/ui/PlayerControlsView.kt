@@ -225,6 +225,25 @@ class PlayerControlsView(context: Context) : FrameLayout(context) {
     }
 
     /** Animated "+10s" bubble on the tapped side; repeated taps in a row accumulate. */
+    /** A circle that spreads from the tapped side on double-tap seek. */
+    private fun ripple(forward: Boolean) {
+        val circle = View(context)
+        circle.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0x40FFFFFF)
+        }
+        val size = context.dp(160)
+        val params = LayoutParams(size, size,
+            Gravity.CENTER_VERTICAL or (if (forward) Gravity.END else Gravity.START))
+        params.marginStart = context.dp(32)
+        params.marginEnd = context.dp(32)
+        addView(circle, params)
+        circle.scaleX = 0.3f
+        circle.scaleY = 0.3f
+        circle.animate().scaleX(1.4f).scaleY(1.4f).alpha(0f).setDuration(420L)
+            .withEndAction { removeView(circle) }.start()
+    }
+
     fun showSeekFeedback(forward: Boolean, seconds: Int) {
         val now = System.currentTimeMillis()
         feedbackSeconds = if (forward == feedbackForward && now - feedbackAt < 900L)
@@ -248,6 +267,7 @@ class PlayerControlsView(context: Context) : FrameLayout(context) {
         }
         seekFeedback.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120L).start()
         ui.postDelayed(hideFeedback, 650L)
+        ripple(forward)
     }
 
     // ---- touch: any touch on the chrome keeps it open -----------------------------------------
@@ -506,6 +526,12 @@ class PlayerControlsView(context: Context) : FrameLayout(context) {
         val buffering = p.playbackState == Player.STATE_BUFFERING
         spinner.visibility = if (buffering) View.VISIBLE else View.GONE
         val showPause = p.playWhenReady && p.playbackState != Player.STATE_ENDED
+        // pop the icon only when it actually changes
+        if (playPause.contentDescription != if (showPause) "Pause" else "Play") {
+            playPause.scaleX = 0.7f
+            playPause.scaleY = 0.7f
+            playPause.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
+        }
         playPause.setImageResource(if (showPause) R.drawable.ic_pl_pause else R.drawable.ic_pl_play)
         playPause.contentDescription = if (showPause) "Pause" else "Play"
         playPause.visibility = if (buffering) View.INVISIBLE else View.VISIBLE

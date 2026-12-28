@@ -311,6 +311,8 @@ public class DetailInfoBinder {
         synopsisToggle.setText("Read more");
         synopsisToggle.setOnClickListener(x -> {
             boolean expanded = descriptionText.getMaxLines() == Integer.MAX_VALUE;
+            android.transition.TransitionManager.beginDelayedTransition(
+                    (android.view.ViewGroup) descriptionText.getParent());
             descriptionText.setMaxLines(expanded ? 5 : Integer.MAX_VALUE);
             synopsisToggle.setText(expanded ? "Read more" : "Show less");
         });

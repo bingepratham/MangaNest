@@ -144,6 +144,16 @@ public class DetailActivity extends AppCompatActivity {
         selectedSource = Settings.getDefaultSource(this);
 
         bindViews();
+        startPosterTransition();
+        // banner parallax; an observer leaves existing scroll listeners alone
+        bannerImage.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            android.view.ViewParent v = bannerImage.getParent();
+            while (v != null && !(v instanceof androidx.core.widget.NestedScrollView)) v = v.getParent();
+            if (v == null) return;
+            int y = ((android.view.View) v).getScrollY();
+            bannerImage.setTranslationY(y * 0.4f);
+            dockTitle();
+        });
         applyMediaTypeLabels();
         setupClickListeners();
         updateViewToggle();
@@ -283,6 +293,31 @@ public class DetailActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+    /** Shows the tapped poster at once and holds the transition until it is drawn. */
+    private void startPosterTransition() {
+        String url = getIntent().getStringExtra(Motion.EXTRA_COVER);
+        if (url == null) return;
+        coverImage.setTransitionName(Motion.POSTER);
+        supportPostponeEnterTransition();
+        // never leave the screen waiting on a slow image
+        coverImage.postDelayed(this::supportStartPostponedEnterTransition, 300);
+        Glide.with(this).load(url).dontAnimate()
+                .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+                    @Override public boolean onLoadFailed(com.bumptech.glide.load.engine.GlideException e, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean first) {
+                        supportStartPostponedEnterTransition();
+                        return false;
+                    }
+                    @Override public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            com.bumptech.glide.load.DataSource source, boolean first) {
+                        coverImage.post(DetailActivity.this::supportStartPostponedEnterTransition);
+                        return false;
+                    }
+                })
+                .into(coverImage);
+    }
+
     private void bindViews() {
         bannerImage = findViewById(R.id.bannerImage);
         coverImage = findViewById(R.id.coverImage);
@@ -326,7 +361,7 @@ public class DetailActivity extends AppCompatActivity {
         loaderOverlay = findViewById(R.id.loaderOverlay);
 
         info = new DetailInfoBinder(this, infoLayout, mediaType);
-        findViewById(R.id.btnDetailBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnDetailBack).setOnClickListener(v -> supportFinishAfterTransition());
 
         ((TextView) wrongTitleLink).setPaintFlags(
                 ((TextView) wrongTitleLink).getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
@@ -343,6 +378,8 @@ public class DetailActivity extends AppCompatActivity {
         sourceSelector.setOnClickListener(v -> showSourceDialog());
         btnSourceSettings.setOnClickListener(v -> confirmDefaultSource());
         wrongTitleLink.setOnClickListener(v -> showWrongTitleDialog());
+        continueButton.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(
+                this, R.animator.press_scale));
         continueButton.setOnClickListener(v -> handleContinueReading());
 
         btnViewGrid.setOnClickListener(v -> setChapterGrid(true));
@@ -351,12 +388,108 @@ public class DetailActivity extends AppCompatActivity {
 
     // ================= BOTTOM TABS =================
 
+    private TextView movingTitle;
+    private View topBar;
+
+    /** The header title rides up with the scroll and docks beside the back button. */
+    private void dockTitle() {
+        View back = findViewById(R.id.btnDetailBack);
+        android.view.ViewGroup parent = (android.view.ViewGroup) back.getParent();
+        float d = getResources().getDisplayMetrics().density;
+        if (titleText.getWidth() == 0 || back.getHeight() == 0) return;
+
+        if (movingTitle == null) {
+            topBar = new View(this);
+            topBar.setBackgroundColor(getColor(R.color.bg));
+            parent.addView(topBar, parent.indexOfChild(back),
+                    new android.widget.FrameLayout.LayoutParams(-1, 0));
+            movingTitle = new TextView(this);
+            movingTitle.setTextColor(titleText.getTextColors());
+            movingTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, titleText.getTextSize());
+            movingTitle.setTypeface(titleText.getTypeface());
+            movingTitle.setLetterSpacing(titleText.getLetterSpacing());
+            movingTitle.setIncludeFontPadding(titleText.getIncludeFontPadding());
+            movingTitle.setSingleLine(true);
+            movingTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            parent.addView(movingTitle, new android.widget.FrameLayout.LayoutParams(titleText.getWidth(), -2));
+        }
+
+        int barHeight = back.getBottom() + Math.round(12 * d);
+        if (topBar.getLayoutParams().height != barHeight) {
+            topBar.getLayoutParams().height = barHeight;
+            topBar.requestLayout();
+        }
+
+        int[] title = new int[2];
+        int[] root = new int[2];
+        titleText.getLocationInWindow(title);
+        parent.getLocationInWindow(root);
+        float x = title[0] - root[0];
+        float y = title[1] - root[1];
+
+        float line = movingTitle.getHeight() > 0 ? movingTitle.getHeight() : titleText.getLineHeight();
+        float scale = 16f / 22f;
+        float dockY = back.getTop() + (back.getHeight() - line * scale) / 2f;
+        float dockX = back.getRight() + 12 * d;
+        // Up first: the bar turns solid while the title is still in its own column.
+        float barIn = ease((dockY + 100 * d - y) / (60 * d));
+        // Then across: starts as the title enters the bar and overlaps the end of the rise.
+        float t = ease((dockY + 28 * d - y) / (100 * d));
+
+        topBar.setAlpha(barIn);
+        boolean moving = y < dockY + 100 * d;
+        titleText.setAlpha(moving ? 0f : 1f);
+        movingTitle.setVisibility(moving ? View.VISIBLE : View.INVISIBLE);
+
+        if (!android.text.TextUtils.equals(movingTitle.getText(), titleText.getText())) {
+            movingTitle.setText(titleText.getText());
+        }
+        float size = 1f + (scale - 1f) * t;
+        float left = x + (dockX - x) * t;
+        int width = Math.round((parent.getWidth() - left - 16 * d) / size);
+        width = Math.min(width, Math.round(titleText.getWidth() + (parent.getWidth() / size - titleText.getWidth()) * t));
+        if (movingTitle.getLayoutParams().width != width) {
+            movingTitle.getLayoutParams().width = width;
+            movingTitle.requestLayout();
+        }
+        movingTitle.setPivotX(0f);
+        movingTitle.setPivotY(0f);
+        movingTitle.setScaleX(size);
+        movingTitle.setScaleY(size);
+        movingTitle.setTranslationX(left);
+        movingTitle.setTranslationY(settle(y, dockY, 40 * d));
+    }
+
+    /** Smoothstep: starts and ends gently. */
+    private static float ease(float v) {
+        float c = Math.max(0f, Math.min(1f, v));
+        return c * c * (3f - 2f * c);
+    }
+
+    /** Follows y, then curves to rest at floor instead of stopping dead. */
+    private static float settle(float y, float floor, float soft) {
+        if (y >= floor + soft) return y;
+        if (y <= floor - soft) return floor;
+        float over = y - floor + soft;
+        return floor + over * over / (4f * soft);
+    }
+
+    private void fadeIn(View view) {
+        view.setAlpha(0f);
+        view.animate().alpha(1f).setDuration(200).start();
+    }
+
     private void switchTab(boolean isInfoTab) {
         infoLayout.setVisibility(isInfoTab ? View.VISIBLE : View.GONE);
         readLayout.setVisibility(isInfoTab ? View.GONE : View.VISIBLE);
 
         styleTab(infoIndicator, infoIcon, infoLabel, isInfoTab);
         styleTab(readIndicator, readIcon, readLabel, !isInfoTab);
+
+        fadeIn(isInfoTab ? infoLayout : readLayout);
+        View indicator = isInfoTab ? infoIndicator : readIndicator;
+        indicator.setScaleX(0.3f);
+        indicator.animate().scaleX(1f).setDuration(220).start();
 
         if (!isInfoTab) {
             if (anime) {
@@ -450,7 +583,10 @@ public class DetailActivity extends AppCompatActivity {
         JSONObject cover = media.optJSONObject("coverImage");
         if (cover != null) {
             downloadCoverUrl = cover.optString("large");
-            Glide.with(this).load(cover.optString("large")).into(coverImage);
+            Glide.with(this).load(cover.optString("large"))
+                    .placeholder(coverImage.getDrawable())
+                    .dontAnimate()
+                    .into(coverImage);
             com.example.manhwanest.history.HistoryStore.rememberCover(this,
                     getIntent().getIntExtra("id", -1), cover.optString("large"));
         }
@@ -461,7 +597,9 @@ public class DetailActivity extends AppCompatActivity {
             wide = cover.isNull("extraLarge") ? cover.optString("large") : cover.optString("extraLarge");
         }
         if (wide != null) {
-            Glide.with(this).load(wide).into(bannerImage);
+            Glide.with(this).load(wide)
+                    .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(250))
+                    .into(bannerImage);
             Glide.with(this).load(wide).into(continueImage);
         }
 
