@@ -40,6 +40,12 @@ public class MainActivity extends AppCompatActivity {
         Settings.init(this);
         setContentView(R.layout.activity_main);
         UpdateScheduler.schedule(this);      // background check for new episodes / chapters (kept if already scheduled)
+        UpdateScheduler.checkOnLaunch(this);
+        if (savedInstanceState == null && android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 8410);
+        }
 
         // keep content below the status bar (bottom nav handles its own inset)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainRoot), (v, insets) -> {
@@ -95,6 +101,15 @@ public class MainActivity extends AppCompatActivity {
             if (current instanceof ScrollsToTop) ((ScrollsToTop) current).scrollToTop();
             else if (current != null) NavScroll.toTop(current.getView());
         });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == 8410 && results.length > 0
+                && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            UpdateScheduler.runNow(this);
+        }
     }
 
     private void bounce(android.view.View item) {

@@ -20,13 +20,18 @@ import java.util.concurrent.TimeUnit
 /** Puts an update into the inbox and, when allowed, shows it as an Android notification. */
 object UpdateNotifier {
     const val CHANNEL = "releases"
+    const val MANGA_CHANNEL = "chapters"
 
     @JvmStatic
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(CHANNEL, "New episodes & chapters", NotificationManager.IMPORTANCE_HIGH)
-        channel.description = "Tells you when anime you are watching or manga you are reading gets something new"
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        listOf(CHANNEL to "New episodes", MANGA_CHANNEL to "New chapters").forEach { (id, name) ->
+            val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH)
+            channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            channel.enableVibration(true)
+            manager.createNotificationChannel(channel)
+        }
     }
 
     fun canPost(context: Context): Boolean {
@@ -37,10 +42,11 @@ object UpdateNotifier {
     }
 
     /** Runs on a background thread (the cover is downloaded synchronously). */
-    fun publish(context: Context, item: InboxItem) {
-        if (!InboxStore.add(context, item)) return          // already announced
-        if (!canPost(context)) return                       // it is still in the inbox
+    fun publish(context: Context, item: InboxItem): Boolean {
+        InboxStore.add(context, item)                       // ignores a repeat of the same key
+        if (!canPost(context)) return false                 // caller keeps it pending
         ensureChannel(context)
+        val channel = if (item.type == com.example.manhwanest.MediaParser.MANGA) MANGA_CHANNEL else CHANNEL
 
         val open = Intent(context, DetailActivity::class.java)
             .putExtra("id", item.mediaId)
@@ -49,22 +55,24 @@ object UpdateNotifier {
         val pending = PendingIntent.getActivity(
             context, item.key.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val builder = NotificationCompat.Builder(context, CHANNEL)
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_bell)
             .setContentTitle(item.title)
             .setContentText(item.message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(item.message))
             .setContentIntent(pending)
             .setAutoCancel(true)
-            .setGroup(CHANNEL)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(com.example.manhwanest.ui.theme.AppArgb.ORANGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
         cover(context, item.cover)?.let { builder.setLargeIcon(it) }
 
-        try {
+        return try {
             NotificationManagerCompat.from(context).notify(item.key.hashCode(), builder.build())
+            true
         } catch (_: SecurityException) {
-            // permission revoked between the check and the call: the inbox still has it
+            false
         }
     }
 

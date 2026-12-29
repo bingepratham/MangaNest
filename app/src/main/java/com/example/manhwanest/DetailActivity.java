@@ -732,6 +732,7 @@ public class DetailActivity extends AppCompatActivity {
                     return;
                 }
                 cachedChapters = chapters;
+                com.example.manhwanest.notify.MangaAlerts.remember(DetailActivity.this, mediaId, selectedSource, searchTitle);
                 positionRangeOnProgress(chapters);
                 updateTrackingUI(); // Continue label can now name the real next chapter
                 hideLoader();
@@ -767,6 +768,7 @@ public class DetailActivity extends AppCompatActivity {
                         selectedSource = candidate;   // this visit only; the default is unchanged
                         sourceName.setText(candidate);
                         cachedChapters = chapters;
+                        com.example.manhwanest.notify.MangaAlerts.remember(DetailActivity.this, mediaId, selectedSource, searchTitle);
                         positionRangeOnProgress(chapters);
                         updateTrackingUI();
                         hideLoader();

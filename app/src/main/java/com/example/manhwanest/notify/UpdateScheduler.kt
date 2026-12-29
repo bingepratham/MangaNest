@@ -38,6 +38,21 @@ object UpdateScheduler {
         return request.id
     }
 
+    /** On app launch: check right away; the 3-hour floor still applies. */
+    @JvmStatic
+    fun checkOnLaunch(context: Context) = refresh(context)
+
+    /** A minute after the AniList list changes. Repeated changes collapse into one run. */
+    @JvmStatic
+    fun refreshSoon(context: Context) {
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "update-after-list-change", ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<UpdateCheckWorker>().setConstraints(online())
+                .setInitialDelay(1, TimeUnit.MINUTES)
+                .setInputData(Data.Builder().putBoolean("force", true).build()).build()
+        )
+    }
+
     /** A run for after an alarm; the 3-hour floor still applies. */
     fun refresh(context: Context) {
         WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(

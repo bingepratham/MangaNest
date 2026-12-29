@@ -359,7 +359,10 @@ public class AniListApi {
         } catch (JSONException ignored) {}
 
         executeGraphQL(context, query, variables, token,
-                callback::onSuccess,
+                response -> {
+                    com.example.manhwanest.notify.UpdateScheduler.refreshSoon(context);
+                    callback.onSuccess(response);
+                },
                 error -> callback.onError(error.toString()));
     }
 
@@ -386,7 +389,10 @@ public class AniListApi {
                 + "startedAt: $startedAt, completedAt: $completedAt) { "
                 + com.example.manhwanest.data.ListEntry.FIELDS + " } }";
         executeGraphQL(context, query, variables, token,
-                callback::onSuccess,
+                response -> {
+                    com.example.manhwanest.notify.UpdateScheduler.refreshSoon(context);
+                    callback.onSuccess(response);
+                },
                 error -> callback.onError(error.toString()));
     }
 
@@ -396,7 +402,10 @@ public class AniListApi {
         JSONObject variables = new JSONObject();
         try { variables.put("id", entryId); } catch (JSONException ignored) {}
         executeGraphQL(context, query, variables, token,
-                callback::onSuccess,
+                response -> {
+                    com.example.manhwanest.notify.UpdateScheduler.refreshSoon(context);
+                    callback.onSuccess(response);
+                },
                 error -> callback.onError(error.toString()));
     }
 

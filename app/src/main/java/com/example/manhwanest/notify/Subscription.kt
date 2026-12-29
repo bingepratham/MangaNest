@@ -47,9 +47,10 @@ object Subscription {
             attempt { refreshAiring(app, token); mark("anime") }
         }
         if (NotifyPrefs.mangaAlerts(app) && stale("manga")) {
-            attempt { ParserNetwork.initialize(app); refreshManga(app); mark("manga") }
+            attempt { MangaAlerts.refresh(app, token); mark("manga") }
         }
         notifyDue(app)
+        if (NotifyPrefs.mangaAlerts(app)) attempt { MangaAlerts.notifyPending(app) }
         armUpcoming(app)
         NotifyPrefs.markChecked(app)
     }
@@ -72,13 +73,14 @@ object Subscription {
             .filter { it.airingAt <= now && it.scheduledAt > 0 && it.notifiedAt < it.airingAt }
             .sortedBy { it.airingAt }
             .forEach {
-                UpdateNotifier.publish(app, InboxItem(
+                val delivered = UpdateNotifier.publish(app, InboxItem(
                     key = "ANIME-${it.mediaId}-${it.episode}", mediaId = it.mediaId,
                     type = MediaParser.ANIME, title = it.title, cover = it.cover,
                     message = "Episode ${it.episode} has released!",
                     time = System.currentTimeMillis(), read = false
                 ))
-                store.put(it.copy(notifiedAt = it.airingAt))
+                // stays pending until the phone actually accepted it
+                if (delivered) store.put(it.copy(notifiedAt = it.airingAt))
             }
     }
 
@@ -95,7 +97,7 @@ object Subscription {
 
     // ------------------------------------------------------------------ anime
 
-    private fun graphql(token: String, query: String, variables: JSONObject): JSONObject {
+    internal fun graphql(token: String, query: String, variables: JSONObject): JSONObject {
         val connection = URL("https://graphql.anilist.co").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
@@ -147,84 +149,4 @@ object Subscription {
         }
         store.prune("airing", keep)
     }
-
-    // ------------------------------------------------------------------ manga
-
-    private suspend fun refreshManga(app: Context) {
-        val entries = withTimeoutOrNull(30_000) { library(app, MediaParser.MANGA) } ?: error("No list")
-        val tracked = entries.filter { it.bucket == "CURRENT" || it.bucket == "PLANNING" }
-            .sortedByDescending { it.updatedAt }
-        val sourceName = Settings.getDefaultSource(app)
-        val store = AiringStore.get(app)
-        val subs = store.manga()
-        if (tracked.isNotEmpty()) store.prune("manga", tracked.map { it.id })
-        val started = System.currentTimeMillis()
-
-        for (e in tracked) {
-            // A background job gets about ten minutes; the rest is picked up next cycle.
-            if (System.currentTimeMillis() - started > 8 * 60_000) break
-            val chapters = chapters(app, sourceName, e.manga.title) ?: continue
-            val numbers = chapters.mapNotNull { numberOf(it.number) }
-            val latest = numbers.maxOrNull() ?: continue
-            val sub = subs[e.id]?.takeIf { it.source == sourceName }
-            val links = chapters.map { it.id }.toSet()
-
-            if (sub != null) {
-                val baseline = maxOf(e.manga.progress.toDouble(), sub.highest)
-                val newest = chapters.filter { it.id !in sub.known }
-                    .mapNotNull { numberOf(it.number) }.filter { it > baseline }.maxOrNull()
-                if (newest != null) {
-                    UpdateNotifier.publish(app, InboxItem(
-                        key = "MANGA-${e.id}-$newest", mediaId = e.id, type = MediaParser.MANGA,
-                        title = e.manga.title, cover = e.manga.imageUrl,
-                        message = "Chapter ${show(newest)} has released!",
-                        time = System.currentTimeMillis(), read = false
-                    ))
-                }
-            }
-            store.put(MangaSub(e.id, sourceName, sub?.known.orEmpty() + links,
-                maxOf(latest, sub?.highest ?: 0.0)))
-            delay((1200L..2500L).random())
-        }
-    }
-
-    private suspend fun library(app: Context, type: String): List<LibraryEntry>? =
-        suspendCancellableCoroutine { cont ->
-            AniListApi.fetchFullLibrary(app, type, object : AniListApi.ApiCallback {
-                override fun onSuccess(response: JSONObject) {
-                    if (cont.isActive) cont.resume(LibraryParser.parse(response, type))
-                }
-
-                override fun onError(error: String?) {
-                    if (cont.isActive) cont.resume(null)
-                }
-            })
-        }
-
-    private suspend fun chapters(app: Context, sourceName: String, title: String): List<Chapter>? =
-        withTimeoutOrNull(25_000) {
-            withContext(Dispatchers.Main) {
-                suspendCancellableCoroutine<List<Chapter>?> { cont ->
-                    val source: Source = when (sourceName) {
-                        "MangaPill" -> MangaPillSource()
-                        "MangaKatana" -> MangaKatanaSource()
-                        else -> KotlinMangaSourceAdapter(app, sourceName)
-                    }
-                    source.getChapters(title, object : Source.ChapterCallback {
-                        override fun onSuccess(chapters: MutableList<Chapter>) {
-                            if (cont.isActive) cont.resume(chapters)
-                        }
-
-                        override fun onError(error: String?) {
-                            if (cont.isActive) cont.resume(null)
-                        }
-                    })
-                }
-            }
-        }
-
-    private fun numberOf(text: String?): Double? =
-        Regex("[0-9]+(\\.[0-9]+)?").find(text.orEmpty())?.value?.toDoubleOrNull()
-
-    private fun show(n: Double): String = if (n % 1.0 == 0.0) n.toInt().toString() else n.toString()
 }
