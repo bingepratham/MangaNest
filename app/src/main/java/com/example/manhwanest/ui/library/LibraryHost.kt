@@ -45,7 +45,7 @@ class LibraryHost(private val activity: Activity) {
 
     val view = ComposeView(activity)
 
-    private val scope = CoroutineScope(Dispatchers.Main)
+    private val scope = CoroutineScope(androidx.compose.ui.platform.AndroidUiDispatcher.Main)
     private var lastLoadAt = 0L
     private var seenVersion = -1
 

@@ -9,7 +9,7 @@ class ParserRegistryTest {
 
     @Test
     fun animeProvidersAreRegistered() {
-        assertEquals(listOf("Anizone", "KickAssAnime"), AnimeSources().names)
+        assertEquals(listOf("Anizone", "KickAssAnime", "Anikoto"), AnimeSources().names)
     }
 
     @Test

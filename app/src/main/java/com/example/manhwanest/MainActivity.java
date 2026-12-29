@@ -40,6 +40,7 @@ public class MainActivity extends AppCompatActivity {
         Settings.init(this);
         setContentView(R.layout.activity_main);
         UpdateScheduler.schedule(this);      // background check for new episodes / chapters (kept if already scheduled)
+        if (savedInstanceState == null) com.example.manhwanest.update.AppUpdater.onLaunch(this);
 
         // keep content below the status bar (bottom nav handles its own inset)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainRoot), (v, insets) -> {

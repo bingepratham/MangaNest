@@ -26,8 +26,9 @@ android {
         targetSdk = 36
         buildConfigField("String", "KENJITSU_BASE_URL", "\"${configValue("KENJITSU_BASE_URL")}\"")
         buildConfigField("String", "KENJITSU_API_KEY", "\"${configValue("KENJITSU_API_KEY")}\"")
-        versionCode = 2
-        versionName = "2.0.0"
+        buildConfigField("String", "UPDATE_REPO", "\"${configValue("UPDATE_REPO")}\"")
+        versionCode = 7
+        versionName = "2.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,9 +38,25 @@ android {
         compose = true
     }
 
+    val storePath = configValue("RELEASE_STORE_FILE")
+    if (storePath.isNotBlank()) {
+        signingConfigs {
+            create("release") {
+                storeFile = rootProject.file(storePath)
+                storePassword = configValue("RELEASE_STORE_PASSWORD")
+                keyAlias = configValue("RELEASE_KEY_ALIAS")
+                keyPassword = configValue("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
+            if (storePath.isNotBlank()) signingConfig = signingConfigs.getByName("release")
+            // A public APK can be unpacked, so release builds carry no Kenjitsu settings.
+            buildConfigField("String", "KENJITSU_BASE_URL", "\"\"")
+            buildConfigField("String", "KENJITSU_API_KEY", "\"\"")
+            isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

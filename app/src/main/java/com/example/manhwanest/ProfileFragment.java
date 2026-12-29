@@ -5,6 +5,7 @@ import com.example.manhwanest.ui.sheets.Sheets;
 import com.example.manhwanest.data.Freshness;
 import com.example.manhwanest.ui.feedback.Feedback;
 import com.example.manhwanest.ui.nav.PullToRefresh;
+import com.example.manhwanest.update.AppUpdater;
 
 import android.content.Context;
 import android.content.Intent;
@@ -31,7 +32,7 @@ public class ProfileFragment extends Fragment {
 
     private ImageView avatar;
     private TextView nameText, statManga, statAnime, statTotal, signOut;
-    private TextView languageSub, sourceSub;
+    private TextView languageSub, sourceSub, updateSub;
 
     private String userName = null;
     private int mangaCount = -1, animeCount = -1;
@@ -90,6 +91,10 @@ public class ProfileFragment extends Fragment {
         languageSub = addRow(prefs, R.drawable.ic_language, "Language",
                 languageLabel(), this::showLanguageDialog);
 
+        updateSub = addRow(about, R.drawable.ic_download, "App updates", AppUpdater.summary(c),
+                () -> AppUpdater.checkNow(requireActivity(), () -> {
+                    if (isAdded()) updateSub.setText(AppUpdater.summary(requireContext()));
+                }));
         addRow(about, R.drawable.ic_info, getString(R.string.p5_about_manganest), "Version " + appVersion(), this::showAbout);
         addRow(about, R.drawable.ic_lock, getString(R.string.p5_privacy_policy), null, () -> Links.open(c, Links.PRIVACY_URL));
         addRow(about, R.drawable.ic_doc, getString(R.string.p5_terms_of_service), null, () -> Links.open(c, Links.TERMS_URL));
@@ -181,6 +186,7 @@ public class ProfileFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (updateSub != null) updateSub.setText(AppUpdater.summary(requireContext()));
         if (!isHidden() && needsRefresh()) refresh();
     }
 
