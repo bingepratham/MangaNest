@@ -1,7 +1,9 @@
 package com.example.manhwanest.update
 
 import android.app.Activity
+import android.app.Application
 import android.content.Context
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import com.example.manhwanest.BuildConfig
@@ -20,7 +22,6 @@ import java.util.concurrent.TimeUnit
 object AppUpdater {
 
     private const val PREFS = "app_update"
-    private const val SNOOZE_MS = 24L * 60 * 60 * 1000
     private const val MAX_NOTES = 600
 
     private val io = Executors.newSingleThreadExecutor()
@@ -31,12 +32,48 @@ object AppUpdater {
 
     private class Release(val version: String, val notes: String, val url: String)
 
-    /** Silent unless there is a newer release that was not put off with Later. */
+    /** Screens where a pop-up would get in the way; it waits for the next screen. */
+    private val quietScreens = setOf(
+        "SplashActivity", "LoginActivity", "ReaderActivity", "AnimePlayerActivity"
+    )
+
+    /** Offers a waiting update every time the app is opened or brought back. */
     @JvmStatic
-    fun onLaunch(activity: Activity) {
-        if (BuildConfig.UPDATE_REPO.isBlank()) return
-        fetch(activity) { activityNow, result ->
-            if (result.isSuccess) cached(activityNow)?.let { promptUnlessSnoozed(activityNow, it) }
+    fun watch(app: Application) {
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            private var started = 0
+            private var rotating = false
+            private var due = false
+
+            override fun onActivityStarted(activity: Activity) {
+                if (started++ == 0 && !rotating) due = true
+                rotating = false
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                started--
+                rotating = activity.isChangingConfigurations
+            }
+
+            override fun onActivityResumed(activity: Activity) {
+                if (!due || activity.javaClass.simpleName in quietScreens) return
+                due = false
+                onOpen(activity)
+            }
+
+            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
+    private fun onOpen(activity: Activity) {
+        // Coming back from the installer or its permission screen must not cover the download.
+        if (BuildConfig.UPDATE_REPO.isBlank() || UpdateSheet.isOpen) return
+        // Even if this check fails, a release found earlier is still offered.
+        fetch(activity) { activityNow, _ ->
+            if (!UpdateSheet.isOpen) cached(activityNow)?.let { prompt(activityNow, it) }
         }
     }
 
@@ -127,14 +164,6 @@ object AppUpdater {
         return Release(version, prefs.getString("notes", "").orEmpty(), url)
     }
 
-    private fun promptUnlessSnoozed(activity: Activity, release: Release) {
-        val prefs = prefs(activity)
-        val same = prefs.getString("later_version", null) == release.version
-        val since = System.currentTimeMillis() - prefs.getLong("later_at", 0)
-        if (same && since in 0 until SNOOZE_MS) return
-        prompt(activity, release)
-    }
-
     private fun prompt(activity: Activity, release: Release) {
         val notes = release.notes.trim().let {
             if (it.length > MAX_NOTES) it.take(MAX_NOTES).trimEnd() + "…" else it
@@ -148,12 +177,7 @@ object AppUpdater {
                     UpdateSheet.show(activity, release.version, release.url)
                 if (!inApp) Links.open(activity, release.url)
             },
-            "Later", Runnable {
-                prefs(activity).edit()
-                    .putString("later_version", release.version)
-                    .putLong("later_at", System.currentTimeMillis())
-                    .apply()
-            }, true
+            "Later", null, true
         )
     }
 

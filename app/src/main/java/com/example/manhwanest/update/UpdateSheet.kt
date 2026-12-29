@@ -36,6 +36,9 @@ import kotlin.concurrent.thread
 /** Bottom sheet that downloads an update and hands it to Android's installer. */
 internal object UpdateSheet {
 
+    var isOpen = false
+        private set
+
     /** @return false if this screen can't show the sheet. */
     fun show(activity: Activity, version: String, url: String): Boolean =
         ComposeSheet.show(activity) { close -> Content(activity, version, url) { close {} } }
@@ -46,6 +49,11 @@ internal object UpdateSheet {
         var progress by remember { mutableFloatStateOf(-1f) }
         var ready by remember { mutableStateOf<File?>(null) }
         var error by remember { mutableStateOf<String?>(null) }
+
+        DisposableEffect(Unit) {
+            isOpen = true
+            onDispose { isOpen = false }
+        }
 
         // Closing the sheet leaves the composition, which cancels the download.
         DisposableEffect(attempt) {
