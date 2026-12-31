@@ -37,22 +37,15 @@ object AppUpdater {
         "SplashActivity", "LoginActivity", "ReaderActivity", "AnimePlayerActivity"
     )
 
-    /** Offers a waiting update every time the app is opened or brought back. */
+    /** Offers a waiting update once per fresh open, not on return from the background. */
     @JvmStatic
     fun watch(app: Application) {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            private var started = 0
-            private var rotating = false
-            private var due = false
+            // True for a new process; a fresh splash sets it again if the process stayed alive.
+            private var due = true
 
-            override fun onActivityStarted(activity: Activity) {
-                if (started++ == 0 && !rotating) due = true
-                rotating = false
-            }
-
-            override fun onActivityStopped(activity: Activity) {
-                started--
-                rotating = activity.isChangingConfigurations
+            override fun onActivityCreated(activity: Activity, state: Bundle?) {
+                if (state == null && activity.javaClass.simpleName == "SplashActivity") due = true
             }
 
             override fun onActivityResumed(activity: Activity) {
@@ -61,7 +54,8 @@ object AppUpdater {
                 onOpen(activity)
             }
 
-            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit

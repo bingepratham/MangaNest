@@ -28,7 +28,7 @@ android {
         buildConfigField("String", "KENJITSU_API_KEY", "\"${configValue("KENJITSU_API_KEY")}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${configValue("UPDATE_REPO")}\"")
         versionCode = 11
-        versionName = "2.8.0"
+        versionName = "2.8.1.1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

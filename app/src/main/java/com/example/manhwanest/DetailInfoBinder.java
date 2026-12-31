@@ -388,14 +388,14 @@ public class DetailInfoBinder {
 
     private void showWatchOrder() {
         final boolean[] cancelled = {false};
-        final LoadingHandle loading = Sheets.showLoading(activity, activity.getString(R.string.building_order),
-                () -> cancelled[0] = true);
+        final com.example.manhwanest.ui.stream.StreamCard card =
+                new com.example.manhwanest.ui.stream.StreamCard(activity, () -> cancelled[0] = true);
+        card.loading();
 
         Manga self = new Manga(mediaId, mediaTitle, coverUrl, "");
         self.setType(mediaType);
 
         WatchOrder.build(activity.getApplicationContext(), self, relationEdges, mediaType, (list, index) -> {
-            loading.dismiss();
             if (cancelled[0] || activity.isFinishing() || activity.isDestroyed()) return;
 
             String[] names = new String[list.size()];
@@ -405,8 +405,9 @@ public class DetailInfoBinder {
                 if (!TextUtils.isEmpty(m.getSubtitle())) line += "  (" + m.getSubtitle() + ")";
                 names[i] = (i == index ? "\u25B6 " : "") + line;
             }
-            Sheets.pick(activity, anime ? activity.getString(R.string.watch_order_title) : activity.getString(R.string.reading_order_title), Sheets.labels(names), index,
+            card.options(anime ? activity.getString(R.string.watch_order_title) : activity.getString(R.string.reading_order_title), names,
                     which -> {
+                        card.close();
                         if (which != index) openMedia(list.get(which));
                     });
         });
